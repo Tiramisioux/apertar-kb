@@ -204,6 +204,8 @@ Core `f4a1393..ba0658d` (then `..01f170c`, the two verify fixes), UI `7029db1..7
 | `b59c8d3` | WebUI Lens panel (after Controls): adapter, lens in use + Save as new/over, iris, focus, Calibrate, step sizes, saved lenses, V4L2 controls table; 1 Hz `get_lens` while open; branch `pinefeat` | fork-only; running on the camera since 20:11 (2026-11-26) |
 | `91a3831` | Lens nav item greyed until the adapter is found (`state.lens.present`), install hint kept; branch `pinefeat` | fork-only; simulate only |
 | `a062982` | IMX477 Dynamic resolution default = its 2K modes (2028 wide, 12- then 10-bit), was empty in 16:9; branch `pinefeat` | fork-only; running since 20:14 (2026-11-26) |
+| `3aa1f5a` | WebUI Lens nav item gets a front-view lens icon (icons/lens.png) instead of focuspeaking.png; branch `pinefeat` | fork-only |
+| `dfaa9a9` | CEF168 calibration follows the ~0.3 s sweep on its own thread (0.5 ms poll, PWL points, step_frames) like pinefeat calibrate.cpp; library range drives focus; branch `pinefeat` | fork-only; built, not yet running |
 
 ## Apertar-UI · base `upstream-1.6.0` (`43888e5`)
 
