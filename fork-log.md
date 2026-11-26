@@ -201,8 +201,9 @@ Core `f4a1393..ba0658d` (then `..01f170c`, the two verify fixes), UI `7029db1..7
 | `b935ff2` | Lens (Pinefeat) actions `lens_focus_up/down`, `lens_iris_up/down`, `lens_calibrate`; pot targets `lens_focus`, `lens_iris`; branch `pinefeat` | fork-only; host tests |
 | `a627b5f` | `get_lens` / `set_lens` (focus, iris, calibrate with a lens-did-not-move check, generic V4L2 controls, library), `lens` event, `lens` in `get_state`, `[lens]` step sizes; branch `pinefeat` | fork-only; built, not run with the driver |
 | `edda253` | README: install the CEF168 on the IMX477 (driver 0.0.3, `dtoverlay=imx477,cef168`); branch `pinefeat` | fork-only |
-| `b59c8d3` | WebUI Lens panel (after Controls): adapter, lens in use + Save as new/over, iris, focus, Calibrate, step sizes, saved lenses, V4L2 controls table; 1 Hz `get_lens` while open; branch `pinefeat` | fork-only; built, simulate + mocked data only |
+| `b59c8d3` | WebUI Lens panel (after Controls): adapter, lens in use + Save as new/over, iris, focus, Calibrate, step sizes, saved lenses, V4L2 controls table; 1 Hz `get_lens` while open; branch `pinefeat` | fork-only; running on the camera since 20:11 (2026-11-26) |
 | `91a3831` | Lens nav item greyed until the adapter is found (`state.lens.present`), install hint kept; branch `pinefeat` | fork-only; simulate only |
+| `a062982` | IMX477 Dynamic resolution default = its 2K modes (2028 wide, 12- then 10-bit), was empty in 16:9; branch `pinefeat` | fork-only; running since 20:14 (2026-11-26) |
 
 ## Apertar-UI · base `upstream-1.6.0` (`43888e5`)
 
