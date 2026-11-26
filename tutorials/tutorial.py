@@ -140,6 +140,8 @@ def last_progress(tid):
 
 def pi_run(cmd, timeout=20):
     """Run a shell command on the Pi (locally when already there). Returns (code, output)."""
+    # A non-login ssh shell has no /usr/sbin (i2cdetect, i2cget live there).
+    cmd = "PATH=$PATH:/usr/sbin:/sbin; " + cmd
     argv = ["bash", "-c", cmd] if ON_PI else ["ssh", "-o", "ConnectTimeout=5", PI_HOST, cmd]
     try:
         r = subprocess.run(argv, capture_output=True, text=True, timeout=timeout)
