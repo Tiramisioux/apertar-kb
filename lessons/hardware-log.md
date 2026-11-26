@@ -1110,3 +1110,9 @@ Full tables in `working/playback/measurements.md`; the findings Patrik confirmed
   moves not yet done on hardware.
 - Confirmed by: Claude's read-only checks after Patrik's install and reboot (2026-11-26 20:11).
 - Tutorial: T72 (superseded by the fork).
+
+## 2026-11-26: CEF168 iris steps work; the EF-S 10-22 ignores f-numbers outside its range
+
+- **Confirmed (Patrik, on the rig):** encoder actions `lens_iris_up/down` ("Try" in the WebUI Controls pane) move the iris of a Canon EF-S 10-22 on the Pinefeat CEF168 once the lens's aperture range is f/3.5-22.
+- **Confirmed:** with the working lens at aperture_min 0.5, Core stepped 1.8 -> 2.8 and the lens did not move: the board/lens ignores values outside the lens's range (Pinefeat readme: "the lens will not engage"), it does not clamp. Re-selecting the saved lens (3.5-22) and set_lens iris=4 fixed it.
+- Lesson: the aperture range in the lens library is load-bearing; a serial link (`a` command) would give the live range per focal length.
