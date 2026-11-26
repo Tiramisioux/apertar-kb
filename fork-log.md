@@ -196,6 +196,13 @@ Core `f4a1393..ba0658d` (then `..01f170c`, the two verify fixes), UI `7029db1..7
 | `8ec2f1a` | Split take: the part folder's mkdir moves from the copy worker to the DNG writer (SSD night 2: 3 copy-slot drops at the part_008 boundary) | fork-only; Pi `clip-split` (Mac worktree `09243e5`, `4b827e7`), built 2026-11-10, not tried |
 | `e298d4a` | Log "frame index jump" when the time index runs ahead of the count; `index_jumps=` in the recording stats (SSD night 2: a numbering gap with every counter at 0) | fork-only; Pi `clip-split` (Mac worktree `09243e5`, `4b827e7`), built 2026-11-10, not tried |
 | `7e6e2a3` | Keep the DNG queue stopping while writers left behind on a 'gone' medium still run (a slow writer otherwise never returned and every take was refused until a Core restart); Pi branch `clip-split` | fork-only; Pi only; offer; built 2026-11-10, stall path not exercised |
+| `f7ab126` | Dynamic resolution keeps another sensor's saved modes and skips them (IMX585 list on an IMX477 no longer refuses every change: "4K Clear HDR 16-bit is not a mode of this sensor."); Clear HDR modes only in the IMX585 pool; branch `pinefeat` (Pi only) | fork-only; host test passes, not run on the camera |
+| `c7c3db1` | Pinefeat CEF168 lens module (`Cef168Lens`, V4L2 subdev, Data frame + CRC, iris third stops) and saved-lens library `~/.config/apertar-core/lenses.conf`; branch `pinefeat` | fork-only; host tests |
+| `b935ff2` | Lens (Pinefeat) actions `lens_focus_up/down`, `lens_iris_up/down`, `lens_calibrate`; pot targets `lens_focus`, `lens_iris`; branch `pinefeat` | fork-only; host tests |
+| `a627b5f` | `get_lens` / `set_lens` (focus, iris, calibrate with a lens-did-not-move check, generic V4L2 controls, library), `lens` event, `lens` in `get_state`, `[lens]` step sizes; branch `pinefeat` | fork-only; built, not run with the driver |
+| `edda253` | README: install the CEF168 on the IMX477 (driver 0.0.3, `dtoverlay=imx477,cef168`); branch `pinefeat` | fork-only |
+| `b59c8d3` | WebUI Lens panel (after Controls): adapter, lens in use + Save as new/over, iris, focus, Calibrate, step sizes, saved lenses, V4L2 controls table; 1 Hz `get_lens` while open; branch `pinefeat` | fork-only; built, simulate + mocked data only |
+| `91a3831` | Lens nav item greyed until the adapter is found (`state.lens.present`), install hint kept; branch `pinefeat` | fork-only; simulate only |
 
 ## Apertar-UI · base `upstream-1.6.0` (`43888e5`)
 
@@ -263,6 +270,17 @@ GitHub (`origin`) only from the Mac, when Patrik says publish. `apertar_publish.
 | `7e9fef0` | base, unchanged (will127534 `qbc-pisp-handler`) | upstream of the fork |
 | `889567a` | `QBC_RAW_STATS_ROW_STEP=N`: software raw stats read every Nth Bayer row pair (default 1 = unchanged); built on the Pi into `~/opt/libcamera-apertar`; 30 fps ~26 -> ~28.5 | on GitHub (`apertar`) |
 | `6b0b49f` | `QBC_RAW_CPU_WORKER=1`: endian swap, CCMP unwrap and SW raw stats on a worker thread (default off); safe on the Pi, no 30 fps gain | on GitHub (`apertar`) |
+
+## imx477-v4l2-driver · `Tiramisioux/imx477-v4l2-driver` branch `apertar` · base: the Apertar-Beta image's DKMS 0.0.2 (no public upstream)
+
+Created 2026-11-26 (public). Pi `~/drivers/imx477-v4l2-driver.new` until it replaces the root-owned image copy; Mac `~/Documents/Apertar/imx477-v4l2-driver`.
+
+| Commit | Change | Status |
+| --- | --- | --- |
+| `6e8f1c4` | The driver as shipped in the Apertar-Beta image (DKMS 0.0.2: rpi-6.12.y imx477 + Apertar crop/binned modes, `link-frequency`) | base |
+| `646e660` | Pinefeat `cef168.c/.h` vendored (upstream `8380abb`), built in the same DKMS package (0.0.3) | fork-only; builds on the Pi, not installed |
+| `d9946ff` | Overlay: dormant `cef168@d` lens node and `cef168` parameter (lens-focus on the sensor; follows `cam0`) | fork-only; dtmerge-checked on the CM5 dtb |
+| `e2b2eef` | README: the CEF168 option and its hazard | fork-only |
 
 ## imx585-v4l2-driver · branch `apertar` · base will127534 `qbc-pisp-handler` (`1644466`)
 

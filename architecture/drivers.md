@@ -240,7 +240,7 @@ libcamera itself: stock raspberrypi/libcamera has no `cam_helper_imx585`, so the
 
 - On the rig, the CEF168 sits between an IMX477 on **CAM1** and a Canon EF lens. It answers at I2C **0x0d** on bus 0
   (rp1 i2c@70000), next to the imx477 at 0x1a. **Confirmed** (`i2cdetect -y 0`, read-only, 2026-11-26).
-- Driver: out-of-tree `cef168` (github.com/pinefeat/cef168, HEAD `8380abb`), not installed as of 2026-11-26. It is a
+- Driver: out-of-tree `cef168` (github.com/pinefeat/cef168, HEAD `8380abb`), vendored into `Tiramisioux/imx477-v4l2-driver` branch `apertar` (DKMS 0.0.3, `e2b2eef`) with a `cef168` overlay parameter (`dtoverlay=imx477,cef168`); this replaces Pinefeat's configure.sh route of T72. Core support: branch `pinefeat` (`get_lens`/`set_lens`, Lens panel). It is a
   VCM-style lens subdev (`focus_absolute/relative`, `iris_absolute/relative`, Calibrate, Lens ID). The device tree
   joins it with `lens-focus = <&vcm_node>` on the sensor node.
 - **Trap:** Pinefeat's `configure.sh` downloads the *stock* `imx477-overlay.dts`, and `make install` overwrites
@@ -249,3 +249,4 @@ libcamera itself: stock raspberrypi/libcamera has no `cam_helper_imx585`, so the
   The imx477 DKMS `dkms.postinst` reinstalls its own `imx477.dtbo` on every rebuild, which drops the lens node. **Probable.**
 - Apertar: Core already passes `AfMode/AfRange/AfSpeed` (`CameraController.cpp:2691`, `13efadb`). It has no
   `LensPosition`. AF also needs an `rpi.af` section in the tuning file (none in `~/Tuning-Files/defaults-pisp/imx477.json`).
+- Board read 2026-11-26 (raw `i2ctransfer -y 0 r15@0x0d`, driver not bound), Canon EF-S 10-22 on AF: `eb 00 01 00 00 00 ff ff 00 00 ff ff ff ff 70` = lens_id 235, focus range 0-65535 (uncalibrated), distances unknown, CRC ok. **Confirmed.**
