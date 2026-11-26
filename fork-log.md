@@ -273,7 +273,7 @@ GitHub (`origin`) only from the Mac, when Patrik says publish. `apertar_publish.
 
 ## imx477-v4l2-driver · `Tiramisioux/imx477-v4l2-driver` branch `apertar` · base: the Apertar-Beta image's DKMS 0.0.2 (no public upstream)
 
-Created 2026-11-26 (public). Pi `~/drivers/imx477-v4l2-driver.new` until it replaces the root-owned image copy; Mac `~/Documents/Apertar/imx477-v4l2-driver`.
+Created 2026-11-26 (public). Pi `~/drivers/imx477-v4l2-driver` (git, installed as DKMS 0.0.3 on 2026-11-26 20:09; the image copy is `~/drivers/imx477-v4l2-driver.beta-0.0.2`); Mac `~/Documents/Apertar/imx477-v4l2-driver`.
 
 | Commit | Change | Status |
 | --- | --- | --- |
