@@ -1094,3 +1094,19 @@ Full tables in `working/playback/measurements.md`; the findings Patrik confirmed
   update may put the stock one back, and `./setup.sh` again restores it.
 - Confirmed by: Patrik ("now imx585 is working!", 2026-11-10).
 - Tutorial: none.
+
+## 2026-11-26: Pinefeat CEF168 on the IMX477 (CAM1) binds with the imx477 driver 0.0.3 and `dtoverlay=imx477,cef168`
+
+- Tested: CM5 Lite (Waveshare base), kernel 6.12.75+rpt-rpi-2712, IMX477 on CAM1, Canon EF-S 10-22 on AF. Driver
+  `Tiramisioux/imx477-v4l2-driver` `apertar` `e2b2eef` (DKMS 0.0.3, imx477.ko + cef168.ko), Core `pinefeat` `91a3831`.
+- Seen: before the driver, the board answered at 0x0d on bus 0 unclaimed; raw read `eb 00 01 00 00 00 ff ff 00 00 ff ff ff ff 70`
+  (lens_id 235, focus 0-65535 = uncalibrated, CRC ok). After `./setup.sh`, config line 47 `dtoverlay=imx477,cef168` and a
+  reboot: `0-000d` UU, `/dev/v4l-subdev3: cef168 0-000d`, imx477 still probes ("Device found is imx477"), Core's
+  `get_lens` = present, unknown_lens, lens_id 235, 7 V4L2 controls (Lens ID, Data, Calibrate, Focus/Iris Absolute/Relative);
+  `get_state` carries the lens summary.
+- Also: the IMX585's saved Dynamic resolution list no longer refuses changes on the IMX477 (`f7ab126`): `set_mode_ladder`
+  dry run ok, one warning. The IMX477's 4056x2280 12-bit tops out at 15.54 fps (probe), 2028x1140 at 59.64.
+- Consequences: an uncalibrated lens reads 0-65535 (Pinefeat's docs only mention 0/32767). Calibration, iris and focus
+  moves not yet done on hardware.
+- Confirmed by: Claude's read-only checks after Patrik's install and reboot (2026-11-26 20:11).
+- Tutorial: T72 (superseded by the fork).
