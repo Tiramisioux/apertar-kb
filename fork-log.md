@@ -206,7 +206,7 @@ Core `f4a1393..ba0658d` (then `..01f170c`, the two verify fixes), UI `7029db1..7
 | `a062982` | IMX477 Dynamic resolution default = its 2K modes (2028 wide, 12- then 10-bit), was empty in 16:9; branch `pinefeat` | fork-only; running since 20:14 (2026-11-26) |
 | `3aa1f5a` | WebUI Lens nav item gets a front-view lens icon (icons/lens.png) instead of focuspeaking.png; branch `pinefeat` | fork-only |
 | `dfaa9a9` | CEF168 calibration follows the ~0.3 s sweep on its own thread (0.5 ms poll, PWL points, step_frames) like pinefeat calibrate.cpp; library range drives focus; branch `pinefeat` | fork-only; running since 20:43 (2026-11-26) |
-| `cd5b3c9` | CEF168 serial reader (focal length, live aperture range), 250 ms lens tick, get_state lens summary, lens tags in DNG/MLV, WebUI lens badge + focus-distance switch; branch `pinefeat` | fork-only; built, not yet running |
+| `cd5b3c9` | CEF168 serial reader (focal length, live aperture range), 250 ms lens tick, get_state lens summary, lens tags in DNG/MLV, WebUI lens badge + focus-distance switch; branch `pinefeat` | fork-only |
 
 ## Apertar-UI · base `upstream-1.6.0` (`43888e5`)
 
@@ -260,7 +260,8 @@ Core `f4a1393..ba0658d` (then `..01f170c`, the two verify fixes), UI `7029db1..7
 | `1c7a3ad` | Reverts `322d329` (`APERTAR_PREVIEW_DIRECT`): a no-op with `hdmi_external_only=true`; not parked | fork-only; Mac, not built on the Pi yet |
 | `c153c33` | Reverts `a51c95e` (`APERTAR_PREVIEW_PEAKING=fast`): no gain (8.83 %); parked on local branch `drop-count` | fork-only; Mac, not built on the Pi yet |
 | `046ca33` | Pinefeat lens readout on the camera page (f-stop, focal length, focus distance when switched on); bridge reads get_state lens + lens event; branch `pinefeat` (local, off `cinemate-port`) | fork-only |
-| `beb6291` | Same lens readout on the HDMI monitor window (line under the top HUD); branch `pinefeat` | fork-only; running since 20:43 reboot? check |
+| `beb6291` | Same lens readout on the HDMI monitor window (line under the top HUD); branch `pinefeat` | fork-only |
+| `858c06d` | IRIS and FOCUS (when switched on) in the top row of the camera page and the HDMI window, row re-laid out for 5-7 items; lens line keeps focal length only; branch `pinefeat` | fork-only |
 
 ## libcamera · `Tiramisioux/libcamera` branch `apertar` · base will127534 `qbc-pisp-handler` (`7e9fef0`)
 
