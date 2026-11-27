@@ -1140,3 +1140,8 @@ Full tables in `working/playback/measurements.md`; the findings Patrik confirmed
   With Log off the steps run 25 → 4K SDR, 33 → 4K SDR, 50 → 1080p; with Log on all three run 1080p (table: 4K SDR + Log drops at
   every fps, CHDR16 + Log holds 24 with phase lock).
 - Tutorial: none (fixed directly at Patrik's request).
+- Update 2 (2026-11-28, confirmed by Patrik "works well now"): with Log on for all, Patrik wants 25 → 4K Clear HDR 16-bit,
+  33 → 4K SDR 12-bit, 50 → 2K. Core `7d2c591` drops the 1 fps phase-lock cost on the CHDR16 + Log row (Patrik's call; the 25
+  was measured with lock off), so 25 now runs 4K CHDR16 + Log. 33 still runs 2K: 4K SDR + Log is measured to drop at 30-40 fps
+  (PiSP decode on the copy workers). Each `systemctl restart apertar-core` that night was followed by a full reboot (uptime
+  1-2 min after); cause not looked at.

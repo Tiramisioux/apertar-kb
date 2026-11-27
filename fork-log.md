@@ -208,6 +208,7 @@ Core `f4a1393..ba0658d` (then `..01f170c`, the two verify fixes), UI `7029db1..7
 | `dfaa9a9` | CEF168 calibration follows the ~0.3 s sweep on its own thread (0.5 ms poll, PWL points, step_frames) like pinefeat calibrate.cpp; library range drives focus; branch `pinefeat` | fork-only; running since 20:43 (2026-11-26) |
 | `cd5b3c9` | CEF168 serial reader (focal length, live aperture range), 250 ms lens tick, get_state lens summary, lens tags in DNG/MLV, WebUI lens badge + focus-distance switch; branch `pinefeat` | fork-only |
 | `ee92c71` | Hand-picked mode with Dynamic resolution on: `fps_max` = the ladder's top between takes (encoder/pills reached 30, not 33); `fps_take_max` unchanged | fork-only; tested on the Pi 2026-11-28 |
+| `7d2c591` | Phase lock no longer takes 1 fps from 4K Clear HDR 16-bit + Log (stays at its measured 25); Patrik's call, not measured with lock | fork-only; set_fps checked on the Pi 2026-11-28, no long take |
 
 ## Apertar-UI · base `upstream-1.6.0` (`43888e5`)
 
