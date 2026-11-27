@@ -1116,3 +1116,23 @@ Full tables in `working/playback/measurements.md`; the findings Patrik confirmed
 - **Confirmed (Patrik, on the rig):** encoder actions `lens_iris_up/down` ("Try" in the WebUI Controls pane) move the iris of a Canon EF-S 10-22 on the Pinefeat CEF168 once the lens's aperture range is f/3.5-22.
 - **Confirmed:** with the working lens at aperture_min 0.5, Core stepped 1.8 -> 2.8 and the lens did not move: the board/lens ignores values outside the lens's range (Pinefeat readme: "the lens will not engage"), it does not clamp. Re-selecting the saved lens (3.5-22) and set_lens iris=4 fixed it.
 - Lesson: the aperture range in the lens library is load-bearing; a serial link (`a` command) would give the live range per focal length.
+
+## 2026-11-28: WebUI Log "flickers back to off": an old WebUI tab, not Core; Log + Dynamic resolution leaves 4K
+
+- Tested: Pi 5, IMX585, Core `3f2b628`, Dynamic resolution on (`3840x2160:16:hdr,…:12:hdr,…:12:sdr,1920x1080:12:sdr,…:10:sdr`), 25 fps, phase lock on.
+- Seen (confirmed): `set_cdng_log value=auto` over the socket, over `POST /api/command`, and from a freshly loaded WebUI all keep
+  `cdng_log=auto`. From Patrik's long-open browser tab, Log came on (00:26:17, 4K → 1080p) and was switched off one second
+  later (back to 4K). A fresh page sends only `set_cdng_log` + `get_mode_ladder`. After a reload / fresh page Patrik: "works".
+  What the old tab sent is unknown (probable: page JS from before a Core rebuild).
+- Seen (confirmed): with Log on, `ladder_tops` = `[24, 23, 0, 60, 60]` (4K SDR 12-bit has no Log value, CHDR 16/12 hold
+  24/23 fps); with Log off `[22, 23, 33, 60, 60]`. So with Dynamic resolution on, Log at 25 fps always runs 1080p
+  (`limit_why`: "4K Clear HDR 16-bit + Log holds 24 fps").
+- Seen (confirmed): from Clear HDR 16-bit Uncompressed at 25 fps, FPS list 25/33/50 → 33 lands on "4K SDR 12-bit at 30 fps";
+  from 1080p it lands at 33 (4K SDR Lossless JPEG cap 33). Probable cause: the new rung's cap (`candidatesLocked` →
+  `ladderStatesLocked(single, base)` / `capFor`) is computed with the *current* mode's settings (compression none) rather
+  than the rung's own (lossless). Not yet traced to a line.
+- Also: a Clear HDR 16-bit → Log switch (CCMP 12-bit codes) once configured and failed to start (00:17:48), Core recovered
+  to 16-bit linear; the error text was not captured.
+- Consequences: after a Core rebuild, hard-reload the WebUI (Cmd+Shift+R) before judging a WebUI control.
+- Confirmed by: Patrik ("works", 2026-11-28 after the fresh page).
+- Tutorial: none yet (33 fps cap and Log ladder rows are candidates).
