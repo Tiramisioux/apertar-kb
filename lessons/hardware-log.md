@@ -1135,4 +1135,8 @@ Full tables in `working/playback/measurements.md`; the findings Patrik confirmed
   to 16-bit linear; the error text was not captured.
 - Consequences: after a Core rebuild, hard-reload the WebUI (Cmd+Shift+R) before judging a WebUI control.
 - Confirmed by: Patrik ("works", 2026-11-28 after the fresh page).
-- Tutorial: none yet (33 fps cap and Log ladder rows are candidates).
+- Update (confirmed, Claude on the Pi): the 30 came from the encoder `fps_up` list (and the pills), capped at `fps_max`, which is the
+  hand-picked mode's own ceiling (30) while the ladder is overridden. Fixed in Core `ee92c71` (fps_max = ladder top between takes).
+  With Log off the steps run 25 → 4K SDR, 33 → 4K SDR, 50 → 1080p; with Log on all three run 1080p (table: 4K SDR + Log drops at
+  every fps, CHDR16 + Log holds 24 with phase lock).
+- Tutorial: none (fixed directly at Patrik's request).
