@@ -1145,3 +1145,10 @@ Full tables in `working/playback/measurements.md`; the findings Patrik confirmed
   was measured with lock off), so 25 now runs 4K CHDR16 + Log. 33 still runs 2K: 4K SDR + Log is measured to drop at 30-40 fps
   (PiSP decode on the copy workers). Each `systemctl restart apertar-core` that night was followed by a full reboot (uptime
   1-2 min after); cause not looked at.
+- Update 3 (2026-11-28 evening, Claude on the Pi, Core `pinefeat` `55bec69`): `7d2c591` reverted; Patrik's ladder is now set as
+  per-step Up to (`3840x2160:16:hdr:25,3840x2160:12:sdr:33:lossless_jpeg,1920x1080:12:sdr:50`, phase lock on, Log on).
+  Seen (confirmed, set_fps over the socket): 25 → 4K CHDR16, 33 → 4K SDR 12-bit, 50 and 55 → 2K at the asked fps (thresholds
+  no longer clamp; 70 stops at 60, the 2K sensor ceiling). Lever flip phase lock off → CHDR16 + Log threshold 24 → 25, back on → 24.
+  WebUI Reset to suggested → short text, order auto, tdn off_in_4k, phase lock off (then Patrik's values put back by hand).
+  Found on the Pi: every `modes` edit failed with "2028x1520 SDR 10-bit is not a mode of this sensor." (the IMX477's saved modes,
+  carried by `89ca934`); fixed in `58d3305`. Not checked: a recorded take at 33 on 4K SDR 12-bit + Log (the table says it drops).

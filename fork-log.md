@@ -223,6 +223,8 @@ Core `f4a1393..ba0658d` (then `..01f170c`, the two verify fixes), UI `7029db1..7
 | `f7cd483` | Merge of dynres2-web into dynres2-core; branch `pinefeat` | fork-only |
 | `58d3305` | A modes edit no longer fails on another sensor's saved modes (89ca934 carried the IMX477 modes into the sensor check); saved text leaves out empty trailing fields; branch `pinefeat` | fork-only; host tests; found on the Pi 2026-11-28 |
 | `d87368c` | WebUI lever losses in amber (gains green); a step that drops at every fps says so instead of "Not measured"; branch `pinefeat` | fork-only |
+| `ea9207a` | limit_why names a step's own Up to when it decided the mode, and warns when the running mode drops at every fps; branch `pinefeat` | fork-only; get_state on the Pi 2026-11-28 |
+| `55bec69` | WebUI over-measured note for a step the table has at 0 reads "Measured to drop frames at every fps"; branch `pinefeat` | fork-only |
 
 ## Apertar-UI · base `upstream-1.6.0` (`43888e5`)
 
