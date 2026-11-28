@@ -225,6 +225,14 @@ Core `f4a1393..ba0658d` (then `..01f170c`, the two verify fixes), UI `7029db1..7
 | `d87368c` | WebUI lever losses in amber (gains green); a step that drops at every fps says so instead of "Not measured"; branch `pinefeat` | fork-only |
 | `ea9207a` | limit_why names a step's own Up to when it decided the mode, and warns when the running mode drops at every fps; branch `pinefeat` | fork-only; get_state on the Pi 2026-11-28 |
 | `55bec69` | WebUI over-measured note for a step the table has at 0 reads "Measured to drop frames at every fps"; branch `pinefeat` | fork-only |
+| `9bb2df1` | Dynamic resolution round 3: a ladder step is mode + format (Record format kept apart in `recordChoice`; ProRes/H.264 steps use the sensor ceiling); WebUI Format menu, + Add step, ×; Log in Running now (`9b8389e`, `13bcb30`, `c791c40`, `a134be6`, `0a0ce77`); branch `pinefeat` | fork-only; host tests; camera test pending |
+| `3fc0ebd` | WebUI Settings tabs regrouped flat: Favorites, Record, Modes, Dial steps, Monitoring, Audio, Lens, Media, Power, Hardware, Presets, System, Info (`0fae9d7`); branch `pinefeat` | fork-only; camera test pending |
+| `793a0fd` | 1920-wide binned mode named HD, real 2K only named 2K; wording sweep (`effaa14`, `c900c99`); branch `pinefeat` | fork-only |
+| `0abaf79` | Dynamic resolution remembers a hand-picked mode/Clear HDR/Log per fps, quietly; cleared on a ladder edit or Record format change; branch `pinefeat` | fork-only; camera test pending |
+| `c55413a` | Sensor mode rows show the storage max fps (NVMe / SSD) (`4548ddd`); branch `pinefeat` | fork-only |
+| `081eec5` | README System tools: PiShrink, xz, parted; `d9a7f81` SD card backup (root helper `apertar-sd-backup`, sudoers, `start_sd_backup`/`cancel_sd_backup`, `sd_backup` in get_state, WebUI card under Dual Sensor with progress bar); branch `pinefeat` | fork-only; helper not yet installed or run on the Pi |
+| `d062892` | Defaults: Record Audio and Sound Recorder on, also on a microphone switch (Sound Recorder while photo mode is off) (`678d246`); timecode Clip on screens, Time of Day in files; branch `pinefeat` | fork-only |
+| `6ff3268` | Actions: Info overlay on / off; `set_external_monitor_info_overlay` takes `enabled`; `6772ab5` external monitor orientation action; branch `pinefeat` | fork-only |
 
 ## Apertar-UI · base `upstream-1.6.0` (`43888e5`)
 
@@ -280,6 +288,7 @@ Core `f4a1393..ba0658d` (then `..01f170c`, the two verify fixes), UI `7029db1..7
 | `046ca33` | Pinefeat lens readout on the camera page (f-stop, focal length, focus distance when switched on); bridge reads get_state lens + lens event; branch `pinefeat` (local, off `cinemate-port`) | fork-only |
 | `beb6291` | Same lens readout on the HDMI monitor window (line under the top HUD); branch `pinefeat` | fork-only |
 | `858c06d` | IRIS and FOCUS (when switched on) in the top row of the camera page and the HDMI window, row re-laid out for 5-7 items; lens line keeps focal length only; branch `pinefeat` | fork-only |
+| `333f2b1` | Touch UI wording sweep: plain, neutral texts (`e35c8e0` keeps three error texts' meaning); Record Audio and Sound Recorder on by default and when a microphone is picked or plugged in (`afc6c1d`, `6ef64d5`), timecode default Clip on screens, Time of Day in files; branch `pinefeat` | fork-only; builds on the Pi |
 
 ## libcamera · `Tiramisioux/libcamera` branch `apertar` · base will127534 `qbc-pisp-handler` (`7e9fef0`)
 
