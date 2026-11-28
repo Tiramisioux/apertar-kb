@@ -123,6 +123,7 @@ while Record is set to ProRes or H.264. Base: `pinefeat` `4548ddd`.
 | F6 | Per step `ceilings` gains `mlv`, `prores_hq`, `prores`, `prores_lt`, `prores_proxy`, `h264` (0 = cannot); the table has no rows for MLV/ProRes/H.264: the suggested threshold is the sensor ceiling in that format, basis `sensor` (not measured) | Only measured numbers in the table |
 | F7 | A format change counts as a mode change: between takes only; an in-take ramp never steps to another format | Format needs a pipeline restart |
 | F8 | Log: `log_available` false for ProRes/H.264 steps | ProRes has its own colour profile |
+| F10 | WebUI: the separate "Preview temporal denoise: Keep / Off in 4K" selector goes; the `tdn_off_in_4k` lever is the one switch. Core's lever effect text adds: "Off: Dynamic resolution never touches denoise; while it is on, 4K is not used." | Patrik: "this should be among the levers" |
 | F9 | WebUI: the step's Compression menu becomes **Format**: `Auto (<Record format>)` + every format with a ceiling > 0 ("cDNG Uncompressed", "cDNG Lossless", "Lossy DNG 3:1", "Lossy DNG 5:1", "MLV", "ProRes 422 HQ", "ProRes 422", "ProRes 422 LT", "ProRes 422 Proxy", "H.264"). A **+ Add step** button under the steps (pick a mode of the running frame shape, then a format) and a remove (×) per step; both send the full `modes` list | Patrik |
 
 ## R3 contract additions
