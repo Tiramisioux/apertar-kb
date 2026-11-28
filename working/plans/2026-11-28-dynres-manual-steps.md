@@ -66,3 +66,40 @@ recording; the reply re-renders the card. Phone width: rows wrap, no horizontal 
 3. Drag reorder → `order: manual`, saved across a Core restart; Reset → auto, short text.
 4. Dynamic resolution off: fps_max = sanitiser ceiling, no table cap.
 5. Host tests green (`mode_ladder_test`, `sustained_fps_test`, plus new cases); Core builds without new warnings.
+
+# Round 2 (2026-11-28 evening): 25-minute target, limits as information, levers
+
+Patrik: redo the limits for a **25-minute** target from the take records; where a mode has no 25-min take, use its
+15-min number and **flag** it. The limits are **information, not caps**. The ladder shows the **levers** and lets the
+operator flip them to get higher fps; the **optimal lever positions are the defaults** of the suggested ladder.
+Evidence: `working/drop-frames/estimator-campaign/findings.md` (P6, P6b, P7, P8) and `measured-limits.md`; every take of
+10 min or more re-listed from `nvme-campaign/run-20261110/results.csv` on 2026-11-28.
+
+## R2 decisions
+
+| # | Decision | Why |
+| --- | --- | --- |
+| E1 | Target 25 min (`sustained::kTargetMinutes = 25`). A cell's number is the highest fps clean for >= 25 min where a take shows it, else the 15-min (or shorter) number with its `minutes`; the reply and the why text flag `minutes < 25` ("15-minute takes (measured); 25 minutes not run") | Patrik's rule |
+| E2 | NVMe Pi5 cells (reference levers): 4K CHDR16 unc + Log **25** (30 min); 4K CHDR16 lossless + Log **14** (30 min, new); 4K SDR12 unc **33** (29 min: buffer full at 1791 s of 1800, new); 4K SDR12 lossy 3:1 **37** (30 min, new); 4K CHDR16 unc 23 (15); 4K CHDR12 unc 24 (15); 4K SDR12 lossless 40 (**15**, was 5: held 15 min twice from a cool drive, filled the buffer at 300 s after a 560 GB take); 4K SDR10 lossless 44 (2, as now); 4K SDR12/10 + Log 0 (as now); 2K and crop rows as now. Sources say what ran | The take records |
+| E3 | `limitFor` matches the step's compression: the exact cell of that compression when there is one; else today's rule (same size, any compression) labelled derived | Steps now choose their compression (D6) |
+| E4 | `flatFolderMaxFps()` default take length 1500 s (25 min) | Same target |
+| E5 | **Not caps.** A step's threshold (UPTO or suggested) only chooses the mode. No clamp of the fps to it: `ladderRewriteLocked` keeps the asked fps (the sanitiser bounds it to the sensor); above every threshold the highest-threshold usable step runs. `fps_max` with Dynamic resolution on = the highest sensor ceiling among usable steps; `fps_take_max` = the running mode's sensor ceiling. A step with threshold 0 and no UPTO (table: drops at every fps) is still skipped | "Limits are info" |
+| E6 | `over_measured` on a step also when it runs above its suggested threshold; `limit_why` says the running fps is above the measured one | Info, not refusal |
+| E7 | Levers in the reply: top-level `levers[]` = `{name, label, on, optimal, set_on, set_off, effect, basis}` for `tdn_off_in_4k` (the ladder's own TDN option: `set_mode_ladder tdn=off_in_4k|keep`, optimal on), `phase_lock` (`set_fps_phase_lock`, optimal off), `aids` (preview aids = peaking or zebra; on = `set_focus_peaking_enabled` true, off = both off; optimal on; basis derived, cause unconfirmed), `split` (`set_frames_per_folder mode=auto|off`, optimal on, only shown on exFAT/FAT). `set_on`/`set_off` are complete command objects the WebUI sends as they are | Existing commands only |
+| E8 | Per step `lever_caps`: `{lever name: the step's suggested threshold if only that lever were flipped}`, only for levers that change it | The card shows what a flip gains |
+| E9 | Defaults = optimal: a settings file without `dynres_tdn` reads `off_in_4k`. "Reset to suggested" (WebUI) sets the step fields to auto AND sends each non-optimal lever's optimal command. Existing saved lever values are not changed silently | Patrik: optimal switches as defaults |
+
+## R2 WebUI
+
+Levers bar in the Dynamic resolution card: per lever a switch (existing pill style), "Best: on/off", the effect and
+basis, and the gains it would bring (from `lever_caps`: "4K Clear HDR 16-bit + Log 24 → 25"). Per step: the measured
+line from the reply (`minutes`, basis), a "15 min only" chip when `minutes < target_minutes`, the over-measured note.
+Reset to suggested also sends the optimal lever commands (one after another, then re-fetch). FPS pills: offer every
+fps up to `fps_max` (now the sensor ceiling); a pill above the top threshold names the top step.
+
+## R2 acceptance
+
+1. get_mode_ladder: thresholds per E2 at Patrik's levers (phase lock on: 4K CHDR16 + Log 24, `lever_caps.phase_lock` 25).
+2. set_fps 50 with a ladder topping out at 33: runs at 50 on the top step, not clamped.
+3. Flipping phase lock in the card changes the thresholds; Reset sets the optimal levers.
+4. Host tests: sustained_fps_test updated to the new cells and target; mode_ladder_test for no-clamp choice.
