@@ -209,6 +209,18 @@ Core `f4a1393..ba0658d` (then `..01f170c`, the two verify fixes), UI `7029db1..7
 | `cd5b3c9` | CEF168 serial reader (focal length, live aperture range), 250 ms lens tick, get_state lens summary, lens tags in DNG/MLV, WebUI lens badge + focus-distance switch; branch `pinefeat` | fork-only |
 | `ee92c71` | Hand-picked mode with Dynamic resolution on: `fps_max` = the ladder's top between takes (encoder/pills reached 30, not 33); `fps_take_max` unchanged; branch `pinefeat` | fork-only; tested on the Pi 2026-11-28 |
 | `7d2c591` | Phase lock no longer takes 1 fps from 4K Clear HDR 16-bit + Log (stays at its measured 25); Patrik's call, not measured with lock; branch `pinefeat` | fork-only; set_fps checked on the Pi 2026-11-28, no long take |
+| `90bb7b5` | Revert 7d2c591: it broke 3 sustained_fps_test checks; Patrik's 25 becomes a manual Up to on that step; branch `pinefeat` | fork-only |
+| `1293de7` | Mode ladder step text takes optional Up to, compression and Log (`WxH:bits:hdr\|sdr[:UPTO[:COMP[:LOG]]]`); old mode_ladder.conf take-over drops them; branch `pinefeat` | fork-only; host tests |
+| `2041bd8` | Core honours per-step Up to, compression, Log and a manual order (`dynres_order`, `set_mode_ladder order=`); steps listed in try order with set/suggested fields; branch `pinefeat` | fork-only; host tests |
+| `bc3ed27` | WebUI Dynamic resolution card: per-step Up to / Compression / Log menus, drag to reorder (mouse and long-press), Reset to suggested; branch `pinefeat` | fork-only |
+| `280a95c` | Merge of the two above (dynres-web into dynres-core); branch `pinefeat` | fork-only |
+| `89ca934` | A modes edit from the card keeps the saved modes of other frame shapes; branch `pinefeat` | fork-only; host tests |
+| `31d12a8` | Limits table aims at 25-minute takes from the take records, one cell per compression; cells under 25 min are flagged; flat-folder limit for 25 min; branch `pinefeat` | fork-only; host tests |
+| `6496774` | Ladder thresholds only choose the mode; the fps is no longer clamped to them (sensor ceiling only); fps above the measured value is flagged in limit_why / over_measured; branch `pinefeat` | fork-only; host tests |
+| `f7080f4` | Ladder reply lists the levers (TDN off in 4K, phase lock, aids, split on exFAT) with set_on/set_off commands and per-step lever_caps; dynres_tdn defaults to off_in_4k; branch `pinefeat` | fork-only; host tests |
+| `37220af` | WebUI levers bar, "N min only" chip, Reset to suggested also sets the optimal levers, fps pills not clamped while Dynamic resolution runs; branch `pinefeat` | fork-only |
+| `28c3ec3` | WebUI sends a lever command list in order (aids off = peaking off + zebra off); branch `pinefeat` | fork-only |
+| `f7cd483` | Merge of dynres2-web into dynres2-core; branch `pinefeat` | fork-only |
 
 ## Apertar-UI · base `upstream-1.6.0` (`43888e5`)
 
