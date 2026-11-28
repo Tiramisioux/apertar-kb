@@ -221,6 +221,8 @@ Core `f4a1393..ba0658d` (then `..01f170c`, the two verify fixes), UI `7029db1..7
 | `37220af` | WebUI levers bar, "N min only" chip, Reset to suggested also sets the optimal levers, fps pills not clamped while Dynamic resolution runs; branch `pinefeat` | fork-only |
 | `28c3ec3` | WebUI sends a lever command list in order (aids off = peaking off + zebra off); branch `pinefeat` | fork-only |
 | `f7cd483` | Merge of dynres2-web into dynres2-core; branch `pinefeat` | fork-only |
+| `58d3305` | A modes edit no longer fails on another sensor's saved modes (89ca934 carried the IMX477 modes into the sensor check); saved text leaves out empty trailing fields; branch `pinefeat` | fork-only; host tests; found on the Pi 2026-11-28 |
+| `d87368c` | WebUI lever losses in amber (gains green); a step that drops at every fps says so instead of "Not measured"; branch `pinefeat` | fork-only |
 
 ## Apertar-UI · base `upstream-1.6.0` (`43888e5`)
 
