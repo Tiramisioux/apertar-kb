@@ -103,3 +103,42 @@ fps up to `fps_max` (now the sensor ceiling); a pill above the top threshold nam
 2. set_fps 50 with a ladder topping out at 33: runs at 50 on the top step, not clamped.
 3. Flipping phase lock in the card changes the thresholds; Reset sets the optimal levers.
 4. Host tests: sustained_fps_test updated to the new cells and target; mode_ladder_test for no-clamp choice.
+
+# Round 3 (2026-11-28 night): a format per step, steps you add
+
+Patrik: add the recording format (cDNG, ProRes, …) to the ladder options; add more steps with a plus button. His answers:
+a step is **mode + format** (the same mode may appear twice with different formats); **Auto format = the Record format**
+(the one chosen in Record settings; cDNG/Lossy DNG then use the table's compression), so Dynamic resolution also runs
+while Record is set to ProRes or H.264. Base: `pinefeat` `4548ddd`.
+
+## R3 decisions
+
+| # | Decision | Why |
+| --- | --- | --- |
+| F1 | Field 5 of the step text is the **format**: `none\|lossless_jpeg\|lossy_3to1\|lossy_5to1\|mlv\|prores_hq\|prores\|prores_lt\|prores_proxy\|h264`; empty/`auto` = Record format. The four old words keep their meaning (cDNG uncompressed / lossless, Lossy DNG 3:1 / 5:1), so saved texts read the same | One field, back-compatible |
+| F2 | A step's identity is mode + format_set. "Listed twice" only for the same mode with the same format_set (auto is one value). `enable_mode` adds an auto step when that mode has none; `disable_mode` removes every step of that mode | Patrik: mode + format |
+| F3 | The Record format (operator's, saved, per-format profile) survives ladder switches and restarts. A step's format changes only the running format: no profile load or save of the other format, and after a restart the camera is in the Record format. Auto steps use the Record format | Patrik: Auto = Record format |
+| F4 | Fix: `applyRungFormat` no longer returns early when the running format is not cDNG (a Lossy step stuck to later auto steps) | Found 2026-11-28 |
+| F5 | Dynamic resolution runs in every video format (the `isProcessedVideoFormat` gate goes); a step whose mode cannot run in its effective format (ProRes/H.264 = 10-bit sensor modes) is unusable and skipped | Follows from F3 |
+| F6 | Per step `ceilings` gains `mlv`, `prores_hq`, `prores`, `prores_lt`, `prores_proxy`, `h264` (0 = cannot); the table has no rows for MLV/ProRes/H.264: the suggested threshold is the sensor ceiling in that format, basis `sensor` (not measured) | Only measured numbers in the table |
+| F7 | A format change counts as a mode change: between takes only; an in-take ramp never steps to another format | Format needs a pipeline restart |
+| F8 | Log: `log_available` false for ProRes/H.264 steps | ProRes has its own colour profile |
+| F9 | WebUI: the step's Compression menu becomes **Format**: `Auto (<Record format>)` + every format with a ceiling > 0 ("cDNG Uncompressed", "cDNG Lossless", "Lossy DNG 3:1", "Lossy DNG 5:1", "MLV", "ProRes 422 HQ", "ProRes 422", "ProRes 422 LT", "ProRes 422 Proxy", "H.264"). A **+ Add step** button under the steps (pick a mode of the running frame shape, then a format) and a remove (×) per step; both send the full `modes` list | Patrik |
+
+## R3 contract additions
+
+- Reply top level: `"record_format"`: the Record format word (`cdng`, `lossy_dng`, `mlv`, `prores`, `h264`) and
+  `"record_format_label"` ("cDNG", "ProRes 422 HQ", …).
+- Each step: `"key"` (mode + `:` + format_set when set: unique per step), `"format_set"` (`""` = auto), `"format"` (effective
+  word, F1 list), `"format_label"`, `ceilings` with the F6 keys. `compression_set` / `compression` stay for one release as
+  copies for raw formats.
+- `set_mode_ladder modes=` takes the F1 words in field 5; errors: unknown format word; the same mode twice with the same format.
+
+## R3 acceptance
+
+1. Old saved text reads the same (all four compression words); host tests green.
+2. `3840x2160:12:sdr:33,1920x1080:10:sdr:50:prores` with Record = cDNG: 25/33 → 4K cDNG, 50 → 2K ProRes; back to 25 → cDNG;
+   Core restart → Record format still cDNG, ProRes profile unchanged.
+3. Same mode twice: `3840x2160:10:sdr:30:lossless_jpeg,3840x2160:10:sdr:50:prores` accepted; the same format twice refused.
+4. Record = ProRes: Dynamic resolution runs; 16-bit / 12-bit auto steps are skipped (unusable).
+5. WebUI: + Add step and × work at phone width; the Format menu only lists formats the mode can record.
