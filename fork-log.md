@@ -236,6 +236,7 @@ Core `f4a1393..ba0658d` (then `..01f170c`, the two verify fixes), UI `7029db1..7
 | `23c9e19` | branch `pinefeat`: SD backup copy progress = image position (exFAT fills holes with zeros), free space = partitions + 1 GiB; WebUI drops the Overall bar | fork-only |
 | `4b1e4b0` | branch `pinefeat`: SD backup copy bar = bytes read from the card (e2image -p block count, exact total); dd progress through awk+fflush (tr held it back) | fork-only; superseded by `6864dff` (mawk buffers input) |
 | `6864dff` | branch `pinefeat`: SD backup progress filters = `stdbuf -oL tr` + shell read loop (live, tested through a pipe) | fork-only; run 2026-12-03 22:28: copy 2:54 (8.23 GB read, exact total), shrink 10 s, compress bar live |
+| `873fd1f` | branch `pinefeat`: SD backup card shows image size on the drive, .xz size, time left; tick box "Compress the image (xz)" (`start_sd_backup` `compress`, helper `--no-compress`, `.img` results, `.part` names while running) | fork-only; full runs pending |
 | `d062892` | Defaults: Record Audio and Sound Recorder on, also on a microphone switch (Sound Recorder while photo mode is off) (`678d246`); timecode Clip on screens, Time of Day in files; branch `pinefeat` | fork-only |
 | `6ff3268` | Actions: Info overlay on / off; `set_external_monitor_info_overlay` takes `enabled`; `6772ab5` external monitor orientation action; branch `pinefeat` | fork-only |
 
