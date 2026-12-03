@@ -1152,3 +1152,18 @@ Full tables in `working/playback/measurements.md`; the findings Patrik confirmed
   WebUI Reset to suggested → short text, order auto, tdn off_in_4k, phase lock off (then Patrik's values put back by hand).
   Found on the Pi: every `modes` edit failed with "2028x1520 SDR 10-bit is not a mode of this sensor." (the IMX477's saved modes,
   carried by `89ca934`); fixed in `58d3305`. Not checked: a recorded take at 33 on 4K SDR 12-bit + Log (the table says it drops).
+
+## 2026-12-04: libcamera autofocus runs on the CEF168 with `rpi.af` from the lens calibration; the board's move time tells AF from MF
+
+- Tested: Pi 5, IMX477 + Pinefeat CEF168 (driver 0.0.3), Canon EF lens (id 235, focus range 0-1192), Core
+  `cinemate-port` `5d94c27`, UI `c1c91c5`; serial not connected.
+- Worked: Core's tuning copy `~/.cache/apertar-core/tuning/imx477_notdn_af.json` with `rpi.af` (calm speeds,
+  `max_slew 0.5`): Continuous focuses, Focus once scans and holds; the FOCUS distance is in italics while AF drives the
+  lens and upright with AF mode Manual or the lens switch on MF.
+- Did not work: the first `rpi.af` speeds hunted; faster steps drew enough motor current to trip undervoltage
+  (`throttled=0x50000`) and the Pi shut down twice. A 5 V 5 A supply is the fix to try.
+- Why: the board reports no AF/MF switch state (Pinefeat `doc/serial.md`, `cef168.h`; byte 1's spare bits stay 0 in
+  both positions; a flip shows only as a brief `moving` pulse). A ±20-step move gives `moving_time` (bytes 2-3)
+  1-2 ms on MF and 46/16 ms on AF, so Core takes >= 5 ms as "motor ran" (`Cef168Lens.hpp` `kMotorRanMs`).
+  `focus_position_cur` barely changed on relative moves (27 -> 28), so it is no test for it.
+- Confirmed by: Patrik, "it works" after the restart (italics follow the switch, Focus once).

@@ -241,6 +241,7 @@ Core `f4a1393..ba0658d` (then `..01f170c`, the two verify fixes), UI `7029db1..7
 | `9a4e566` | branch `pinefeat`: SD backup card shows one bar and one number per step (copy %, shrink, compress time left) | fork-only |
 | `e5bc5cf` | branch `cinemate-port`: README system tools name the rsync copy of the SD backup | fork-only |
 | `7b8a628` | branch `cinemate-port`: Core adds `,cef168` to the imx477 overlay line at start when driver 0.0.3 is in (`[lens] auto_overlay`) | fork-only; host-tested, the edit itself not yet run on the camera |
+| `5d94c27` | branch `cinemate-port`: autofocus with the Pinefeat adapter: `rpi.af` added to a copy of every tuning file from the lens calibration (`camera/TuningAf.hpp`), `,cef168` also on imx585/imx283 lines, Focus once (`lens_autofocus`, `set_lens autofocus=once`), `lens.autofocus` = calibrated and the motor ran on the last move (AF/MF switch from the board's move time) | fork-only; run on the camera 2026-12-04 (IMX477 + CEF168) |
 | `d062892` | Defaults: Record Audio and Sound Recorder on, also on a microphone switch (Sound Recorder while photo mode is off) (`678d246`); timecode Clip on screens, Time of Day in files; branch `pinefeat` | fork-only |
 | `6ff3268` | Actions: Info overlay on / off; `set_external_monitor_info_overlay` takes `enabled`; `6772ab5` external monitor orientation action; branch `pinefeat` | fork-only |
 
@@ -299,6 +300,7 @@ Core `f4a1393..ba0658d` (then `..01f170c`, the two verify fixes), UI `7029db1..7
 | `beb6291` | Same lens readout on the HDMI monitor window (line under the top HUD); branch `pinefeat` | fork-only |
 | `858c06d` | IRIS and FOCUS (when switched on) in the top row of the camera page and the HDMI window, row re-laid out for 5-7 items; lens line keeps focal length only; branch `pinefeat` | fork-only |
 | `333f2b1` | Touch UI wording sweep: plain, neutral texts (`e35c8e0` keeps three error texts' meaning); Record Audio and Sound Recorder on by default and when a microphone is picked or plugged in (`afc6c1d`, `6ef64d5`), timecode default Clip on screens, Time of Day in files; branch `pinefeat` | fork-only; builds on the Pi |
+| `c1c91c5` | branch `cinemate-port`: FOCUS distance in italics while autofocus drives the lens (Core's `lens.autofocus` and AF mode Auto/Continuous), camera screen and HDMI window | fork-only; run on the camera 2026-12-04 |
 
 ## libcamera · `Tiramisioux/libcamera` branch `apertar` · base will127534 `qbc-pisp-handler` (`7e9fef0`)
 
@@ -333,9 +335,16 @@ Created 2026-11-26 (public). Pi `~/drivers/imx477-v4l2-driver` (git, installed a
 | `e5b74d3` | 18 aspect-ratio crop modes, exactly as shipped on the 1.6.0 image, which is in no published commit (#12) | offer |
 | `24172e6` | branch `cinemate-port` (on GitHub, Mac, Pi; 2026-10-26): each mode's crop = its real sensor window (T26) | fork-only; DKMS-installed 21:36, crops verified via list_sensor_modes |
 | `cd548ef` | branch `cinemate-port`: `cinemate-modes` `18c1eb2` merged (`6f25d7f`), HMAX/VMAX logs to `dev_dbg` (`c18f162`), geometry controls read-only in their config (`97649ba`), APERTAR.md + README (`56de0cc`, `cd548ef`). Draft PR #3 → `apertar` | fork-only; DKMS-installed on the Pi 2026-11-01 18:55 (srcversion `29403D42A3919123B7FA091`, was `C7771CBE2AC6D72E964F0C2`), Core `4b2eeac` ready on it |
+| `36c39a2` | branch `cinemate-port`: dormant `cef168@d` lens node and `cef168` parameter in the overlay (`dtoverlay=imx585,cam0,cef168`) | fork-only; dtmerge-checked, not yet installed with `./setup.sh` |
 
 Not taken: Apertar-Studio `main` is 4 commits past the base (`3680bf4`, `c0f5404`, `11178c8`,
 `70bdb26`: format hardening, HMAX table, RAW10 4K, CCMP Clear HDR gate).
+
+## imx283-v4l2-driver · `Tiramisioux/imx283-v4l2-driver` branch `cinemate-port`
+
+| Commit | Change | Status |
+| --- | --- | --- |
+| `a103173` | dormant `cef168@d` lens node and `cef168` parameter in the overlay | fork-only; dtmerge-checked, not yet installed with `./setup.sh` |
 
 ## Not in any commit
 
