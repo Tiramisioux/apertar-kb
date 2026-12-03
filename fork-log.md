@@ -239,6 +239,8 @@ Core `f4a1393..ba0658d` (then `..01f170c`, the two verify fixes), UI `7029db1..7
 | `873fd1f` | branch `pinefeat`: SD backup card shows image size on the drive, .xz size, time left; tick box "Compress the image (xz)" (`start_sd_backup` `compress`, helper `--no-compress`, `.img` results, `.part` names while running) | fork-only; image/output events removed in `4cd0bf6` |
 | `4cd0bf6` | branch `pinefeat`: SD backup makes a right-sized image: dd boot area, sfdisk root size (same PARTUUIDs), mkfs.ext4 with card UUID/label, rsync of `/`, e2fsck -fn; dd + PiShrink for other layouts | fork-only; root run + restore pending |
 | `9a4e566` | branch `pinefeat`: SD backup card shows one bar and one number per step (copy %, shrink, compress time left) | fork-only |
+| `e5bc5cf` | branch `cinemate-port`: README system tools name the rsync copy of the SD backup | fork-only |
+| `7b8a628` | branch `cinemate-port`: Core adds `,cef168` to the imx477 overlay line at start when driver 0.0.3 is in (`[lens] auto_overlay`) | fork-only; host-tested, the edit itself not yet run on the camera |
 | `d062892` | Defaults: Record Audio and Sound Recorder on, also on a microphone switch (Sound Recorder while photo mode is off) (`678d246`); timecode Clip on screens, Time of Day in files; branch `pinefeat` | fork-only |
 | `6ff3268` | Actions: Info overlay on / off; `set_external_monitor_info_overlay` takes `enabled`; `6772ab5` external monitor orientation action; branch `pinefeat` | fork-only |
 
