@@ -231,6 +231,8 @@ Core `f4a1393..ba0658d` (then `..01f170c`, the two verify fixes), UI `7029db1..7
 | `0abaf79` | Dynamic resolution remembers a hand-picked mode/Clear HDR/Log per fps, quietly; cleared on a ladder edit or Record format change; branch `pinefeat` | fork-only; camera test pending |
 | `c55413a` | Sensor mode rows show the storage max fps (NVMe / SSD) (`4548ddd`); branch `pinefeat` | fork-only |
 | `081eec5` | README System tools: PiShrink, xz, parted; `d9a7f81` SD card backup (root helper `apertar-sd-backup`, sudoers, `start_sd_backup`/`cancel_sd_backup`, `sd_backup` in get_state, WebUI card under Dual Sensor with progress bar); branch `pinefeat` | fork-only; helper installed and run on the Pi (image 2026-11-28); WebUI card reads `snapshot.sd_backup` instead of `snapshot.system.sd_backup`, fix in T73 |
+| `25fd56a` | branch `pinefeat`: SD backup card reads `system.sd_backup` (progress, Cancel, latest image), `[hidden]` for the progress block, Remove button on `/api/media/delete?kind=image`, shorter texts (T73) | fork-only |
+| `d45fe75` | branch `pinefeat`: `apertar-sd-backup` copies the ext4 root's used blocks with `e2image -ra -O` (dd for the boot area; dd to the last partition's end otherwise) | fork-only; helper install + full run pending |
 | `d062892` | Defaults: Record Audio and Sound Recorder on, also on a microphone switch (Sound Recorder while photo mode is off) (`678d246`); timecode Clip on screens, Time of Day in files; branch `pinefeat` | fork-only |
 | `6ff3268` | Actions: Info overlay on / off; `set_external_monitor_info_overlay` takes `enabled`; `6772ab5` external monitor orientation action; branch `pinefeat` | fork-only |
 
