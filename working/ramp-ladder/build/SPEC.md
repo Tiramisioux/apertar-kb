@@ -49,7 +49,7 @@ Rules for everyone:
    above, a resolution that would never be used. Warnings: the look changes between two resolutions (`Above 25 fps: Clear HDR
    16-bit → SDR 12-bit. ...`) plus Core's format notes (§2.6).
 6. **Crop diagrams** come from the sensor probe's crop rectangles (`SensorMode::crop`, libcamera `ScalerCropMaximum`, text
-   `(x, y)/WxH`), not from guesses. "CROP IN" is shown only when the window is narrower than the readout area.
+   `(x, y)/WxH`), not from guesses. "CROP IN" is shown only when the window is smaller than the readout area in width and in height (a side within 1 % = full; `ad5729f`).
 7. **Speed Ramp in the WebUI is one switch**, "Allow speed ramping" (`set_fps_ramp`), explained as FPS change during
    recording. The T32 block's Shutter Sync, Ramp to, Over and the ×2/Ramp/Return actions leave the WebUI (Core's
    `ramp_fps` command stays).

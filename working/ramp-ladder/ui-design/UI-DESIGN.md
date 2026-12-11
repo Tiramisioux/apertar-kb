@@ -20,7 +20,7 @@ controls, phone width). Two things in them are out of date: the switches (now **
 | 5 | "Activate ladder"; short texts that only explain the function |
 | 6 | Speed Ramp is one setting, "Allow speed ramping" (FPS change during recording); no ramp targets or actions in the WebUI |
 | 7 | Camera settings: the resolution under each FPS pill only while the ladder is on; the Resolution list stays last, labelled as in Apertar today; a "Resolution ladder on" pill |
-| 8 | Crop graphics in Cinemate's style; "CROP IN" only for a real sensor crop-in (the window is narrower than the sensor); no aspect-ratio text in the graphic; a same-width mode is a shorter full-width window with no label |
+| 8 | Crop graphics in Cinemate's style; "CROP IN" only for a real sensor crop-in (the window is smaller than the sensor in width and in height; a side within 1 % counts as full); no aspect-ratio text in the graphic; a full-width or full-height mode is a frame-shape crop with no label (2026-12-12, `ad5729f`) |
 | 9 | Running line: `Resolution 1 · 3840×2160 · ClearHDR16 · ≤25 · Uncompressed`; "ClearHDR" is the compact HDR tag (`ClearHDR16`, `SDR12`); names stay "4K Clear HDR 16-bit" |
 | 10 | **Off/On buttons, not toggle switches** (Activate ladder, Allow speed ramping, and the touch UI's Mode Ladder row) |
 | 11 | Activated sensor modes: the tiles, **in one column, in collapsible groups** (no dropdown) |
