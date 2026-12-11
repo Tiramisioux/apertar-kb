@@ -242,6 +242,7 @@ Core `f4a1393..ba0658d` (then `..01f170c`, the two verify fixes), UI `7029db1..7
 | `e5bc5cf` | branch `cinemate-port`: README system tools name the rsync copy of the SD backup | fork-only |
 | `7b8a628` | branch `cinemate-port`: Core adds `,cef168` to the imx477 overlay line at start when driver 0.0.3 is in (`[lens] auto_overlay`) | fork-only; host-tested, the edit itself not yet run on the camera |
 | `5d94c27` | branch `cinemate-port`: autofocus with the Pinefeat adapter: `rpi.af` added to a copy of every tuning file from the lens calibration (`camera/TuningAf.hpp`), `,cef168` also on imx585/imx283 lines, Focus once (`lens_autofocus`, `set_lens autofocus=once`), `lens.autofocus` = calibrated and the motor ran on the last move (AF/MF switch from the board's move time) | fork-only; run on the camera 2026-12-04 (IMX477 + CEF168) |
+| `a203aa7` | branch `cinemate-port`: Core leaves config.txt as it is when an active line has `cef168-other-port` (no `,cef168` added beside it) | fork-only; boot_config_test passes; Core not rebuilt |
 | `d062892` | Defaults: Record Audio and Sound Recorder on, also on a microphone switch (Sound Recorder while photo mode is off) (`678d246`); timecode Clip on screens, Time of Day in files; branch `pinefeat` | fork-only |
 | `6ff3268` | Actions: Info overlay on / off; `set_external_monitor_info_overlay` takes `enabled`; `6772ab5` external monitor orientation action; branch `pinefeat` | fork-only |
 
@@ -345,6 +346,7 @@ Not taken: Apertar-Studio `main` is 4 commits past the base (`3680bf4`, `c0f5404
 | Commit | Change | Status |
 | --- | --- | --- |
 | `a103173` | dormant `cef168@d` lens node and `cef168` parameter in the overlay | fork-only; dtmerge-checked, not yet installed with `./setup.sh` |
+| `a0e8a47` | overlay parameter `cef168-other-port`: lens node at 0x0d on the other camera port's I2C bus (15-pin CEF168 cabled apart from the sensor), `lens-focus` to it, that port's power on | fork-only; dtmerge-checked on the CM5 (sensor CAM0 = i2c@88000, adapter CAM1 = i2c@70000, where 0x0d answers); not installed or booted |
 
 ## Not in any commit
 
