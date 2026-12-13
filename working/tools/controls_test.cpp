@@ -563,10 +563,12 @@ int main(int argc, char **argv)
         check(d10 && d10->pin == 10 && d10->lines.size() == 1 && d10->lines[0].key == "d10" && d10->lines[0].actions == std::vector<std::string>{"capture"},
               "GPIO 10 is a button on d10 running capture");
         check(d6 && d6->lines[0].actions == std::vector<std::string>{"eject"}, "GPIO 6 runs eject");
-        check(knob1 && knob1->lines.size() == 3 && knob1->lines[0].key == "encoder0_cw" && knob1->lines[0].actions == std::vector<std::string>{"iso_up"} &&
-              knob1->lines[1].actions == std::vector<std::string>{"iso_down"} && knob1->lines[2].actions == std::vector<std::string>{"iso"},
-              "knob 1: clockwise iso_up, counter-clockwise iso_down, press iso");
-        check(knob4 && knob4->lines[0].actions == std::vector<std::string>{"fps_up"} && knob4->lines[2].actions == std::vector<std::string>{"resolution"},
+        // Lines: cw, ccw, held cw, held ccw (2026-12-14), then Press.
+        check(knob1 && knob1->lines.size() == 5 && knob1->lines[0].key == "encoder0_cw" && knob1->lines[0].actions == std::vector<std::string>{"iso_up"} &&
+              knob1->lines[1].actions == std::vector<std::string>{"iso_down"} && knob1->lines[2].key == "encoder0_held_cw" &&
+              knob1->lines[2].actions.empty() && knob1->lines[4].actions == std::vector<std::string>{"iso"},
+              "knob 1: clockwise iso_up, counter-clockwise iso_down, no held turn, press iso");
+        check(knob4 && knob4->lines[0].actions == std::vector<std::string>{"fps_up"} && knob4->lines[4].actions == std::vector<std::string>{"resolution"},
               "knob 4: fps up and down, press resolution");
         size_t pcf = 0, enc = 0, button = 0, neo = 0;
         for (const auto &row : rows) { pcf += row.source == "pcf8574"; enc += row.source == "gpio_encoders"; button += row.source == "gpio_buttons"; neo += row.source == "neorotary4"; }
@@ -718,9 +720,39 @@ int main(int argc, char **argv)
             for (const auto &line : row.lines) pshape += " " + line.label + "=" + line.raw;
             pshape += " [" + row.gestures[0].first + "]; ";
         }
-        check(pshape == "Adafruit rotary 0 encoder0: Turn clockwise=iso_up Turn counter-clockwise= Press=iso Double click=photo [_press]; "
-                        "PCF pin 3 pin3: Press= Triple click=photo []; Encoder 1 encoder1: Turn clockwise= Turn counter-clockwise= Press= Hold=standby [_press]; ",
+        check(pshape == "Adafruit rotary 0 encoder0: Turn clockwise=iso_up Turn counter-clockwise= Turn clockwise while held= "
+                        "Turn counter-clockwise while held= Press=iso Double click=photo [_press]; "
+                        "PCF pin 3 pin3: Press= Triple click=photo []; Encoder 1 encoder1: Turn clockwise= Turn counter-clockwise= "
+                        "Turn clockwise while held= Turn counter-clockwise while held= Press= Hold=standby [_press]; ",
               "knobs, PCF pins and GPIO encoders carry their push as gesture lines (" + pshape + ")");
+
+        // Held turns (2026-12-14): encoderN_held_cw / _held_ccw, a turn while the knob's push is held.
+        check(hc::canonicalKey("neorotary4", "encoder1_held_cw") == "encoder1_held_cw" &&
+              hc::canonicalKey("neorotary4", "enc1_held_clockwise") == "encoder1_held_cw" &&
+              hc::canonicalKey("gpio_encoders", "rotary0_held_left") == "encoder0_held_ccw" &&
+              hc::canonicalKey("neorotary4", "encoder2_hold") == "encoder2_hold",
+              "held-turn keys: canonical spelling, turn aliases after held_, encoder2_hold still the push's hold");
+        const std::string held = "[neorotary4]\nenabled=true\nencoder1_cw=shutter_up\nencoder1_ccw=shutter_down\nencoder1_press=shutter\n"
+                                 "encoder1_held_cw=lens_iris_up\nencoder1_held_ccw=lens_iris_down\n";
+        std::string hlist;
+        for (const auto &issue : hc::validate(held, facts)) hlist += issue.message + " | ";
+        check(hlist.empty(), "the validator knows encoder1_held_cw and _held_ccw (" + hlist + ")");
+        check(find(hc::validate("[neorotary4]\nencoder1_held_cw=standby\n", hc::Facts{}), "standby on a turn") != nullptr &&
+              find(hc::validate("[neorotary4]\nencoder1_held_ccw=capture\n", hc::Facts{}), "'capture' on a turn") != nullptr,
+              "a held turn is a turn: standby and Record warned there too");
+        const std::string noPush = "[gpio_encoders]\nenabled=true\nencoder0_a=5\nencoder0_b=6\nencoder0_held_cw=lens_iris_up\n";
+        check(find(hc::validate(noPush, facts), "encoder0_press_gpio=<GPIO>") != nullptr &&
+              !find(hc::validate(noPush + "encoder0_press_gpio=13\n", facts), "encoder0_press_gpio=<GPIO>"),
+              "a GPIO encoder's held turn with no push pin is pointed out, and not with one");
+        std::string hshape;
+        for (const auto &row : hc::controlRows(hc::parse(held)))
+            if (row.title == "Adafruit rotary 1")
+                for (const auto &line : row.lines) if (line.key.find("_held_") != std::string::npos)
+                    hshape += line.label + "=" + line.key + ":" + (line.actions.empty() ? "" : line.actions[0]) + "; ";
+        check(hshape == "Turn clockwise while held=encoder1_held_cw:lens_iris_up; Turn counter-clockwise while held=encoder1_held_ccw:lens_iris_down; ",
+              "a knob row carries its held turns as two lines (" + hshape + ")");
+        check(hc::modelJson(hc::parse(held)).find("\"key\":\"encoder1_held_cw\"") != std::string::npos,
+              "the model the page reads has the held-turn lines");
     }
 
     std::printf("%s: %d of %d checks\n", failures ? "FAILED" : "all ok", checks - failures, checks);

@@ -181,7 +181,7 @@ Aliases: `[gpio]`, `[grove_digital]`, `[grove_buttons]`; `[grove_encoders]` (`Ap
 | `poll_ms` | 12 (2–1000) | `.hpp:51` |
 | `debounce_ms` | 60 | `.hpp:52` |
 | Buttons: `dN`, `gpioN`, `pinN`, `bcmN`, `grove_dN` (N = BCM 0–63) | action | `.cpp:209-236` |
-| Encoders: `encoderN_{a,b,cw,ccw,press_gpio,press,invert,steps_per_event}` (N 0–7) | steps 4 | `.hpp:34-43`, `.cpp:449-479` |
+| Encoders: `encoderN_{a,b,cw,ccw,press_gpio,press,invert,steps_per_event}` (N 0–7); `encoderN_held_{cw,ccw}` (fork 2026-12-14, see `[neorotary4]`) | steps 4 | `.hpp:34-43`, `.cpp:449-479` |
 
 `chip`, `active_low`, `pull`, `poll_ms`, `debounce_ms` are **shared** between the two sections; the later section wins (`.cpp:431-442`).
 
@@ -198,6 +198,11 @@ Aliases: `[gpio]`, `[grove_digital]`, `[grove_buttons]`; `[grove_encoders]` (`Ap
 | `reset_on_start` | false (seesaw soft reset + 500 ms) | `.hpp:44`, `.cpp:470-479` |
 | `max_events_per_poll` | 8 (1–32) | `.hpp:45` |
 | `encoderN_{cw,ccw,press}` (N 0–3; also `enc`, `rotary`; field aliases right/left/up/down/plus/minus/push/click) | none | `.cpp:222-257`, `:424-435` |
+| `encoderN_{single,double,triple,hold}`: the push counted like a button (`ButtonGesture.hpp`) | none | `.hpp:35-38` |
+| `encoderN_held_{cw,ccw}` (fork, 2026-12-14; turn aliases after `held_`): a turn **while the push is held**. A knob with them runs its `_press` on release, and only when it did not turn and no Hold fired; a held turn also cancels that push's clicks and Hold. Same rules as a turn in the validator (no `standby`, Record warned). Also in `[gpio_encoders]`, where it needs `encoderN_press_gpio` (validator `held_turn_no_push`) | none | `NeoRotary4Input.cpp` anchor `const bool held = actions.hasHeldTurn()`; `GpioInput.cpp` anchor `RuntimeButton *push = encoder.pushButton` |
+
+A board mounted rotated 180° reverses the knob order (encoder 0 is then the rightmost knob) and keeps each knob's turn
+direction: remap the `encoderN_*` keys (0↔3, 1↔2) rather than `invert_direction` (Patrik's rig, 2026-12-14).
 
 #### `[grove_analog]` (aliases `[grove_adc]`, `[analog_controls]`, Core)
 
