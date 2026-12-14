@@ -1180,3 +1180,21 @@ Full tables in `working/playback/measurements.md`; the findings Patrik confirmed
   reversed in the config (encoder 0 ↔ 3, 1 ↔ 2; applied with `set_controls`, revision `h52601efb0b6a7ce8`).
 - Confirmed by: Patrik at the rig, "it works" (screenshot of the Controls page).
 - Tutorial: none (Patrik asked for the change directly).
+
+## 2026-12-14: WebUI over a direct Mac↔Pi cable needs an IPv4 link-local profile on eth0
+
+- Tested: Pi 5 (apertar.local), Core `cinemate-port` `095b0f7`, NetworkManager 1.52.1; Mac Thunderbolt Ethernet
+  (`en12`) straight to the Pi's eth0, no DHCP on the cable; home Wi-Fi "Donii" out of range, so the Pi ran
+  `Apertar Hotspot` (wlan0 `10.42.0.1`).
+- Did not work: `http://apertar.local:8000` timed out, ssh worked only for the first minute after boot, then
+  the Pi dropped off the cable. A restart brought it back for a minute.
+- Why: Core's web server is IPv4-only (`src/web/WebServer.cpp:197`, `socket(AF_INET…)`), and eth0 had only an
+  IPv6 link-local address. The stock `Wired connection 1` (DHCP) then failed every 45 s
+  (`ip-config -> failed (reason 'ip-config-unavailable')`, previous boot's journal) and took that address down too.
+- Worked: `nmcli con modify "Wired connection 1" ipv4.link-local enabled ipv6.method link-local
+  ipv4.dhcp-timeout 2147483647` + `nmcli con up` (as `pi`, no sudo). eth0 `connected` with `169.254.36.144/16`;
+  `apertar.local:8000` → 200 in 10 of 10 checks over 3½ min. Workaround without it: `ssh -N -L 8000:127.0.0.1:8000 apertar`.
+- Confirmed by: Patrik in the browser, "it works in the browser".
+- Not in git: the profile lives in `/etc/NetworkManager/system-connections/` (fork log "Not in any commit";
+  `working/diagnose.md` "WebUI over the cable"; keep it when imaging).
+- Tutorial: none (Patrik asked for the fix directly).
