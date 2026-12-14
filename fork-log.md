@@ -371,6 +371,7 @@ Not taken: Apertar-Studio `main` is 4 commits past the base (`3680bf4`, `c0f5404
 | What | Where | Status |
 | --- | --- | --- |
 | `imx585_clearHDR.json` (`imx585.json` minus the `rpi.hdr` entry): needed by `631721d`, lives outside the repo | Pi `~/Tuning-Files/defaults-pisp/`, must go into every image | fork-only (stock `rpi.hdr` pins exposure/gain in Clear HDR; worth an upstream issue) |
+| eth0 profile `Wired connection 1`: `ipv4.link-local enabled`, `ipv6.method link-local`, `ipv4.dhcp-timeout` infinite (2026-12-14), so a direct cable gets `169.254.x.x` and the WebUI at `apertar.local:8000` | Pi `/etc/NetworkManager/system-connections/Wired connection 1.nmconnection`, must go into every image | fork-only (stock profile fails every 45 s without DHCP; `working/diagnose.md`) |
 | `src/prores/README.md`, `src/prores/ffmpeg/` ship on the 1.6.0 image but are missing from upstream git (#7) | Pi `~/ApertarCore`, untracked | offer (issue) |
 
 ## The Pi follows `drop-frames`

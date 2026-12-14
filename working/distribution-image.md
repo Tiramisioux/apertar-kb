@@ -36,7 +36,7 @@ commits are published from the Mac (`working/sync.md`). Keep it that way.
 | Mac's SSH key | `~/.ssh/authorized_keys` | remove (or the image lets your Mac in to every camera) |
 | SSH host keys | `/etc/ssh/ssh_host_*` | delete; regenerate on first boot (`sshd` / `raspi-config` does it) **unconfirmed** on trixie |
 | Known hosts | `~/.ssh/known_hosts` | remove |
-| Wi-Fi passwords | `/etc/NetworkManager/system-connections/` (e.g. `Donii`) | remove everything except `Apertar Hotspot` |
+| Wi-Fi passwords | `/etc/NetworkManager/system-connections/` (e.g. `Donii`) | remove everything except `Apertar Hotspot` and `Wired connection 1` (IPv4 link-local on the cable, see `diagnose.md` "WebUI over the cable") |
 | Hotspot password | `~/.config/CinePi/UI.conf` (`hotspotPassword`, plain text) | reset to the documented default, or set per batch |
 | Login password | user `pi` | back to the documented default, or force change on first boot |
 | Shell history | `~/.bash_history` | remove |

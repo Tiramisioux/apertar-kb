@@ -61,18 +61,19 @@ free -h; vcgencmd measure_temp; vcgencmd get_throttled
 
 ## WebUI over the cable (2026-12-14)
 
-**Confirmed** (Pi `cinemate-port` `095b0f7`, Mac `en12` Thunderbolt Ethernet, direct cable):
+**Confirmed** (Pi `cinemate-port` `095b0f7`, NetworkManager 1.52.1, Mac `en12` Thunderbolt Ethernet, direct cable):
 
 - Core's web server opens an IPv4-only socket: `socket(AF_INET…)` + `sockaddr_in`, `src/web/WebServer.cpp:197`, `:206-209`; default bind `0.0.0.0` (`ApertarCoreApp.hpp:46`). `ss -ltn` shows `0.0.0.0:8000`, no `[::]:8000`. sshd listens on both.
-- On the cable nothing hands out DHCP, so NetworkManager keeps `Wired connection 1` at "connecting (getting IP configuration)" and eth0 has only an IPv6 link-local address. `apertar.local` resolves to that address only (`fe80::…%en12`), so `ssh apertar` works and `http://apertar.local:8000` times out.
-- With "Donii" out of range, the Pi starts `Apertar Hotspot` after `hotspot_delay_seconds` (60): wlan0 `10.42.0.1`. The WebUI is then at `http://10.42.0.1:8000` from a device on that hotspot.
+- On the cable nothing hands out DHCP. The stock `Wired connection 1` (DHCP, IPv6 auto) then fails every 45 s (`device (eth0): … ip-config -> failed (reason 'ip-config-unavailable')`) and eth0 loses even its IPv6 link-local address between tries. Symptom: `ssh apertar` works for the first minute after boot, then the Pi drops off the cable; `http://apertar.local:8000` never works.
+- With "Donii" out of range, the Pi starts `Apertar Hotspot` after `hotspot_delay_seconds` (60): wlan0 `10.42.0.1`, WebUI at `http://10.42.0.1:8000` from a device on that hotspot.
 
-Ways in, no change on the Pi:
+**Fix applied on the dev Pi** (no sudo: polkit gives `pi` `settings.modify.system`):
 
-| From | Do |
-| --- | --- |
-| Mac on the cable, staying on home Wi-Fi | `ssh -N -L 8000:127.0.0.1:8000 apertar`, then open `http://localhost:8000` (tested: 200) |
-| Phone, stick or a Mac without the cable | join Wi-Fi `Apertar` (UI.conf `hotspotPassword`, default `apertarcam`), open `http://10.42.0.1:8000` |
+```bash
+nmcli con modify "Wired connection 1" ipv4.link-local enabled ipv6.method link-local ipv4.dhcp-timeout 2147483647
+nmcli con up "Wired connection 1"   # drops an ssh session over the cable for a moment
+```
 
-Lasting fixes (changes, so tutorial first): give eth0 an IPv4 link-local fallback in NetworkManager, or let `WebServer` listen dual-stack (`AF_INET6` with `IPV6_V6ONLY=0`).
+DHCP stays on (`ipv4.method auto`), so a router still hands out an address. IPv6 link-local completes at once, so the profile reaches `connected`; eth0 gets `169.254.x.x/16` next to its `fe80::`. The Mac's `en12` self-assigns `169.254.x.x` too, and avahi publishes the A record. Result: `http://apertar.local:8000` → 200 via `169.254.36.144`, 10 of 10 checks over 3½ min, still `connected` at 4 min uptime. Saved in `/etc/NetworkManager/system-connections/Wired connection 1.nmconnection`, so it lives in the image, not in git (`fork-log.md` "Not in any commit"; keep it when imaging, `distribution-image.md`).
 
+Without the fix, from the Mac: `ssh -N -L 8000:127.0.0.1:8000 apertar`, then `http://localhost:8000` (works only while the cable is up). Alternative in code: let `WebServer` listen dual-stack (`AF_INET6`, `IPV6_V6ONLY=0`); not done.
