@@ -307,6 +307,9 @@ Core `f4a1393..ba0658d` (then `..01f170c`, the two verify fixes), UI `7029db1..7
 | `8914ec6` | branch `cinemate-port`: camera view bottom row lower; smaller audio meter and status pill | fork-only; built |
 | `7ce1d98` | branch `cinemate-port`: camera view recording frame along the screen edge, iPhone-like corners | fork-only; built |
 | `f277c15` | branch `cinemate-port`: camera view tap to record stored in Core (`set_camera_view_tap_record_enabled`), meter and READY back to full size, REMOTE centred | fork-only; built |
+| `6ac2504` | branch `cinemate-port`: camera view READY at the smaller size, lower | fork-only; built |
+| `3fef3fd` | branch `cinemate-port`: camera view audio meter as a small pill | fork-only; built |
+| `fea353d` | branch `cinemate-port`: camera view timecode as a pill, meter and READY higher | fork-only; built |
 
 ## Apertar-UI · base `upstream-1.6.0` (`43888e5`)
 
