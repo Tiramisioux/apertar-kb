@@ -122,9 +122,18 @@ Core lists `*.cube` files from `/home/pi/LUTs`, `<media root>/LUTs`, `/media/RAW
     dropdown); both also as a Favourites card.
   - A `.cube` cannot go into the recording through the ISP: PiSP has a 1D gamma curve and 3x3 matrices, no 3D-LUT stage. Burning one
     into ProRes would sit in the CPU colour pass (53-74 ms/frame at 4K, `ProresColor.hpp` comment). Not built.
-  - **No hardware action** for either layer (`src/hardware/ActionCatalog.hpp` has zebra/peaking/false colour, no LUT or colour profile).
-    Open idea (the owner asked 2026-12-14, not decided): `lut_preview` on/off, `lut_preview_up/_down`, a direct pick by name, and a
-    `color_profile` step / direct pick, following the `zebra` → `toggleSharedUiBoolAction` pattern.
+  - **Buttons and API (Core `fa1a98a`, 2026-12-14, built by Claude on request; camera test after the restart):**
+    | Action (buttons, knobs) | Does | Socket / `/api/command` |
+    | --- | --- | --- |
+    | `lut_preview` (alias `lut`) | LUT Preview on / off | `set_lut_preview_enabled enabled=true\|false\|toggle` |
+    | `lut_preview_up` / `_down` (`lut_next` / `lut_prev`); stepping, so a knob turn | next / previous `.cube` in list order, wraps; switches the LUT on | `set_lut_preview_file value=next\|previous` |
+    | `lut_<name>`, e.g. `lut_logc4` (typed in the file; the picker shows it "as written") | the file whose name is `<name>` (with or without `.cube`, any case, or as a token), else the one file whose token holds it; switches the LUT on | `set_lut_preview_file value=<name>` (a full path still works; several matches pick none) |
+    | `color_profile` (press only) | next profile: Rec709, LogC4, S-Log3, P3-D60 Linear, DaVinci Intermediate (WebUI order), wraps | `set_prores_color_profile` / `set_cdng_preview_color_profile value=next\|previous` |
+    | `color_profile_standard`, `_arri_logc4`, `_sony_slog3`, `_p3_d60_linear`, `_davinci_intermediate` (aliases `_rec709`, `_logc4`, `_slog3`, `_linear`, `_davinci`; press only) | that profile | `value=<profile>` as before |
+    The colour actions go to `set_prores_color_profile` in ProRes and `set_cdng_preview_color_profile` in CinemaDNG (lossless and
+    lossy); in photo mode, MLV and H.264 they log "applies to ProRes and CinemaDNG video" and do nothing. Core turns them down during
+    a take. `enabled=toggle` works on every UI toggle command (`handleUiToggle` takes the snapshot field; a key not in `UI.conf` yet
+    counts as its default). Host test: `working/tools/controls_test.cpp` (new check, coverage for `lut_preview_value`).
 - **Where the script lives**: `~/Downloads/apertar-preview-luts/` on the Mac (script plus the three `.cube`). The KB has `working/tools/` for helper scripts; moving it there is offered, not done (it was not asked, and the folder holds the generated LUTs too).
 
 ### Log works in Clear HDR 16-bit only (finding, 2026-11-01)

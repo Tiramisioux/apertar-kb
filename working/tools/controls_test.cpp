@@ -376,6 +376,17 @@ int main(int argc, char **argv)
         check(act::isStepping("iso_up") && !act::isStepping("iso") && !act::isStepping("capture") &&
               has(act::catalogJson(), "\"stepping\":true") && has(act::catalogJson(), "\"trigger_events\":[{\"id\":\"recording_start\""),
               "list_actions marks stepping actions and carries the trigger events and analog targets");
+        {   // 2026-12-14: monitoring LUT and colour profile actions
+            const auto lut = act::classify(act::canonicalAction("LUT_LogC4"));
+            const auto stepped = act::classify(act::canonicalAction("lut next"));
+            check(lut.known && lut.id == "lut_preview_value" && lut.value == "logc4" &&
+                  act::classify("lut_preview_rec709_v2").value == "rec709_v2" && stepped.id == "lut_preview_up" &&
+                  act::canonicalAction("lut") == "lut_preview" && act::isStepping("lut_preview_up") && !act::isStepping("lut_preview") &&
+                  act::canonicalAction("colour_profile_logc4") == "color_profile_arri_logc4" &&
+                  act::canonicalAction("color_profile_rec709") == "color_profile_standard" &&
+                  !(act::findSpec("color_profile")->sources & act::Rotation),
+                  "LUT actions: lut_<name> is a pick by name, lut next steps, lut toggles; colour profile aliases, press only");
+        }
 
         const std::string mine = [&] { std::string m = rig; m.replace(m.find("encoder0_cw=iso_up"), 18, "encoder0_cw=shutter_up"); return m; }();
         const std::string current = [&] { std::string c = rig; c.replace(c.find("address=0x68\n"), 13, "address=0x68\nsync_offset_ms=3\n"); return c; }();
@@ -467,6 +478,7 @@ int main(int argc, char **argv)
             if (id == "shutter_angle_value") covered = has(body, "\"shutter_angle\"");
             if (id == "shutter_speed_value") covered = has(body, "\"shutter_speed\"");
             if (id == "shutter_seconds_value") covered = has(body, "\"shutter\"");
+            if (id == "lut_preview_value") covered = has(body, "suffixAfter(action, { \"lut_preview\", \"lut\" })");
             if (id == "resolution_value") covered = has(body, "parseHardwareActionResolution(action)");
             if (!covered) missing += id + " ";
         }
