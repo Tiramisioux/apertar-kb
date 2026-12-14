@@ -300,6 +300,7 @@ Core `f4a1393..ba0658d` (then `..01f170c`, the two verify fixes), UI `7029db1..7
 | `51d6602` | branch `cinemate-port`: camera view top row and RESOLUTION in the MEDIA line's style (plain text, no pills) | fork-only; built |
 | `7084c95` | branch `cinemate-port`: camera view IRIS dropdown as the lens's f-stop pills; light text shadow | fork-only; built |
 | `d5f70c5` | branch `cinemate-port`: camera view picture fills the upright phone screen (cropped at the sides) | fork-only; built |
+| `5693076` | branch `cinemate-port`: camera view clips button styled as settings; waiting card hidden in the camera view | fork-only; built |
 
 ## Apertar-UI · base `upstream-1.6.0` (`43888e5`)
 
