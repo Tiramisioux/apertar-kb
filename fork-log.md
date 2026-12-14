@@ -293,6 +293,7 @@ Core `f4a1393..ba0658d` (then `..01f170c`, the two verify fixes), UI `7029db1..7
 | `b02ad67` | branch `cinemate-port`: button actions Restart Apertar, Reboot the Pi, Shut down the Pi (System group; ignored while recording) | fork-only; built, not pressed yet |
 | `f9a8f5b` | branch `cinemate-port`: remote follow-ups: unused click quiet, Single click unused when Press is set, `recording_dropped_frames` in `/api/buffer`, `drop_blink` switch | fork-only; built |
 | `05263fa` | branch `cinemate-port`: remote tile and status give the approximate time on battery also while on USB | fork-only; built |
+| `8beae9d` | branch `cinemate-port`: WebUI camera view, the touch UI's camera page full screen (dropdown pills, REC, back to menus; iPhone home-screen tags) | fork-only; built |
 
 ## Apertar-UI · base `upstream-1.6.0` (`43888e5`)
 
