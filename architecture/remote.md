@@ -27,4 +27,4 @@ Not a fork of Apertar-Studio: a client of Core's HTTP API, so Core and UI are un
 
 ## Status
 
-Compiled and flashed to Patrik's M5StickC 2026-12-14. **Not yet tested against the camera** (Pi offline). Unconfirmed: hotspot gateway = camera, auto light sleep support in the M5Stack 2.1.4 core, battery times.
+**Confirmed 2026-12-14 on the camera** (Pi `cinemate-port` `095b0f7`, hotspot `Apertar` 10.42.0.1): the stick joined the hotspot (DHCP 10.42.0.98, `esp32-8D8C60`), found the camera as the gateway, polled `:8000` about every 0.3 s, and B toggled `focus_peaking_enabled` off/on, A started and stopped a take (state log 02:10:36-02:10:45, Pi clock). The Pi went off the network right after (cause not known, not looked into). Unconfirmed: auto light sleep in the M5Stack 2.1.4 core, battery times, tally LED and screens as seen by the operator.
