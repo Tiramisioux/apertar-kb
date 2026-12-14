@@ -252,6 +252,8 @@ Core `f4a1393..ba0658d` (then `..01f170c`, the two verify fixes), UI `7029db1..7
 | `d3a23a6` | branch `cinemate-port`: knob turns while the push is held (`encoderN_held_cw`/`_held_ccw`, NeoRotary 4 and GPIO encoders); press of such a knob on release, when not turned; validator, Controls page "Turn while held adjusts", Remote controls, Listen | fork-only; built; controls_test held checks pass; held turn works on the rig (Patrik, 2026-12-14) |
 | `0a16bfa` | branch `cinemate-port`: lens turn pairs named "Iris f-number" / "Focus distance"; the turn picker stays for any two turns ("Each direction: ▶ …, ◀ …") | fork-only; checked in the WebUI 2026-12-14 (knob 2 rows, a one-direction edit, Remote controls) |
 | `0acabf0` | branch `cinemate-port`: cycle action labels "ISO: next" etc. (", wraps" dropped) | fork-only; `list_actions` checked after the restart |
+| `a00b577` | branch `cinemate-port`: IMX283 ProRes and H.264 read the 12-bit 2.7K 2x2 readout (was the 10-bit 3840x2160 1:1 window); PCF sizes and WebUI follow (`working/imx283-prores.md`) | fork-only; ProRes 2736x1540 2x2 full width on the camera 2026-12-14 |
+| `b665e05` | branch `cinemate-port`: sensor vs file bit depth: resolution badge shows the sensor's, card "Sensor Bit Depth", `ladder_text` "Sensor 12-bit · ProRes 422 HQ 10-bit"; IMX283 5.5K → 5.4K | fork-only; WebUI and `get_state` checked 2026-12-14 |
 | `d062892` | Defaults: Record Audio and Sound Recorder on, also on a microphone switch (Sound Recorder while photo mode is off) (`678d246`); timecode Clip on screens, Time of Day in files; branch `pinefeat` | fork-only |
 | `6ff3268` | Actions: Info overlay on / off; `set_external_monitor_info_overlay` takes `enabled`; `6772ab5` external monitor orientation action; branch `pinefeat` | fork-only |
 
@@ -311,6 +313,7 @@ Core `f4a1393..ba0658d` (then `..01f170c`, the two verify fixes), UI `7029db1..7
 | `858c06d` | IRIS and FOCUS (when switched on) in the top row of the camera page and the HDMI window, row re-laid out for 5-7 items; lens line keeps focal length only; branch `pinefeat` | fork-only |
 | `333f2b1` | Touch UI wording sweep: plain, neutral texts (`e35c8e0` keeps three error texts' meaning); Record Audio and Sound Recorder on by default and when a microphone is picked or plugged in (`afc6c1d`, `6ef64d5`), timecode default Clip on screens, Time of Day in files; branch `pinefeat` | fork-only; builds on the Pi |
 | `c1c91c5` | branch `cinemate-port`: FOCUS distance in italics while autofocus drives the lens (Core's `lens.autofocus` and AF mode Auto/Continuous), camera screen and HDMI window | fork-only; run on the camera 2026-12-04 |
+| `483e8b4` | branch `cinemate-port`: resolution line names the sensor's bit depth (raw and ProRes); camera screen FORMAT sub-line the file's ("ProRes 422 HQ · 10-bit"); HDMI FORMAT the format only, H.264 output size on the resolution line | fork-only; camera screen and HDMI checked by Patrik 2026-12-14 |
 
 ## libcamera · `Tiramisioux/libcamera` branch `apertar` · base will127534 `qbc-pisp-handler` (`7e9fef0`)
 

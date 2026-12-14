@@ -37,7 +37,8 @@ ProRes on the IMX283 ran a cropped 4K: `get_state` gave `resolution=3840x2160`, 
 | H.264 capture size 2736x1540 | `h264CaptureResolutionForSensor` |
 | PCF/button sizes: ProRes 2736x1824, 2736x1540; H.264 2736x1540 | `availablePcfResolutionOptions` |
 | WebUI: ProRes base "2.7K 2×2" with its ratio crops; same normalise rule | `imx283BitDepth`, `imx283BasesForSnapshot`, `imx283NormalizedResolution` |
-| Sensor vs file bit depth: `raw_bit_depth` is always the sensor's readout. Resolution lines name the file's depth (raw = sensor's, ProRes 10-bit 4:2:2, H.264 8-bit 4:2:0). `ladder_text` in ProRes/H.264: "2736×1540 · Sensor 12-bit · ProRes 422 HQ 10-bit". WebUI card "Sensor Bit Depth" with "Sensor readout. ProRes HQ files are 10-bit 4:2:2." | Core `fillLadderFieldsLocked`; WebUI `recordedFileBitDepth`, resolution badge, `ladderSnapshotLine`, `panePillTexts`; touch UI `CameraPage.qml` `fileBitDepthValue`, `ExternalMonitorWindow.qml` `resolutionLineValue` |
+| Sensor vs file bit depth: `raw_bit_depth` is always the sensor's readout. The resolution line shows the sensor depth (Patrik, 2026-12-14: "resolution indicator should show sensor bit depth"); H.264 shows its output size without a depth. The file depth sits on the touch screen's FORMAT sub-line ("ProRes 422 HQ · 10-bit", "H.264 · 8-bit"); the HDMI FORMAT line names the format only (Patrik: "we dont have to show the bit depth on the FORMAT section in the hdmi"), and for H.264 the output size moved from it to the resolution line. All four ProRes profiles are 10-bit 4:2:2 (`ProresEncoder.cpp:949` `yuv422p10le`). `ladder_text` in ProRes/H.264: "2736×1540 · Sensor 12-bit · ProRes 422 HQ 10-bit". WebUI card "Sensor Bit Depth" with "Sensor readout. ProRes HQ files are 10-bit 4:2:2." | Core `fillLadderFieldsLocked`; WebUI `sensorBitDepthForResolutionLine`, `recordedFileBitDepth`, resolution badge, `ladderSnapshotLine`, `panePillTexts`; touch UI `CameraPage.qml` `sensorBitDepthLineValue` + `formatDisplaySubtext`, `ExternalMonitorWindow.qml` `resolutionLineValue` + `formatInfoValue` (cam1 overlay the same) |
+| Full-sensor base named "5.4K" (5472 wide), was "5.5K" | WebUI `imx283Bases`, `imx283LadderGroups` |
 
 Commits and test results: `fork-log.md`.
 
@@ -49,10 +50,9 @@ Commits and test results: `fork-log.md`.
 | Settings profiles are per format, not per sensor: `profile.cdng.resolution` holds the IMX283's 2736x1824; with the IMX585 back, Core normalises it to an IMX585 row and the IMX585's own last choice is gone | PROBABLE (file read; no swap made) |
 | `dynres_modes` / `mode_ladder.conf` hold sizes of three sensors mixed (`4056x3040` IMX477, `3840x2160:16:hdr` IMX585, `2736x1540` IMX283) | CONFIRMED (file read) |
 | Size lists live in 4+ copies per sensor (Core sanitiser, `availablePcfResolutionOptions`, WebUI JS, touch UI); this bug was one rule copied into three of them | CONFIRMED |
-
-| The WebUI's resolution pills are per-sensor tables (IMX283 bases 5.5K / 2.7K 2×2 / 1.8K 3×3) and ignore which modes are activated; `get_mode_ladder` already has `activated` (`["1824x1216:12:sdr","2736x1540:12:sdr"]` on 2026-12-14) | CONFIRMED |
+| The WebUI's resolution pills are per-sensor tables (IMX283 bases 5.4K / 2.7K 2×2 / 1.8K 3×3) and ignore which modes are activated; `get_mode_ladder` already has `activated` (`["1824x1216:12:sdr","2736x1540:12:sdr"]` on 2026-12-14) | CONFIRMED |
 
 Wanted (Patrik, 2026-12-14): "selection of resolutions should be sensor aware, so for imx283 it should say 1.8K, 2.7K and 5K
-(in the case all these modes are activated)". Direction: step C of `sensor-capabilities.md`: Core publishes the activated modes
+(in the case all these modes are activated)"; then "you can call it 5.4 K". Direction: step C of `sensor-capabilities.md`: Core publishes the activated modes
 of the running sensor and format, grouped by base with their labels, and both UIs build the resolution picker from that list;
 plus profiles kept per sensor.
