@@ -35,7 +35,7 @@ free -h; vcgencmd measure_temp; vcgencmd get_throttled
 | Display wrong size / wrong screen | UI journal line `Apertar display config:`, `[display]` in `apertar-hardware.conf`, connectors in `/sys/class/drm/*/status` |
 | Low frame rate, a busy thread | `top -H -b -n 2 -p $(pgrep -x apertar-core)`, then `python3 -I working/tools/usample.py <pid> <tid> 5` (no perf/gdb on the image; read-only sampler) |
 | Recording drops / storage | `/media/RAW` mount (`findmnt /media/RAW`), automounter journal, write speed of the medium |
-| WebUI | `curl -s http://apertar.local:8000/ | head`; it is served by Core |
+| WebUI | `curl -s http://apertar.local:8000/ | head`; it is served by Core. Unreachable while ssh works → see "WebUI over the cable" below |
 | Core state | the Unix socket `/tmp/apertar-core.sock`, commands in `architecture/core.md` |
 
 ## Pi facts (2026-10-25)
@@ -58,3 +58,21 @@ free -h; vcgencmd measure_temp; vcgencmd get_throttled
 | A nearly full NVMe (77-81 %) lost frames at 16-bit 4K25 after 40-60 GB; after a format the same take was clean | `df -h /media/RAW` before long takes |
 | A crash 2.5 s after a re-insert (PCIe controller reset) at Gen 3 was seen once | `journalctl -b -1 \| tail` after an unplanned reboot |
 | Reading the Pi's clock: `CLOCK_BOOTTIME` is slewed by systemd-timesyncd (40-80 ppm right after a correction); compare with `CLOCK_MONOTONIC_RAW` before trusting a ppm figure | `timedatectl timesync-status` |
+
+## WebUI over the cable (2026-12-14)
+
+**Confirmed** (Pi `cinemate-port` `095b0f7`, Mac `en12` Thunderbolt Ethernet, direct cable):
+
+- Core's web server opens an IPv4-only socket: `socket(AF_INET…)` + `sockaddr_in`, `src/web/WebServer.cpp:197`, `:206-209`; default bind `0.0.0.0` (`ApertarCoreApp.hpp:46`). `ss -ltn` shows `0.0.0.0:8000`, no `[::]:8000`. sshd listens on both.
+- On the cable nothing hands out DHCP, so NetworkManager keeps `Wired connection 1` at "connecting (getting IP configuration)" and eth0 has only an IPv6 link-local address. `apertar.local` resolves to that address only (`fe80::…%en12`), so `ssh apertar` works and `http://apertar.local:8000` times out.
+- With "Donii" out of range, the Pi starts `Apertar Hotspot` after `hotspot_delay_seconds` (60): wlan0 `10.42.0.1`. The WebUI is then at `http://10.42.0.1:8000` from a device on that hotspot.
+
+Ways in, no change on the Pi:
+
+| From | Do |
+| --- | --- |
+| Mac on the cable, staying on home Wi-Fi | `ssh -N -L 8000:127.0.0.1:8000 apertar`, then open `http://localhost:8000` (tested: 200) |
+| Phone, stick or a Mac without the cable | join Wi-Fi `Apertar` (UI.conf `hotspotPassword`, default `apertarcam`), open `http://10.42.0.1:8000` |
+
+Lasting fixes (changes, so tutorial first): give eth0 an IPv4 link-local fallback in NetworkManager, or let `WebServer` listen dual-stack (`AF_INET6` with `IPV6_V6ONLY=0`).
+

@@ -114,7 +114,7 @@ Unit-level ordering (`After=`, `Wants=` between `apertar-core` and `apertar-ui-d
 | UI freezes for seconds after Stop or Format | Synchronous socket command on the GUI thread | `ApertarControlBridge.cpp:1013-1106`, `MediaStatusBridge.cpp:1192` | [ui.md](ui.md#sendcorecommand-how-a-set_-is-sent) |
 | Recording fails, dropped-frame warning, bad files | Core | `journalctl -u apertar-core` | [core.md](core.md) |
 | Sensor mode or bit depth missing | Driver / Core mode table | — | [drivers.md](drivers.md), [core.md](core.md) |
-| WebUI not reachable | Core web server, or no network | `curl -sI http://apertar.local:8000/`; `systemctl status apertar-network` | [core.md](core.md) |
+| WebUI not reachable | Core web server, or no network. Over the Mac↔Pi cable: eth0 has IPv6 link-local only and the WebUI is IPv4-only, so ssh works and `:8000` does not (confirmed 2026-12-14) | `curl -sI http://apertar.local:8000/`; `systemctl status apertar-network`; on the Pi `ss -ltn \| grep 8000`, `ip -br addr`. Cable workaround: `ssh -N -L 8000:127.0.0.1:8000 apertar` → `http://localhost:8000` | [core.md](core.md), [../working/diagnose.md](../working/diagnose.md) |
 | Hotspot never appears | Network helper | `journalctl -u apertar-network`; `[network] hotspot_delay_seconds` | [ui.md](ui.md#network-helper-vs-in-ui-wi-fi) |
 | WebUI change (zebra, monitor mode) not shown on the touch screen | `UI.conf` sync | `SettingsBridge.cpp:411-431`; `ls -l ~/.config/CinePi/` | [ui.md](ui.md#ui-settings-that-core-also-changes-uiconf) |
 | CFexpress card not mounting / eject button dead | CFE automounter, hat I2C bus | `journalctl -u apertar-cfe-automounter` (prints `bus=`); `[cfexpress_hat] bus` | [ui.md](ui.md#apertar-cfe-automounter), [config.md](config.md) |
