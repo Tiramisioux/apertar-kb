@@ -289,6 +289,7 @@ Core `f4a1393..ba0658d` (then `..01f170c`, the two verify fixes), UI `7029db1..7
 | `5a5fa4f`, `3f2b628` | 11-26: lens focus distance pills; last focus zone (65535) reads as infinity | fork-only |
 | `7444157`, `4f1621a`, `5f4b998`, `70fbf2f`, `e627158`, `3ac0c35`, `86a6f14`, `9ff4a84` | 11-21..29: merges (clip-split review, fork PRs #7-#8, dynres3-web, core-text, ladder-picks, sd-backup into defaults) | fork-only |
 | `3ba504b`, `8a42c40` | 11-29: Sound Recorder default reverted; SD backup card (progress bars, image download, SD images in the media browser) | fork-only |
+| `a32727e` | branch `cinemate-port`: M5Stick Wi-Fi remotes (apertar-remote firmware 2): `remote_hello`/`remote_input`/`list_remotes`/`set_remote`, `[m5_remote]` in the hardware file (names, tandem, gestures, Grove pots/encoders/NeoRotary 4, tally, stay awake, HDMI battery off/percent/time), state `remotes`; `set_hotspot` + Camera Wi-Fi card; WebUI Remotes, System tile, Hardware card, Monitoring row; "None" for empty choices | fork-only; run with apertar-remote0 2026-12-14 |
 
 ## Apertar-UI · base `upstream-1.6.0` (`43888e5`)
 
@@ -349,6 +350,7 @@ Core `f4a1393..ba0658d` (then `..01f170c`, the two verify fixes), UI `7029db1..7
 | `483e8b4` | branch `cinemate-port`: resolution line names the sensor's bit depth (raw and ProRes); camera screen FORMAT sub-line the file's ("ProRes 422 HQ · 10-bit"); HDMI FORMAT the format only, H.264 output size on the resolution line | fork-only; camera screen and HDMI checked by Patrik 2026-12-14 |
 | `8329cbc` | branch `cinemate-port`: touch Settings: cDNG "Log" named "DNG encoding" (Linear / Log), same notes as the WebUI (Core `31e4504`) | fork-only; built; screen not checked yet |
 | `72d1960` | branch `cinemate-port`: camera page and Settings build resolution and Sensor Bit Depth choices from Core's `resolution_options` / `raw_bit_depth_options` (first IMX283 sizes in the touch UI) | fork-only; starts clean; screen not checked yet |
+| `cc9f6ef` | branch `cinemate-port`: M5Stick remote battery on the HDMI overlay, left of REMAINING (REMOTE or R0, R1; percent or minutes, per Core `hdmi_battery`) | fork-only; built; monitor not checked yet |
 | _2026-12-14 backfill_ | _2026-11 commits on `cinemate-port`, grouped by series (one row per series)_ | |
 | `5697b54`, `2d9cf94`, `f5a43c4` | 11-01/17: audio meter red outline (off by default); merge fill in the READY pill | fork-only |
 | `98935a7`, `8467e04`, `354364d`, `965899d`, `ec459bd`, `bd85f58`, `41fab43`, `2343bd5`, `4dbfd32`, `d93bdb5`, `5e71ec9`, `9453ea5`, `4a55064`, `371e1eb`, `9a66b24` | 11-11/21 dual sensor: cam1 preview client and renderer, six HDMI sources, CAM1 pill, PiP, wipe/stack/opacity, remaining time over both cameras | fork-only |

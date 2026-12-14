@@ -27,69 +27,71 @@ Not a fork of Apertar-Studio: a client of Core's HTTP API, so Core and UI are un
 
 ## Status
 
-**Confirmed 2026-12-14 on the camera** (Pi `cinemate-port` `095b0f7`, hotspot `Apertar` 10.42.0.1): the stick joined the hotspot (DHCP 10.42.0.98, `esp32-8D8C60`), found the camera as the gateway, polled `:8000` about every 0.3 s, and B toggled `focus_peaking_enabled` off/on, A started and stopped a take (state log 02:10:36-02:10:45, Pi clock). The Pi went off the network right after (cause not known, not looked into). Unconfirmed: auto light sleep in the M5Stack 2.1.4 core, battery times, tally LED and screens as seen by the operator.
+**Built and run 2026-12-14** (Core `a32727e`, UI `cc9f6ef` on Pi `cinemate-port`; apertar-remote firmware 2, PlatformIO build, `a5c491c` and later). With `apertar-remote0`: naming, buttons (front = `a`, side = `b`, confirmed through `controls_last_input`), test pills, the System tile with time left on battery, Monitoring's Remote battery choice. Not yet seen: the HDMI overlay on a monitor, tally from a take, Identify, two sticks in tandem, Grove devices.
 
-## Design: remote support in Core (2026-12-14, not built)
+**Measured (confirmed 2026-12-14):** light sleep with Wi-Fi kept (ESP-IDF power management, PlatformIO build; it hung when started before Wi-Fi joined, so it starts after). A press with the screen dark got Core's answer in 51 ms, lit 40-63 ms: on a press the stick turns Wi-Fi power saving off for 3 s, so the hotspot (beacon 102 ms, DTIM 2) passes packets at once. One press in about ten took 1.05 s: a lost packet and TCP's 1 s retry (a kept-open connection is the follow-up). On battery right after USB: 88 %, `minutes_left` 246 (draw still settling).
 
-The stick side is built (apertar-remote `5d9e5f0`, firmware "2"). Core does not know these commands yet; the stick
-then falls back to built-in buttons (confirmed on the camera 2026-12-14: `Unknown command: remote_hello`).
+**Dropped:** naps (manual light sleep with Wi-Fi off): a press after one waited about 2 s for Wi-Fi, too slow for REC.
+
+## Core side (built)
+
 Follows Apertar's existing patterns: the action vocabulary (`ActionCatalog.hpp`), the gesture suffixes of
 `[gpio_buttons]`, the hardware file through `hardware::configStore()`, `test_input`, `controls_last_input`.
+Code: `src/hardware/RemoteKeys.hpp` (keys), `src/hardware/RemoteSticks.hpp` (setup per name, the seen table),
+`ApertarCoreApp.cpp` `remoteHelloReply` / `remoteInputReply` / `remotesJson` / `setRemoteReply` / `setHotspotReply`.
+A Core without the commands answers `Unknown command`: the stick then uses built-in buttons and asks again at each
+report (every minute).
 
 ### Protocol (stick → Core, `POST /api/command`)
 
 | Command | Fields (all strings) | Core does | Reply |
 | --- | --- | --- | --- |
-| `remote_hello` | `id` (12 hex, Wi-Fi MAC), `name` (suggested), `board`, `firmware`, `inputs` (`a,b[,g32,g33][,pot0[,pot1]][,enc0..enc3]`), `grove`, `ip`, `rssi`, `battery_mv`, `battery_percent`, `minutes_left` (-1 on USB), `usb`, `charging`, `stay_awake` | keeps a runtime table of seen sticks by `id` (last seen, ip, battery, inputs); no file write | `name`, `used` (the file names this id), `tally`, `grove`, `stay_awake`, `nap`, `recording`, `standby`, `focus_peaking_enabled` |
-| `remote_input` | `id`, `input`, then `gesture` (`press`/`single`/`double`/`triple`/`hold`, or `cw`/`ccw` with `steps`) or `value` (0..4095) | looks the stick's name up, then the key, runs it through `handleHardwareInputAction` (as `test_input`); pots through the Grove analog normalizer (`canonicalAnalogTarget`, min/max/step/mode as `[grove_analog]`); sets `controls_last_input` | `text` (short, for the stick's screen), `local` (`battery` for `remote_battery`) |
+| `remote_hello` | `id` (12 hex, Wi-Fi MAC), `name` (suggested), `board`, `firmware`, `inputs` (`a,b[,g32,g33][,pot0[,pot1]][,enc0..enc3]`), `grove`, `ip`, `rssi`, `battery_mv`, `battery_percent`, `minutes_left`, `usb`, `charging`, `stay_awake` | keeps a runtime table of seen sticks by `id`; no file write | `name`, `used`, `tally`, `grove`, `stay_awake`, `recording`, `standby`, `focus_peaking_enabled`, `local` (a queued `identify`/`battery`) |
+| `remote_input` | `id` or `name`, `input`, then `gesture` (`press`/`single`/`double`/`triple`/`hold`, or `cw`/`ccw` with `steps`) or `value` (0..4095) | looks the key up, runs it through `handleHardwareInputAction` (as `test_input`); pots through `canonicalAnalogTarget`; sets `controls_last_input` | `action`, `section`, `key`, `text`, `local` (`battery` for `remote_battery`) |
 
-Must run before `commandMutex_` (as `test_input`): a hello is cheap and must not wait behind a take's flush.
+Both run before `commandMutex_` (as `test_input`). The stick reports every minute (sooner while its screen is on, and after each input); it counts as connected for 200 s.
 
 ### Hardware file: `[m5_remote]` in `apertar-hardware.conf`
 
 ```ini
 [m5_remote]
-enabled=true
 stick_94b97e8d8c60=apertar-remote0      # id → name; a stick is in use once it has a name
-apertar-remote0_tally=true
-apertar-remote0_stay_awake=false
-apertar-remote0_nap=false               # light-sleep naps: REC waits ~2 s for Wi-Fi after one
-apertar-remote0_hdmi_battery=true       # time left on the HDMI output, left of the drive's minutes left
-apertar-remote0_grove=auto              # auto|none|buttons|pot|pots|encoder|neorotary4
-apertar-remote0_neorotary4=camera       # camera: knobs follow [neorotary4]; own: the keys below
-apertar-remote0_a=record_toggle         # press
-apertar-remote0_b_single=focus_peaking
-apertar-remote0_b_hold=remote_battery   # stick-local action: the battery screen
-apertar-remote0_enc0_cw=iso_up
-apertar-remote0_enc0_double=…
-apertar-remote0_pot0=wb                 # + _min _max _step _mode as [grove_analog] a0
+apertar_remote0_tally=true              # keys spell the name as Core reads it: - as _
+apertar_remote0_stay_awake=false        # Wi-Fi power saving off all the time (USB power)
+apertar_remote0_hdmi_battery=off        # off | percent | time
+apertar_remote0_grove=auto              # auto|none|buttons|pot|pots|encoder|neorotary4
+apertar_remote0_neorotary4=camera       # camera: knobs follow [neorotary4]; own: the keys below
+apertar_remote0_a=record_toggle         # press
+apertar_remote0_b_single=focus_peaking
+apertar_remote0_b_hold=remote_battery   # stick-local action: the battery screen
+apertar_remote0_enc0_cw=…
+apertar_remote0_pot0=wb                 # + _min _max _step _mode as [grove_analog] a0
 ```
 
 - Names: `[a-z0-9-]`, 1-20 characters. **Same name = one setup; every stick with it acts and shows the tally** (top and side handle).
-- Keys per input: `<name>_<input>` (press) + `_single _double _triple _hold`; encoders also `_cw _ccw`; pots `<name>_potN` + `_min _max _step _mode`.
-- `knownKey()` in `HardwareConfigText.hpp` learns the section (pattern: `indexedKey`, line ~464 on `cinemate-port`).
-- `remote_battery` is a new action that only the remote section accepts.
 
 ### API (read and control)
 
 | Command | Does |
 | --- | --- |
-| `list_remotes` (also `get_state` → `remotes`) | per seen stick: `id`, `name`, `used`, `ip`, `last_seen_s`, `battery_percent`, `minutes_left`, `usb`, `charging`, `rssi`, `inputs`, `grove`, `firmware`, `awake` |
-| `set_remote` `id=… name=…` | names a stick (writes `stick_<id>`; empty name = not in use) |
-| `set_remote` `name=… tally= stay_awake= nap= hdmi_battery= grove= neorotary4=` | the per-name switches |
-| `set_controls` | the input assignments, as for every other control (same store, revision, history) |
-| `remote_input` | also callable by the WebUI/API: the pane's Test buttons (as `test_input` for GPIO) |
-| `remote_action` `name=… action=identify\|battery_screen` | queued for the stick, delivered in its next hello reply (at once while its screen is on, else within 2 min) |
+| `list_remotes` (also `get_state` → `remotes`) | per stick: `id`, `name`, `suggested`, `used`, `connected`, `last_seen_s`, `ip`, `firmware`, `inputs`, `grove_found`, `rssi`, `battery_mv`, `battery_percent`, `minutes_left`, `usb`, `charging`, and the name's `tally`, `stay_awake`, `hdmi_battery`, `grove`, `neorotary4` |
+| `set_remote` `id=… name=…` | names a stick (`name=none`: not in use) |
+| `set_remote` `name=… tally= stay_awake= hdmi_battery= grove= neorotary4=` | the per-name settings |
+| `set_remote` `name=… field=<input><suffix> value=<actions>` | one input (`none` removes it) |
+| `set_remote` `name=… action=identify\|battery` | queued for the stick's next hello (at once with its screen on, else within a minute) |
+| `remote_input` `name=… input= gesture=` | the WebUI's Test buttons and pills |
+| `set_hotspot` `ssid= password=` | hotspot name and password (UI.conf); restarts a running hotspot |
 
 ### WebUI
 
-- **Hardware → M5Stick remotes** (a card like the GPIO buttons card): detected sticks (id, suggested name, battery, time left, last seen) with a Name field and **Use**; per name: Tally, Stay awake, Nap, Show on HDMI, Grove; one row per input of the stick (`inputs` from its hello) with the gesture dropdowns (Press, Single, Double, Triple, Hold; Turn left/right; Pot target + range), **Test** per row (`remote_input`), a live "last input" line (`controls_last_input`). With **Nap** on, pot and rotary rows show greyed (a NeoRotary 4 with INT wired stays active). NeoRotary 4: **Like the camera's knobs** / **Own settings**.
-- **First page**: each connected stick in the Remote controls card: name, battery %, time left, last seen.
-- **System**: hotspot name and password (`hotspotSsid` / `hotspotPassword` in UI.conf via `updateSharedUiGeneralSettings`, the keys the touch UI already writes; the network helper re-reads them every 10 s); several cameras on one set need different hotspot names. The web port is `--web-port` (default 8000); `start-apertar-core.sh` passes none.
+- **First page:** Remote controls card split into Hardware and Remotes (each stick: battery, time left, test pills). System card: one tile per remote, last (time left on battery, else percent).
+- **Settings → Hardware → M5Stick remotes:** detected sticks with Name, Use / Rename / Stop using, Identify; per name Tally, Stay awake, Grove, NeoRotary 4 (Like the camera's knobs / Own settings), gesture rows with Test, pot target and range; R0, R1 labels with several remotes.
+- **Settings → Monitoring → External monitor → Remote battery:** Off / Percent / Time left per name.
+- **Settings → System → Camera Wi-Fi:** hotspot name and password, the WebUI port.
 
 ### HDMI
 
-Per name, `hdmi_battery`: the stick's time left (`R 42MIN`) left of the drive's minutes left on the HDMI overlay (Apertar-UI QML, the info overlay); from `remotes` in Core's state.
+Each connected remote with `hdmi_battery` set: a column left of REMAINING, labelled REMOTE (one remote in use) or R0, R1 (several), with `78%` or `42 MIN` (`USB` on USB power). Apertar-UI `ApertarControlBridge::applyRemoteState` → `remoteHdmiItems`, `ExternalMonitorWindow.qml`.
 
 ### Pi hotspot finding (probable, 2026-12-14)
 
