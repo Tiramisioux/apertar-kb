@@ -1,6 +1,6 @@
 # Remote control (apertar-remote)
 
-Repo: `Tiramisioux/apertar-remote` (public, `main`), Mac clone `~/Documents/Apertar/apertar-remote`. Started 2026-12-14.
+Repo: `Tiramisioux/apertar-remote` (public, `main`), Mac clone `~/Documents/codex/governed-systems/implementation-repos/hardware/apertar-remote` (linked from `~/Documents/Apertar/apertar-remote`; Hybrid Skill Ledger record `apertar-remote`). Screen design: m5stack-development skill `references/m5stickc-remote-screen-design.md`. Started 2026-12-14.
 Not a fork of Apertar-Studio: a client of Core's HTTP API, so Core and UI are unchanged.
 
 ## What it does (v1, M5StickC)
