@@ -122,7 +122,7 @@ Core lists `*.cube` files from `/home/pi/LUTs`, `<media root>/LUTs`, `/media/RAW
     dropdown); both also as a Favourites card.
   - A `.cube` cannot go into the recording through the ISP: PiSP has a 1D gamma curve and 3x3 matrices, no 3D-LUT stage. Burning one
     into ProRes would sit in the CPU colour pass (53-74 ms/frame at 4K, `ProresColor.hpp` comment). Not built.
-  - **Buttons and API (Core `fa1a98a`, 2026-12-14, built by Claude on request; camera test after the restart):**
+  - **Buttons and API (Core `fa1a98a`, 2026-12-14, built by Claude on request):**
     | Action (buttons, knobs) | Does | Socket / `/api/command` |
     | --- | --- | --- |
     | `lut_preview` (alias `lut`) | LUT Preview on / off | `set_lut_preview_enabled enabled=true\|false\|toggle` |
@@ -134,6 +134,7 @@ Core lists `*.cube` files from `/home/pi/LUTs`, `<media root>/LUTs`, `/media/RAW
     lossy); in photo mode, MLV and H.264 they log "applies to ProRes and CinemaDNG video" and do nothing. Core turns them down during
     a take. `enabled=toggle` works on every UI toggle command (`handleUiToggle` takes the snapshot field; a key not in `UI.conf` yet
     counts as its default). Host test: `working/tools/controls_test.cpp` (new check, coverage for `lut_preview_value`).
+    **Tested on the camera 2026-12-14 (API, no take running):** `enabled=toggle` flips `UI.conf` both ways; a missing `enabled` is refused with the new text; LUT `next` / `previous` step in list order and wrap both ways; names `p3` and the exact file name pick one file, `slog3` (5 matches) and `nope` are refused with a message, `/etc/passwd` is refused; a full path still works; CinemaDNG `next` / `previous` change `cdng_preview_color_profile` and wrap (Rec709 to DaVinci Intermediate), `nope` is refused; ProRes `next` wraps from DaVinci to Rec709 and `previous` restores. All settings put back afterwards. **Not tested: the button path** (`lut_preview`, `lut_preview_up`, `lut_<name>`, `color_profile*` run from a mapped control: needs a line in `apertar-hardware.conf`, then `test_input`).
 - **Where the script lives**: `~/Downloads/apertar-preview-luts/` on the Mac (script plus the three `.cube`). The KB has `working/tools/` for helper scripts; moving it there is offered, not done (it was not asked, and the folder holds the generated LUTs too).
 
 ### Log works in Clear HDR 16-bit only (finding, 2026-11-01)
