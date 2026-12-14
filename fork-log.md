@@ -250,8 +250,8 @@ Core `f4a1393..ba0658d` (then `..01f170c`, the two verify fixes), UI `7029db1..7
 | `12e1d1e` | branch `cinemate-port`: Clear HDR in ProRes and H.264 on the IMX585 (sensor at 16-bit Clear HDR, raw stream kept for the cached buffers); WebUI Clear HDR pills in ProRes, "4K Clear HDR" in the H.264 size list | fork-only; built, WebUI logic run in node; camera test pending (IMX283 fitted) |
 | `5f70acd` | branch `cinemate-port`: Autofocus card moves from Record to the Lens panel, below Focus; Focus note "Set it in Autofocus, below."; favorite Autofocus labelled Lens | fork-only; built; browser check after a Core restart |
 | `d3a23a6` | branch `cinemate-port`: knob turns while the push is held (`encoderN_held_cw`/`_held_ccw`, NeoRotary 4 and GPIO encoders); press of such a knob on release, when not turned; validator, Controls page "Turn while held adjusts", Remote controls, Listen | fork-only; built; controls_test held checks pass; held turn works on the rig (Patrik, 2026-12-14) |
-| `0a16bfa` | branch `cinemate-port`: lens turn pairs named "Iris f-number" / "Focus distance"; the turn picker stays for any two turns ("Each direction: ▶ …, ◀ …") | fork-only; built; browser check pending |
-| `0acabf0` | branch `cinemate-port`: cycle action labels "ISO: next" etc. (", wraps" dropped) | fork-only |
+| `0a16bfa` | branch `cinemate-port`: lens turn pairs named "Iris f-number" / "Focus distance"; the turn picker stays for any two turns ("Each direction: ▶ …, ◀ …") | fork-only; checked in the WebUI 2026-12-14 (knob 2 rows, a one-direction edit, Remote controls) |
+| `0acabf0` | branch `cinemate-port`: cycle action labels "ISO: next" etc. (", wraps" dropped) | fork-only; `list_actions` checked after the restart |
 | `d062892` | Defaults: Record Audio and Sound Recorder on, also on a microphone switch (Sound Recorder while photo mode is off) (`678d246`); timecode Clip on screens, Time of Day in files; branch `pinefeat` | fork-only |
 | `6ff3268` | Actions: Info overlay on / off; `set_external_monitor_info_overlay` takes `enabled`; `6772ab5` external monitor orientation action; branch `pinefeat` | fork-only |
 
