@@ -111,6 +111,20 @@ Core lists `*.cube` files from `/home/pi/LUTs`, `<media root>/LUTs`, `/media/RAW
 - **Method** (script `gen_preview_luts.py`): for each lattice point (red varies fastest, then green, then blue) decode the transfer function to scene-linear (LogC4 per ARRI's LogC4 specification; DaVinci Intermediate per Blackmagic's Wide Gamut Intermediate whitepaper; P3-D60 is already linear), convert the primaries to XYZ and then to Rec.709 (D65; P3-D60 is Bradford-adapted from the D60 white to D65), encode pure gamma 2.4, hard clip to 0..1. No tone mapping, no film look. Output is plain Rec.709 / gamma 2.4, the same as Apertar's "Rec709 / Gamma 2.4" preview profile.
 - **Checks done** (in the script's session): LogC4 18 % grey = 0.278396 in, DaVinci Intermediate grey = 0.336043 in, white and the neutral axis stay neutral. **Not compared with Resolve** (open test below).
 - **Pairing rule: use the LUT that matches the preview colour profile.** The LUT assumes what the preview image is encoded as; a LogC4 LUT on a Sony S-Log3 preview, or any log LUT on an already Rec.709 preview, gives wrong contrast and colour. Pick the preview colour profile first (`set_cdng_preview_color_profile`), then the LUT named for the same curve and gamut.
+- **Two layers, already separate (confirmed from code 2026-12-14, Pi `cinemate-port` `a00b577` working tree):**
+  - *Recorded look* = **Color Profile** (`set_prores_color_profile`; for cDNG `set_cdng_preview_color_profile`, preview only, the DNG stays raw).
+    Core writes the curve and gamut into a derived ISP tuning (`ProresIspProfile.cpp`); the ISP feeds recorder and preview from one
+    output, so a log profile shows on the preview and lands in the file (WebUI hint "Log profiles affect preview and recording",
+    `WCP:18018`). Refused during a take; a change reconfigures the stream (`CC:13351-13366`).
+  - *Monitoring look* = **LUT Preview** (`.cube`, `UI.conf` `lutPreviewEnabled` / `lutPreviewFile`): the UI's GL shader on panel and
+    HDMI (`PreviewWindowRenderer.cpp:882`), the browser's WebGL in the WebUI. The file is untouched.
+  - Set it: touch UI Settings > Monitoring > **LUT Preview**; WebUI Settings > Monitoring > **Assist tools** (LUT Preview pills + LUT
+    dropdown); both also as a Favourites card.
+  - A `.cube` cannot go into the recording through the ISP: PiSP has a 1D gamma curve and 3x3 matrices, no 3D-LUT stage. Burning one
+    into ProRes would sit in the CPU colour pass (53-74 ms/frame at 4K, `ProresColor.hpp` comment). Not built.
+  - **No hardware action** for either layer (`src/hardware/ActionCatalog.hpp` has zebra/peaking/false colour, no LUT or colour profile).
+    Open idea (the owner asked 2026-12-14, not decided): `lut_preview` on/off, `lut_preview_up/_down`, a direct pick by name, and a
+    `color_profile` step / direct pick, following the `zebra` → `toggleSharedUiBoolAction` pattern.
 - **Where the script lives**: `~/Downloads/apertar-preview-luts/` on the Mac (script plus the three `.cube`). The KB has `working/tools/` for helper scripts; moving it there is offered, not done (it was not asked, and the folder holds the generated LUTs too).
 
 ### Log works in Clear HDR 16-bit only (finding, 2026-11-01)
