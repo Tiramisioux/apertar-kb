@@ -1167,3 +1167,16 @@ Full tables in `working/playback/measurements.md`; the findings Patrik confirmed
   1-2 ms on MF and 46/16 ms on AF, so Core takes >= 5 ms as "motor ran" (`Cef168Lens.hpp` `kMotorRanMs`).
   `focus_position_cur` barely changed on relative moves (27 -> 28), so it is no test for it.
 - Confirmed by: Patrik, "it works" after the restart (italics follow the switch, Focus once).
+
+## 2026-12-14: a NeoRotary 4 knob turned with its push held runs a second pair of actions
+
+- Tested: Pi 5 (apertar.local), Core `cinemate-port` `d3a23a6`, NeoRotary 4 at 0x49 on bus 1, Pinefeat lens; WebUI
+  Controls page, `encoder1_held_cw=lens_iris_up` set there, then the knob turned with the push held.
+- Worked: the held turn ran the iris step; the plain turn kept the shutter. The Controls page showed the
+  "Turn clockwise while held" lines and saved them.
+- Did not work: picking Iris as a pair on the page (two separate lines, pair label unclear); fixed in `0a16bfa`.
+- Why: `NeoRotary4Input::run` reads the push mask debounced on the previous poll and picks `held_cw`/`held_ccw`
+  (anchor `const bool held = actions.hasHeldTurn()`); the board is upside down on this rig, so the knob order is
+  reversed in the config (encoder 0 ↔ 3, 1 ↔ 2; applied with `set_controls`, revision `h52601efb0b6a7ce8`).
+- Confirmed by: Patrik at the rig, "it works" (screenshot of the Controls page).
+- Tutorial: none (Patrik asked for the change directly).
