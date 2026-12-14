@@ -317,6 +317,7 @@ Core `f4a1393..ba0658d` (then `..01f170c`, the two verify fixes), UI `7029db1..7
 | `7b45cc3` | branch `cinemate-port`: libcamera AF (rpi.af) only with AF on Auto/Continuous; Manual = Core drives the CEF168 alone | fork-only; built |
 | `a257e20` | branch `cinemate-port`: focus slider follows the lens in the camera view's FOCUS sheet, lens read twice a second | fork-only; built |
 | `038a663` | branch `cinemate-port`: camera view drawn chevrons on the label line; RESOLUTION, REMOTE, MEDIA and (tap to record) timecode on one line | fork-only; built |
+| `02b174e` | branch `cinemate-port`: camera view upright timecode as a smaller pill | fork-only; built |
 
 ## Apertar-UI · base `upstream-1.6.0` (`43888e5`)
 
