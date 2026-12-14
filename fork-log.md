@@ -260,6 +260,35 @@ Core `f4a1393..ba0658d` (then `..01f170c`, the two verify fixes), UI `7029db1..7
 | `095b0f7` | branch `cinemate-port`: Core's tuning reader skips out-of-order CT curve points (stock `imx283.json`), so IMX283 white balance and its DNG colour calibration work (#46) | offer; WB knob steps 4800 → 3200 K on the camera 2026-12-14 |
 | `d062892` | Defaults: Record Audio and Sound Recorder on, also on a microphone switch (Sound Recorder while photo mode is off) (`678d246`); timecode Clip on screens, Time of Day in files; branch `pinefeat` | fork-only |
 | `6ff3268` | Actions: Info overlay on / off; `set_external_monitor_info_overlay` takes `enabled`; `6772ab5` external monitor orientation action; branch `pinefeat` | fork-only |
+| _2026-12-14 backfill_ | _2026-11 commits on `cinemate-port`, grouped by series (one row per series)_ | |
+| `f19b245`, `dda1713`, `2955ef8`, `8a56545`, `afa00e8`, `496817f` | 11-01: Boot Config card: config.txt read and edited in place, root helper `apertar-boot-config`, `get/set_boot_config`, `/api/boot-config` | fork-only |
+| `e55557d`, `4abbef0`, `e0fa852`, `c57c284`, `fb557e9`, `6ef0ddc` | 11-01 drop-frames work: cDNG payload in one write(), raw-copy pool warmed per take, CFexpress noatime/umask, `APERTAR_RT`, `APERTAR_RT_CAPTURE_PRIORITY`, web preview cap while recording | fork-only (`e55557d`, `e0fa852`: offer) |
+| `389f8a7`, `57519a2`, `0f4d06d`, `5e25f69` | 11-01: merges of drop-frames and fork PRs #3-#5 | fork-only |
+| `44c56e4`, `ef8ca38`, `cac7962`, `f56f5e9`, `40be26a`, `093b2bb` | 11-10/11: IMX283 (OneInchEye) in Boot Config, modes card ratio names, aspect filter saved, ladder refusals point to Settings > Modes | fork-only |
+| `42ed3a5`, `c184b01` | 11-10: phase lock on an absolute grid (Q, preview stretch); `std::cerr` float format restored | fork-only (`c184b01`: offer) |
+| `fe863de`, `f0b70e0`, `25b73b4`, `18a2de7`, `687a863`, `2c636f4`, `a52855b`, `7671c74`, `0902ac5`, `05fb8f1` | 11-11 WebUI: merge fill in READY, dropped frames beside REC, write rate/temperature in System, audio meter, Speed Ramp under frame rates, time-left bar, last Rec Run timecode kept | fork-only |
+| `b0b88c5`, `bd6dd64`, `60955e4`, `3e8c131`, `d67e77f`, `03f5701`, `376c958`, `d45719d`, `f49a980`, `bf16926`, `01d9232`, `a77fa27`, `2c0a667`, `0d750dd`, `db627f6`, `5ce1afb`, `dba69a6`, `0efa391` | 11-11 dual sensor (T59-T63): camera by port, secondary Core role, cam1 relay (ControlClient, command forward, resync/clamp, live skew), `cam1` + `record_cameras` in state, per-control ties | fork-only |
+| `074cf78`, `ceac1f9`, `0aedf4c`, `50e6ea0`, `d13d7d0`, `57d9f91`, `b0b13e7`, `97a8c57`, `701eb58`, `3c3ee98` | 11-11 dual sensor: takes on a shared slot clock (slot timecode in ProRes/H.264), one clip number for both cameras, time left per recording camera | fork-only |
+| `2b98ebe`, `39e0ad9`, `7a49489`, `022a637`, `bb71682`, `0b47470`, `4b39193`, `0c32534`, `673d16a`, `6cf20a6`, `d59cc85`, `2aced1d`, `322f611`, `a3f475e`, `f7cce80`, `c39f449`, `24ce143`, `09903c4`, `25305fd`, `da4f124`, `eda9ef1`, `44d3022` | 11-11 WebUI dual sensor: Dual Sensor card, CAM0/CAM1 panes with own REC/timecode/pills, Settings for CAM1, PiP and layouts | fork-only |
+| `554d468`, `c1fd02b`, `acb0567`, `1421fb6` | 11-11: wipe, stack and opacity of the two cameras (`set_preview_source`, actions, drag on the picture) | fork-only |
+| `04fe197`, `7dc6f7a`, `ff4c7c5`, `0977dd6`, `3650027`, `f4de756` | 11-17/20 merge review: back to 1.6.0 defaults (GPIO chip setting, 720x720 template, meter outline off, pre-roll off, preview TDN on, ssh-only script rule off) | fork-only |
+| `e4246ee`, `615b48c`, `b923c06`, `d1dcdee`, `0d13a6f`, `9bd7610`, `93cab28`, `a36c52f`, `56e135c`, `9ec7bbf`, `a663cfc` | 11-17 merge review fixes: media_state once, lossy DNG page drop, TDN switch scope, `test_input` refuses scripts, Clear HDR storage-depth reconfigure / 4K start / no binned 12-bit 1080p, clip-info Clear HDR vs Log, clip-name listing, part folders | fork-only |
+| `b13ccb5`, `bfd032e`, `7f188a5` | 11-17: playback JPEG encoder freed at thread end; WAV writer queue bounded, size from bytes written; clip `audio_url` URL-encoded | offer (check against upstream) |
+| `6a05fe5`, `0c85297`, `fe269e7`, `3660aab`, `bdef3d1`, `d40a1d6`, `4b5ad25`, `43d8a19`, `1a417c8`, `8bfc242`, `926a62b`, `46d28cd`, `d092b04`, `7b24c82`, `a583fa0`, `e60218a`, `74f6bca` | 11-17/21 hardware file and Controls page: duplicated sections, /boot fallback, `GET /api/config` + history, checked whole-file saves, undo, I2C scan timeout, command lock, one-sentence refusals, `invert_on_start`, Standby wake press | fork-only |
+| `111ccf7`, `ee141f9`, `86a33a1`, `0889122`, `07ed294`, `332bde9` | 11-21: switches read true/false or 1/0, written 0/1; `set_value_steps` flat; state keys once / in events; no `ui` object in socket get_state | fork-only |
+| `62460c6`, `5dc6b6b`, `76c3506`, `f09db0b`, `9fd6435`, `1ceda63`, `aac5980`, `d4fd79a` | 11-21 dual sensor gates: `--check-dual`, cam1 unit only with two sensors, own hardware file, page shows two cameras only with cam1, relay queue cap and idle sleep | fork-only |
+| `2b8518d`, `1ec624c`, `7ae9677`, `5622a68` | 11-21: default hardware file template (1.6.0 input/network, IMU sections) written by Core when missing | fork-only |
+| `b485059`, `aef5217`, `b3f4044`, `579ede9`, `3eef877` | 11-17: IMX585 original-driver 1.85:1 sizes, readout check accepts the original driver, colour 3840-wide crops back to auto config | fork-only |
+| `ba1aa75`, `038fc4a`, `5c98f4d`, `ce05759` | 11-21/22: file timecode set apart in UI.conf; Files timecode Time of Day / Clip | fork-only |
+| `7962744`, `cc7203c` | 11-21: `__int128` with `__extension__`; pipeline config exported only when `APERTAR_PIPELINE_CONFIG` names it | fork-only |
+| `affe7da`, `38c8875` | 11-21: Stop on Dropped Frame (Performance card) | fork-only |
+| `4e8e08f`, `158a28f`, `5bd566d`, `71cbcc9`, `5c51183`, `5bbd67d`, `0292490`, `fa1dc5c` | 11-21 Boot Config hardening: save via /api/command, text editing off by default, confirm on display change, board by SoC, leaves `camera-selection.txt` sensors, tests | fork-only |
+| `9af4a3e`, `57da4eb`, `0101a6c`, `fc78555`, `980a05b`, `52a37e7`, `f66f27e`, `e2658d4`, `ffb3cac`, `7c45450`, `44cf30d`, `04a6ca0`, `38cfb63`, `b1928ec`, `a6bdd2e`, `ef2d304`, `c12ee24`, `505323f`, `44d957f`, `17fc6f7`, `8842cea`, `a972f8a`, `6dbb25d`, `11742e5`, `25f6f01`, `e85cc38`, `f036693`, `13efadb`, `fedb3ec` | 11-21..29 Dynamic resolution: measured known-limits table, mode from the table per lever/storage, manual pick pins, speed ramp handling, drive-speed guard, optional TDN, WebUI pane and names, speed ramp on by default | fork-only |
+| `2628040`, `0378d80`, `fa8ec19` | 11-22: clip split Off / On / Automatic; Custom clip-name pill | fork-only |
+| `f1e344a` | 11-22: CineMate Log in SDR cDNG from the PiSP-compressed stream | fork-only |
+| `5a5fa4f`, `3f2b628` | 11-26: lens focus distance pills; last focus zone (65535) reads as infinity | fork-only |
+| `7444157`, `4f1621a`, `5f4b998`, `70fbf2f`, `e627158`, `3ac0c35`, `86a6f14`, `9ff4a84` | 11-21..29: merges (clip-split review, fork PRs #7-#8, dynres3-web, core-text, ladder-picks, sd-backup into defaults) | fork-only |
+| `3ba504b`, `8a42c40` | 11-29: Sound Recorder default reverted; SD backup card (progress bars, image download, SD images in the media browser) | fork-only |
 
 ## Apertar-UI · base `upstream-1.6.0` (`43888e5`)
 
@@ -320,6 +349,12 @@ Core `f4a1393..ba0658d` (then `..01f170c`, the two verify fixes), UI `7029db1..7
 | `483e8b4` | branch `cinemate-port`: resolution line names the sensor's bit depth (raw and ProRes); camera screen FORMAT sub-line the file's ("ProRes 422 HQ · 10-bit"); HDMI FORMAT the format only, H.264 output size on the resolution line | fork-only; camera screen and HDMI checked by Patrik 2026-12-14 |
 | `8329cbc` | branch `cinemate-port`: touch Settings: cDNG "Log" named "DNG encoding" (Linear / Log), same notes as the WebUI (Core `31e4504`) | fork-only; built; screen not checked yet |
 | `72d1960` | branch `cinemate-port`: camera page and Settings build resolution and Sensor Bit Depth choices from Core's `resolution_options` / `raw_bit_depth_options` (first IMX283 sizes in the touch UI) | fork-only; starts clean; screen not checked yet |
+| _2026-12-14 backfill_ | _2026-11 commits on `cinemate-port`, grouped by series (one row per series)_ | |
+| `5697b54`, `2d9cf94`, `f5a43c4` | 11-01/17: audio meter red outline (off by default); merge fill in the READY pill | fork-only |
+| `98935a7`, `8467e04`, `354364d`, `965899d`, `ec459bd`, `bd85f58`, `41fab43`, `2343bd5`, `4dbfd32`, `d93bdb5`, `5e71ec9`, `9453ea5`, `4a55064`, `371e1eb`, `9a66b24` | 11-11/21 dual sensor: cam1 preview client and renderer, six HDMI sources, CAM1 pill, PiP, wipe/stack/opacity, remaining time over both cameras | fork-only |
+| `6a59d83`, `ac1fc28`, `62b239c`, `8a1ec6e`, `8385490`, `0cbd664`, `041ec9d` | 11-17 merge review: 720x720 fallback, HDMI timecode white, bool invokables, poll reset only for ISO/WB auto, events via applyCoreState, touch caps, presets carry camera settings | fork-only |
+| `9500ebc`, `4d8bb42`, `dba1995`, `69e37b5`, `ed9e539`, `be3bebc`, `98937b8`, `67d1a41`, `0981e32`, `620b01d` | 11-17/22 Settings: Log and Write Buffer dropdowns, timecode Mode/Files, split/merge rows, Stop on Dropped Frame, lever info lines, Dynamic resolution switch | fork-only |
+| `b2ae167`, `41da93a`, `83e59cd` | 11-21/29: merges (clip-split, fork PR #1); Sound Recorder default reverted | fork-only |
 
 ## libcamera · `Tiramisioux/libcamera` branch `apertar` · base will127534 `qbc-pisp-handler` (`7e9fef0`)
 
@@ -355,6 +390,8 @@ Created 2026-11-26 (public). Pi `~/drivers/imx477-v4l2-driver` (git, installed a
 | `24172e6` | branch `cinemate-port` (on GitHub, Mac, Pi; 2026-10-26): each mode's crop = its real sensor window (T26) | fork-only; DKMS-installed 21:36, crops verified via list_sensor_modes |
 | `cd548ef` | branch `cinemate-port`: `cinemate-modes` `18c1eb2` merged (`6f25d7f`), HMAX/VMAX logs to `dev_dbg` (`c18f162`), geometry controls read-only in their config (`97649ba`), APERTAR.md + README (`56de0cc`, `cd548ef`). Draft PR #3 → `apertar` | fork-only; DKMS-installed on the Pi 2026-11-01 18:55 (srcversion `29403D42A3919123B7FA091`, was `C7771CBE2AC6D72E964F0C2`), Core `4b2eeac` ready on it |
 | `36c39a2` | branch `cinemate-port`: dormant `cef168@d` lens node and `cef168` parameter in the overlay (`dtoverlay=imx585,cam0,cef168`) | fork-only; dtmerge-checked, not yet installed with `./setup.sh` |
+
+The 44 commits that `6f25d7f` brought in from Cinemate's `cinemate-modes` (2026-08-31..09-26, `b6a6f5b`..`90eef64`) are Cinemate history, summed up in row `cd548ef`; `fork_log_check.sh` follows only the first-parent line of this branch.
 
 Not taken: Apertar-Studio `main` is 4 commits past the base (`3680bf4`, `c0f5404`, `11178c8`,
 `70bdb26`: format hardening, HMAX table, RAW10 4K, CCMP Clear HDR gate).
