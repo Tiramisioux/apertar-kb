@@ -297,6 +297,7 @@ Core `f4a1393..ba0658d` (then `..01f170c`, the two verify fixes), UI `7029db1..7
 | `21a31ab` | branch `cinemate-port`: camera view numbers, audio meter and status pill as the HDMI overlay; Pinefeat IRIS/FOCUS; Monitoring switch "tap to record" | fork-only; built |
 | `0c3c8c3` | branch `cinemate-port`: camera view text at HDMI proportions in dark pills, equal side icons, recording frame inside the safe area, waiting card hidden once the iPhone shows the picture | fork-only; built |
 | `ffb7f7e` | branch `cinemate-port`: camera view top numbers and labels smaller (MEDIA unchanged) | fork-only; built |
+| `51d6602` | branch `cinemate-port`: camera view top row and RESOLUTION in the MEDIA line's style (plain text, no pills) | fork-only; built |
 
 ## Apertar-UI · base `upstream-1.6.0` (`43888e5`)
 
