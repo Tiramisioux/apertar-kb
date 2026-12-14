@@ -35,6 +35,7 @@ The human manual (conventions, how to update GitHub) is the Obsidian note
 | What does key K in `apertar-hardware.conf` do? | `architecture/config.md` |
 | How do I rebuild and restart component C? | `architecture/build.md`, `working/build-deploy.md` |
 | Sensor modes, overlays, the imx585 driver | `architecture/drivers.md` |
+| The M5StickC remote (apertar-remote), its API use and future hooks | `architecture/remote.md` |
 | Keep Mac, Pi and GitHub in sync | `working/sync.md` |
 | Merge a new Apertar-Studio release | `working/upstream-sync.md` |
 | Make a distribution image from the Pi | `working/distribution-image.md` (draft) |
