@@ -304,6 +304,7 @@ Core `f4a1393..ba0658d` (then `..01f170c`, the two verify fixes), UI `7029db1..7
 | `7e406cb` | branch `cinemate-port`: camera view shows the remote batteries (Monitoring > Remote battery) and follows Info overlay Off | fork-only; built |
 | `d0ba8e0` | branch `cinemate-port`: camera view MEDIA without the drive type | fork-only; built |
 | `7f6c94b` | branch `cinemate-port`: camera view remote time left as "2h 14m" | fork-only; built |
+| `8914ec6` | branch `cinemate-port`: camera view bottom row lower; smaller audio meter and status pill | fork-only; built |
 
 ## Apertar-UI · base `upstream-1.6.0` (`43888e5`)
 
