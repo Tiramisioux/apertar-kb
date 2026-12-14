@@ -292,6 +292,7 @@ Core `f4a1393..ba0658d` (then `..01f170c`, the two verify fixes), UI `7029db1..7
 | `a32727e` | branch `cinemate-port`: M5Stick Wi-Fi remotes (apertar-remote firmware 2): `remote_hello`/`remote_input`/`list_remotes`/`set_remote`, `[m5_remote]` in the hardware file (names, tandem, gestures, Grove pots/encoders/NeoRotary 4, tally, stay awake, HDMI battery off/percent/time), state `remotes`; `set_hotspot` + Camera Wi-Fi card; WebUI Remotes, System tile, Hardware card, Monitoring row; "None" for empty choices | fork-only; run with apertar-remote0 2026-12-14 |
 | `b02ad67` | branch `cinemate-port`: button actions Restart Apertar, Reboot the Pi, Shut down the Pi (System group; ignored while recording) | fork-only; built, not pressed yet |
 | `f9a8f5b` | branch `cinemate-port`: remote follow-ups: unused click quiet, Single click unused when Press is set, `recording_dropped_frames` in `/api/buffer`, `drop_blink` switch | fork-only; built |
+| `05263fa` | branch `cinemate-port`: remote tile and status give the approximate time on battery also while on USB | fork-only; built |
 
 ## Apertar-UI · base `upstream-1.6.0` (`43888e5`)
 
