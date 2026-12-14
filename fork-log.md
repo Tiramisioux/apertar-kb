@@ -256,6 +256,7 @@ Core `f4a1393..ba0658d` (then `..01f170c`, the two verify fixes), UI `7029db1..7
 | `b665e05` | branch `cinemate-port`: sensor vs file bit depth: resolution badge shows the sensor's, card "Sensor Bit Depth", `ladder_text` "Sensor 12-bit · ProRes 422 HQ 10-bit"; IMX283 5.5K → 5.4K | fork-only; WebUI and `get_state` checked 2026-12-14 |
 | `fa1a98a` | branch `cinemate-port`: monitoring LUT and Color Profile on buttons and the API: `lut_preview`, `lut_preview_up/_down`, `lut_<name>`, `color_profile`, `color_profile_<profile>`; `set_lut_preview_file` takes a name / next / previous, the colour-profile setters next / previous, UI toggles `enabled=toggle` | offer; API tested on the camera 2026-12-14; button path untested |
 | `31e4504` | branch `cinemate-port`: cDNG "Log" named "DNG encoding" (Linear / Log); note says it is storage (the DNG carries its LinearizationTable, grade as Linear) and what Log saves by sensor depth; Dynamic resolution step select too | fork-only; WebUI checked on the camera 2026-12-14 |
+| `85124d0` | branch `cinemate-port`: IMX283 `resolution_options` and `raw_bit_depth_options` in get_state (bases 5.4K/2.7K/1.8K/4K by activated modes); `imx283::normalise` keeps the frame (10-bit no longer jumps to the 4K window); bit depth filter row in Activated sensor modes (`aspects` takes `12-bit`) | fork-only; WebUI and `get_state` checked 2026-12-14; host tests pass |
 | `d062892` | Defaults: Record Audio and Sound Recorder on, also on a microphone switch (Sound Recorder while photo mode is off) (`678d246`); timecode Clip on screens, Time of Day in files; branch `pinefeat` | fork-only |
 | `6ff3268` | Actions: Info overlay on / off; `set_external_monitor_info_overlay` takes `enabled`; `6772ab5` external monitor orientation action; branch `pinefeat` | fork-only |
 
@@ -317,6 +318,7 @@ Core `f4a1393..ba0658d` (then `..01f170c`, the two verify fixes), UI `7029db1..7
 | `c1c91c5` | branch `cinemate-port`: FOCUS distance in italics while autofocus drives the lens (Core's `lens.autofocus` and AF mode Auto/Continuous), camera screen and HDMI window | fork-only; run on the camera 2026-12-04 |
 | `483e8b4` | branch `cinemate-port`: resolution line names the sensor's bit depth (raw and ProRes); camera screen FORMAT sub-line the file's ("ProRes 422 HQ · 10-bit"); HDMI FORMAT the format only, H.264 output size on the resolution line | fork-only; camera screen and HDMI checked by Patrik 2026-12-14 |
 | `8329cbc` | branch `cinemate-port`: touch Settings: cDNG "Log" named "DNG encoding" (Linear / Log), same notes as the WebUI (Core `31e4504`) | fork-only; built; screen not checked yet |
+| `72d1960` | branch `cinemate-port`: camera page and Settings build resolution and Sensor Bit Depth choices from Core's `resolution_options` / `raw_bit_depth_options` (first IMX283 sizes in the touch UI) | fork-only; starts clean; screen not checked yet |
 
 ## libcamera · `Tiramisioux/libcamera` branch `apertar` · base will127534 `qbc-pisp-handler` (`7e9fef0`)
 

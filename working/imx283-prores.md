@@ -53,6 +53,21 @@ Commits and test results: `fork-log.md`.
 | The WebUI's resolution pills are per-sensor tables (IMX283 bases 5.4K / 2.7K 2×2 / 1.8K 3×3) and ignore which modes are activated; `get_mode_ladder` already has `activated` (`["1824x1216:12:sdr","2736x1540:12:sdr"]` on 2026-12-14) | CONFIRMED |
 
 Wanted (Patrik, 2026-12-14): "selection of resolutions should be sensor aware, so for imx283 it should say 1.8K, 2.7K and 5K
-(in the case all these modes are activated)"; then "you can call it 5.4 K". Direction: step C of `sensor-capabilities.md`: Core publishes the activated modes
+(in the case all these modes are activated)"; then "you can call it 5.4 K".
+
+## 6. Built: choices from Core (Core `85124d0`, UI `72d1960`)
+
+| What | Where |
+| --- | --- |
+| `resolution_options` in get_state and the settings event: `[{label, value, sizes: [{value, ratio}]}]` for the running sensor, format, depth. IMX283 bases from `imx283::kBases` (12-bit 5.4K 1x1, 2.7K 2x2, 1.8K 3x3; 10-bit 5.4K, 4K window; ProRes/H.264 2x2 only). Activated modes at that depth + the running size; none activated there: every mode. Other sensors: `[]`, UIs keep their tables | `CameraController::fillResolutionOptionsLocked`, `Types.hpp` `ResolutionChoice` / `resolutionOptionsJson` |
+| `raw_bit_depth_options`: depths with activated modes (raw formats), `[]` when none; Sensor Bit Depth pills follow it | same; WebUI and touch Settings `rawBitDepthOptionEnabled` |
+| A depth change keeps the frame: nearest ratio, then nearest size; the 10-bit 3840x2160 window only on request (2736x1540 → 5472x3076, was the window) | `imx283::normalise(size, bits, binning)`; WebUI `imx283NormalizedResolution` mirrors it |
+| Activated sensor modes: bit depth filter row; saved in the same `set_mode_ladder aspects` list (`parseAspects` takes `8-bit`…`16-bit`) | WebUI `renderSensorModes`, `ModeLadder.hpp` |
+| Resolution knob (PCF) runs the activated sizes when activation applies | `availablePcfResolutionOptions` |
+
+CONFIRMED 2026-12-14 on the Pi (cDNG 12-bit, activated 2736x1540 + 1824x1216): `resolution_options` 2.7K [16:9], 1.8K [3:2];
+`raw_bit_depth_options` [12]; WebUI picker, pills and filter row as above. Not yet seen: the touch screen's picker; a 12→10 switch on the camera
+(host tests only). Open: non-activated sizes are left out, not greyed (Patrik to say); the 4K window's stripes; the other sensors still
+use the UIs' tables. Direction: step C of `sensor-capabilities.md`: Core publishes the activated modes
 of the running sensor and format, grouped by base with their labels, and both UIs build the resolution picker from that list;
 plus profiles kept per sensor.
