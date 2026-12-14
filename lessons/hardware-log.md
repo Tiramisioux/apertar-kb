@@ -1181,6 +1181,24 @@ Full tables in `working/playback/measurements.md`; the findings Patrik confirmed
 - Confirmed by: Patrik at the rig, "it works" (screenshot of the Controls page).
 - Tutorial: none (Patrik asked for the change directly).
 
+## 2026-12-14: libcamera's rpi.af writes the CEF168 every frame, in Manual too; Manual now runs without it
+
+- Tested: Pi 5 (apertar.local), IMX283 + Pinefeat CEF168 (driver 0.0.3), Canon EF-S 10-22 (id 235, focus 0-1192),
+  Core `cinemate-port` `7b45cc3`; M5Stick remote `pot0=lens_focus`, WebUI Lens panel slider.
+- Did not work (before): focus from the pot, `set_lens focus` and the slider jumped back; the board reported
+  `moving` all the time and once ignored every move (cleared by a power cycle). With `c8d9bde` (moves as libcamera
+  `LensPosition`) the board's position ran off past zero (`focus_absolute` 63594, falling ~50/s, motor driving).
+- Why: once initialised, the RPi AF algorithm reports `lensSetting` every frame and the PiSP IPA (`applyAF`) emits it;
+  `CameraLens::setFocusPosition` writes `V4L2_CID_FOCUS_ABSOLUTE`, which is execute-on-write in `cef168.c`, so every
+  frame sends `INP_SET_FOCUS` to the board. The board takes each as a new move. `TuningAf.hpp`'s earlier note
+  ("manual mode leaves the lens alone") was wrong.
+- Worked: `7b45cc3` loads rpi.af only with AF on Auto or Continuous (Manual ↔ other restarts the pipeline); on Manual
+  the pot moves focus and the slider, and the lens stays.
+- Open: on Auto/Continuous the per-frame writes remain; a libcamera change (write the lens only when the value
+  changes) would cover those.
+- Confirmed by: Patrik, "Yes, it stays" after a power cycle.
+- Tutorial: none (Patrik asked for the change directly).
+
 ## 2026-12-14: WebUI over a direct Mac↔Pi cable needs an IPv4 link-local profile on eth0
 
 - Tested: Pi 5 (apertar.local), Core `cinemate-port` `095b0f7`, NetworkManager 1.52.1; Mac Thunderbolt Ethernet
