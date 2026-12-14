@@ -320,6 +320,7 @@ Core `f4a1393..ba0658d` (then `..01f170c`, the two verify fixes), UI `7029db1..7
 | `02b174e` | branch `cinemate-port`: camera view upright timecode as a smaller pill | fork-only; built |
 | `b9de7a2` | branch `cinemate-port`: camera view READY pill at the HDMI's proportions | fork-only; built |
 | `c0754df` | branch `cinemate-port`: camera view upright, settings and clips from the WB label's row | fork-only; built |
+| `539c859` | branch `cinemate-port`: camera view upright READY lower with tap to record | fork-only; built |
 
 ## Apertar-UI · base `upstream-1.6.0` (`43888e5`)
 
