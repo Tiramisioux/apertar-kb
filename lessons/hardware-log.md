@@ -1194,8 +1194,8 @@ Full tables in `working/playback/measurements.md`; the findings Patrik confirmed
   ("manual mode leaves the lens alone") was wrong.
 - Worked: `7b45cc3` loads rpi.af only with AF on Auto or Continuous (Manual ↔ other restarts the pipeline); on Manual
   the pot moves focus and the slider, and the lens stays.
-- Open: on Auto/Continuous the per-frame writes remain; a libcamera change (write the lens only when the value
-  changes) would cover those.
+- Kept (Patrik, 2026-12-14): on Auto/Continuous libcamera keeps writing the lens every frame; that is what drives
+  continuous autofocus, so libcamera stays as it is. If the board sticks on `moving` there, a power cycle clears it.
 - Confirmed by: Patrik, "Yes, it stays" after a power cycle.
 - Tutorial: none (Patrik asked for the change directly).
 
