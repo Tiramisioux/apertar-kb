@@ -311,8 +311,10 @@ Core `f4a1393..ba0658d` (then `..01f170c`, the two verify fixes), UI `7029db1..7
 | `3fef3fd` | branch `cinemate-port`: camera view audio meter as a small pill | fork-only; built |
 | `fea353d` | branch `cinemate-port`: camera view timecode as a pill, meter and READY higher | fork-only; built |
 | `96566c4` | branch `cinemate-port`: camera view upright, info row under the timecode and REC | fork-only; built |
-| `c8d9bde` | branch `cinemate-port`: manual focus through libcamera LensPosition while rpi.af holds the lens (focus jumped back) | fork-only; built |
+| `c8d9bde` | branch `cinemate-port`: manual focus through libcamera LensPosition while rpi.af holds the lens (focus jumped back) | reverted in `72337c0` |
 | `9cfd234` | branch `cinemate-port`: camera view audio meter only with a microphone connected | fork-only; built |
+| `72337c0` | branch `cinemate-port`: revert c8d9bde (LensPosition did not stop libcamera's per-frame lens writes) | fork-only; built |
+| `7b45cc3` | branch `cinemate-port`: libcamera AF (rpi.af) only with AF on Auto/Continuous; Manual = Core drives the CEF168 alone | fork-only; built |
 
 ## Apertar-UI · base `upstream-1.6.0` (`43888e5`)
 
