@@ -290,6 +290,8 @@ Core `f4a1393..ba0658d` (then `..01f170c`, the two verify fixes), UI `7029db1..7
 | `7444157`, `4f1621a`, `5f4b998`, `70fbf2f`, `e627158`, `3ac0c35`, `86a6f14`, `9ff4a84` | 11-21..29: merges (clip-split review, fork PRs #7-#8, dynres3-web, core-text, ladder-picks, sd-backup into defaults) | fork-only |
 | `3ba504b`, `8a42c40` | 11-29: Sound Recorder default reverted; SD backup card (progress bars, image download, SD images in the media browser) | fork-only |
 | `a32727e` | branch `cinemate-port`: M5Stick Wi-Fi remotes (apertar-remote firmware 2): `remote_hello`/`remote_input`/`list_remotes`/`set_remote`, `[m5_remote]` in the hardware file (names, tandem, gestures, Grove pots/encoders/NeoRotary 4, tally, stay awake, HDMI battery off/percent/time), state `remotes`; `set_hotspot` + Camera Wi-Fi card; WebUI Remotes, System tile, Hardware card, Monitoring row; "None" for empty choices | fork-only; run with apertar-remote0 2026-12-14 |
+| `b02ad67` | branch `cinemate-port`: button actions Restart Apertar, Reboot the Pi, Shut down the Pi (System group; ignored while recording) | fork-only; built, not pressed yet |
+| `f9a8f5b` | branch `cinemate-port`: remote follow-ups: unused click quiet, Single click unused when Press is set, `recording_dropped_frames` in `/api/buffer`, `drop_blink` switch | fork-only; built |
 
 ## Apertar-UI · base `upstream-1.6.0` (`43888e5`)
 
