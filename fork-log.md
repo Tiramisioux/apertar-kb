@@ -303,6 +303,7 @@ Core `f4a1393..ba0658d` (then `..01f170c`, the two verify fixes), UI `7029db1..7
 | `5693076` | branch `cinemate-port`: camera view clips button styled as settings; waiting card hidden in the camera view | fork-only; built |
 | `7e406cb` | branch `cinemate-port`: camera view shows the remote batteries (Monitoring > Remote battery) and follows Info overlay Off | fork-only; built |
 | `d0ba8e0` | branch `cinemate-port`: camera view MEDIA without the drive type | fork-only; built |
+| `7f6c94b` | branch `cinemate-port`: camera view remote time left as "2h 14m" | fork-only; built |
 
 ## Apertar-UI · base `upstream-1.6.0` (`43888e5`)
 
@@ -364,6 +365,7 @@ Core `f4a1393..ba0658d` (then `..01f170c`, the two verify fixes), UI `7029db1..7
 | `8329cbc` | branch `cinemate-port`: touch Settings: cDNG "Log" named "DNG encoding" (Linear / Log), same notes as the WebUI (Core `31e4504`) | fork-only; built; screen not checked yet |
 | `72d1960` | branch `cinemate-port`: camera page and Settings build resolution and Sensor Bit Depth choices from Core's `resolution_options` / `raw_bit_depth_options` (first IMX283 sizes in the touch UI) | fork-only; starts clean; screen not checked yet |
 | `cc9f6ef` | branch `cinemate-port`: M5Stick remote battery on the HDMI overlay, left of REMAINING (REMOTE or R0, R1; percent or minutes, per Core `hdmi_battery`) | fork-only; built; monitor not checked yet |
+| `fc437ae` | branch `cinemate-port`: HDMI remote time left as "2h 14m" (was "134 MIN") | fork-only; built |
 | _2026-12-14 backfill_ | _2026-11 commits on `cinemate-port`, grouped by series (one row per series)_ | |
 | `5697b54`, `2d9cf94`, `f5a43c4` | 11-01/17: audio meter red outline (off by default); merge fill in the READY pill | fork-only |
 | `98935a7`, `8467e04`, `354364d`, `965899d`, `ec459bd`, `bd85f58`, `41fab43`, `2343bd5`, `4dbfd32`, `d93bdb5`, `5e71ec9`, `9453ea5`, `4a55064`, `371e1eb`, `9a66b24` | 11-11/21 dual sensor: cam1 preview client and renderer, six HDMI sources, CAM1 pill, PiP, wipe/stack/opacity, remaining time over both cameras | fork-only |
