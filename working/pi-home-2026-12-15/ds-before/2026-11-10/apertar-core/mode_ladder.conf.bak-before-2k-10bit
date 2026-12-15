@@ -1,0 +1,4 @@
+# Apertar mode ladder (T34). Core writes this file; edit it in the WebUI (Settings > Record > Mode Ladder).
+enabled=false
+ramp_ready=false
+resolutions=3840x2160:16:hdr::none,3840x2160:12:sdr:50:none

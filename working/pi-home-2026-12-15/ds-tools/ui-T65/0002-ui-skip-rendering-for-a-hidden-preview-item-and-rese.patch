@@ -1,0 +1,47 @@
+From dffb69baa4ef60f0524e065ad7fbcca913c85b4e Mon Sep 17 00:00:00 2001
+From: Patrik Eriksson <74836180+Tiramisioux@users.noreply.github.com>
+Date: Wed, 11 Nov 2026 21:25:11 +0100
+Subject: [PATCH 2/5] ui: skip rendering for a hidden preview item and reset on
+ bridge swap
+
+Why: a hidden second pane would still import dma-bufs, and a pane handed
+the other camera kept the old camera's last frame.
+What: render() returns early when the item is not visible; syncState sets
+m_resetPreviewState when the bridge changes.
+
+Tested: desk only
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+---
+ src/PreviewWindowRenderer.cpp | 8 ++++++++
+ 1 file changed, 8 insertions(+)
+
+diff --git a/src/PreviewWindowRenderer.cpp b/src/PreviewWindowRenderer.cpp
+index c0de7f2..8ff3bbf 100644
+--- a/src/PreviewWindowRenderer.cpp
++++ b/src/PreviewWindowRenderer.cpp
+@@ -418,6 +418,9 @@ void PreviewWindowRenderer::syncState()
+             disconnect(m_bridge, nullptr, this, nullptr);
+ 
+         m_bridge = newBridge;
++        // A pane given the other camera must not keep the old camera's last frame.
++        m_resetPreviewState = true;
++        m_loggedRenderUnavailable = false;
+ 
+         if (m_bridge)
+             connectBridgeSignals(m_bridge);
+@@ -2417,6 +2420,11 @@ void PreviewWindowRenderer::render()
+         return;
+ 
+     m_updatePending = false;
++
++    // A hidden item draws and imports nothing (the cam1 pane when its layout is off).
++    if (!m_item->isVisible())
++        return;
++
+     m_window->beginExternalCommands();
+ 
+     initialize();
+-- 
+2.50.1 (Apple Git-155)
+

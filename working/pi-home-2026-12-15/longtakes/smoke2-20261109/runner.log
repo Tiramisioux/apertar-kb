@@ -1,0 +1,28 @@
+2026-11-09 01:28:18 write budget 400 GB, 0 GB used so far in this run
+2026-11-09 01:28:18 preserving 0 pre-existing clip folder(s); 0 clip folder(s) of this run on the drive
+2026-11-09 01:28:18 campaign start: modes ['2kSDR12', '2kHDR16']; excluded (storage too slow at 25 fps): ['4kSDR12', '4kSDR10', '2kSDR10', '2kHDR12', '4kHDR12', '4kHDR16']; 128 configs; drive 167 MB/s; out=/home/pi/longtakes/smoke2-20261109
+2026-11-09 01:29:45 2kSDR12_unc_log0_tdn0_lock0_trim1_web0 fps=60.0 -> buffer_full after 37s dropped=0 kinds=buffer_full:1 pi=49C nvme=None
+2026-11-09 01:29:45 meter 2kSDR12_unc_log0_tdn0_lock0_trim1_web0 at 60.0 fps: capacity 40.27 fps (fit), drain 97.6 MB/s, buffer_full
+2026-11-09 01:31:42 2kSDR12_lossless_log0_tdn0_lock0_trim1_web0 fps=60.0 -> ab_clean after 90s dropped=0 kinds= pi=55C nvme=None
+2026-11-09 01:31:43 meter 2kSDR12_lossless_log0_tdn0_lock0_trim1_web0 at 60.0 fps: capacity 60.04 fps (fit), drain 86.2 MB/s, ab_clean
+2026-11-09 01:33:18 2kHDR16_unc_log0_tdn0_lock0_trim1_web0 fps=30.0 -> buffer_full after 50s dropped=0 kinds=buffer_full:1 pi=52C nvme=None
+2026-11-09 01:33:18 meter 2kHDR16_unc_log0_tdn0_lock0_trim1_web0 at 30.0 fps: capacity 23.91 fps (fit), drain 100.4 MB/s, buffer_full
+2026-11-09 01:35:15 2kHDR16_lossless_log0_tdn0_lock0_trim1_web0 fps=30.0 -> ab_clean after 90s dropped=0 kinds= pi=54C nvme=None
+2026-11-09 01:35:15 meter 2kHDR16_lossless_log0_tdn0_lock0_trim1_web0 at 30.0 fps: capacity 30.04 fps (fit), drain 74.2 MB/s, ab_clean
+2026-11-09 01:36:54 2kSDR12_unc_log0_tdn0_lock0_trim1_web0 fps=38.0 -> ab_clean after 60s dropped=0 kinds= pi=53C nvme=None
+2026-11-09 01:36:54 split30 2kSDR12_unc_log0_tdn0_lock0_trim1_web0 at 38.0 fps: ab_clean after 60.0s, capacity 35.04, files 2280
+2026-11-09 01:36:54 2kHDR16: metered capacity 23.9 fps x 0.95 = 22 fps is below the 25 fps floor: metered only, no long takes
+2026-11-09 01:37:44 2kSDR12_unc_log0_tdn0_lock0_trim1_web0 fps=38.0 -> ab_clean after 20s dropped=0 kinds= pi=54C nvme=None
+2026-11-09 01:37:44 split101 2kSDR12_unc_log0_tdn0_lock0_trim1_web0 at 38.0 fps: ab_clean after 20.0s, capacity 34.79, files 760
+2026-11-09 01:38:35 2kSDR12_unc_log0_tdn0_lock0_trim1_web0 fps=38.0 -> ab_clean after 20s dropped=0 kinds= pi=50C nvme=None
+2026-11-09 01:38:35 split102 2kSDR12_unc_log0_tdn0_lock0_trim1_web0 at 38.0 fps: ab_clean after 20.0s, capacity 34.91, files 760
+2026-11-09 01:39:26 2kSDR12_unc_log0_tdn0_lock0_trim1_web0 fps=38.0 -> ab_clean after 20s dropped=0 kinds= pi=53C nvme=None
+2026-11-09 01:39:26 split103 2kSDR12_unc_log0_tdn0_lock0_trim1_web0 at 38.0 fps: ab_clean after 20.0s, capacity 34.08, files 760
+2026-11-09 01:40:59 2kSDR12_unc_log0_tdn0_lock0_trim1_web0 fps=36.0 -> ab_clean after 60s dropped=0 kinds= pi=52C nvme=None
+2026-11-09 01:40:59 long30 2kSDR12_unc_log0_tdn0_lock0_trim1_web0 at 36.0 fps: ab_clean after 60.0s, capacity 33.48, files 2161
+2026-11-09 01:40:59 2kHDR16: metered capacity 23.9 fps x 0.90 = 21 fps is below the 25 fps floor: metered only, no long takes
+2026-11-09 01:41:18 2kSDR12_unc_log0_tdn0_lock0_trim1_web0 fps=38.0: setup_mismatch (res=3840x2160) 
+2026-11-09 01:41:18 setup problem (setup_mismatch): res=3840x2160 - campaign needs a human
+2026-11-09 01:41:18 mlv30 2kSDR12_unc_log0_tdn0_lock0_trim1_web0 at 38.0 fps: setup_mismatch after Nones, capacity None, files None
+2026-11-09 01:41:19 campaign ended (settings restored except Log, which stays as last set)
+2026-11-09 01:41:19 DONE marker written (setup_mismatch: res=3840x2160): a resume will not restart this run; remove /home/pi/longtakes/smoke2-20261109/DONE to run it again

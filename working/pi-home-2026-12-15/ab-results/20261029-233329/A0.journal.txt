@@ -1,0 +1,174 @@
+Oct 29 23:38:55 apertar start-apertar-core.sh[153067]: ApertarCore recording stats: enqueued=44 written=44 dropped_queue_full=0 discarded_on_stop=0 write_failures=0 discarded_on_failure=0 skipped_after_failure=0 fault= peak_queue=2/12
+Oct 29 23:38:55 apertar start-apertar-core.sh[153067]: ApertarCore recording stop: synced to the medium in 1 ms
+Oct 29 23:34:15 apertar start-apertar-core.sh[23845]: ApertarCore drop[capture-gap]: +1 frame(s) estimate dt_us=79993 nominal_us=40000 total_estimate=1
+Oct 29 23:34:40 apertar start-apertar-core.sh[23845]: ApertarCore drop[capture-gap]: +1 frame(s) estimate dt_us=79991 nominal_us=40000 total_estimate=30
+Oct 29 23:35:03 apertar start-apertar-core.sh[23845]: ApertarCore drop[capture-gap]: +1 frame(s) estimate dt_us=79996 nominal_us=40000 total_estimate=60
+Oct 29 23:35:20 apertar start-apertar-core.sh[23845]: ApertarCore drop[capture-gap]: +1 frame(s) estimate dt_us=79986 nominal_us=40000 total_estimate=90
+Oct 29 23:35:38 apertar start-apertar-core.sh[23845]: ApertarCore drop[capture-gap]: +1 frame(s) estimate dt_us=79991 nominal_us=40000 total_estimate=120
+Oct 29 23:35:55 apertar start-apertar-core.sh[23845]: ApertarCore drop[capture-gap]: +1 frame(s) estimate dt_us=79982 nominal_us=40000 total_estimate=150
+Oct 29 23:36:00 apertar start-apertar-core.sh[23845]: ApertarCore drop[queue-full]: frame=2677 dropped_total=1 queue=12/12
+Oct 29 23:36:01 apertar start-apertar-core.sh[23845]: ApertarCore drop[queue-full]: frame=2706 dropped_total=30 queue=12/12
+Oct 29 23:36:12 apertar start-apertar-core.sh[23845]: ApertarCore drop[capture-gap]: +1 frame(s) estimate dt_us=79995 nominal_us=40000 total_estimate=180
+Oct 29 23:36:26 apertar start-apertar-core.sh[23845]: ApertarCore drop[capture-gap]: +1 frame(s) estimate dt_us=79988 nominal_us=40000 total_estimate=210
+Oct 29 23:36:36 apertar start-apertar-core.sh[23845]: ApertarCore drop[queue-full]: frame=3512 dropped_total=60 queue=12/12
+Oct 29 23:36:38 apertar start-apertar-core.sh[23845]: ApertarCore drop[queue-full]: frame=3548 dropped_total=90 queue=12/12
+Oct 29 23:36:39 apertar start-apertar-core.sh[23845]: ApertarCore drop[queue-full]: frame=3588 dropped_total=120 queue=12/12
+Oct 29 23:36:41 apertar start-apertar-core.sh[23845]: ApertarCore drop[queue-full]: frame=3624 dropped_total=150 queue=12/12
+Oct 29 23:36:42 apertar start-apertar-core.sh[23845]: ApertarCore drop[queue-full]: frame=3663 dropped_total=180 queue=12/12
+Oct 29 23:36:46 apertar start-apertar-core.sh[23845]: ApertarCore drop[capture-gap]: +1 frame(s) estimate dt_us=79991 nominal_us=40000 total_estimate=240
+Oct 29 23:37:00 apertar start-apertar-core.sh[23845]: ApertarCore drop[queue-full]: frame=4067 dropped_total=210 queue=12/12
+Oct 29 23:37:01 apertar start-apertar-core.sh[23845]: ApertarCore drop[queue-full]: frame=4101 dropped_total=240 queue=12/12
+Oct 29 23:37:02 apertar start-apertar-core.sh[23845]: ApertarCore drop[queue-full]: frame=4131 dropped_total=270 queue=12/12
+Oct 29 23:37:04 apertar start-apertar-core.sh[23845]: ApertarCore drop[queue-full]: frame=4166 dropped_total=300 queue=12/12
+Oct 29 23:37:05 apertar start-apertar-core.sh[23845]: ApertarCore drop[queue-full]: frame=4201 dropped_total=330 queue=12/12
+Oct 29 23:37:07 apertar start-apertar-core.sh[23845]: ApertarCore drop[queue-full]: frame=4240 dropped_total=360 queue=12/12
+Oct 29 23:37:08 apertar start-apertar-core.sh[23845]: ApertarCore drop[queue-full]: frame=4272 dropped_total=390 queue=12/12
+Oct 29 23:37:09 apertar start-apertar-core.sh[23845]: ApertarCore drop[queue-full]: frame=4308 dropped_total=420 queue=12/12
+Oct 29 23:37:11 apertar start-apertar-core.sh[23845]: ApertarCore drop[queue-full]: frame=4350 dropped_total=450 queue=12/12
+Oct 29 23:37:13 apertar start-apertar-core.sh[23845]: ApertarCore drop[capture-gap]: +2 frame(s) estimate dt_us=119975 nominal_us=40000 total_estimate=270
+Oct 29 23:37:26 apertar start-apertar-core.sh[23845]: ApertarCore drop[capture-gap]: +1 frame(s) estimate dt_us=79990 nominal_us=40000 total_estimate=300
+Oct 29 23:37:31 apertar start-apertar-core.sh[23845]: ApertarCore drop[queue-full]: frame=4799 dropped_total=480 queue=12/12
+Oct 29 23:37:32 apertar start-apertar-core.sh[23845]: ApertarCore drop[queue-full]: frame=4829 dropped_total=510 queue=12/12
+Oct 29 23:37:33 apertar start-apertar-core.sh[23845]: ApertarCore drop[queue-full]: frame=4859 dropped_total=540 queue=12/12
+Oct 29 23:37:35 apertar start-apertar-core.sh[23845]: ApertarCore drop[queue-full]: frame=4891 dropped_total=570 queue=12/12
+Oct 29 23:37:36 apertar start-apertar-core.sh[23845]: ApertarCore drop[queue-full]: frame=4926 dropped_total=600 queue=12/12
+Oct 29 23:37:37 apertar start-apertar-core.sh[23845]: ApertarCore drop[queue-full]: frame=4961 dropped_total=630 queue=12/12
+Oct 29 23:37:39 apertar start-apertar-core.sh[23845]: ApertarCore drop[queue-full]: frame=5002 dropped_total=660 queue=12/12
+Oct 29 23:37:40 apertar start-apertar-core.sh[23845]: ApertarCore drop[queue-full]: frame=5033 dropped_total=690 queue=12/12
+Oct 29 23:37:42 apertar start-apertar-core.sh[23845]: ApertarCore drop[queue-full]: frame=5070 dropped_total=720 queue=12/12
+Oct 29 23:37:51 apertar start-apertar-core.sh[23845]: ApertarCore drop[capture-gap]: +1 frame(s) estimate dt_us=79936 nominal_us=40000 total_estimate=330
+Oct 29 23:37:56 apertar start-apertar-core.sh[23845]: ApertarCore drop[queue-full]: frame=5393 dropped_total=750 queue=12/12
+Oct 29 23:37:57 apertar start-apertar-core.sh[23845]: ApertarCore drop[queue-full]: frame=5423 dropped_total=780 queue=12/12
+Oct 29 23:37:58 apertar start-apertar-core.sh[23845]: ApertarCore drop[queue-full]: frame=5453 dropped_total=810 queue=12/12
+Oct 29 23:38:00 apertar start-apertar-core.sh[23845]: ApertarCore drop[queue-full]: frame=5489 dropped_total=840 queue=12/12
+Oct 29 23:38:01 apertar start-apertar-core.sh[23845]: ApertarCore drop[queue-full]: frame=5524 dropped_total=870 queue=12/12
+Oct 29 23:38:02 apertar start-apertar-core.sh[23845]: ApertarCore drop[queue-full]: frame=5558 dropped_total=900 queue=12/12
+Oct 29 23:38:04 apertar start-apertar-core.sh[23845]: ApertarCore drop[queue-full]: frame=5599 dropped_total=930 queue=12/12
+Oct 29 23:38:05 apertar start-apertar-core.sh[23845]: ApertarCore drop[queue-full]: frame=5635 dropped_total=960 queue=12/12
+Oct 29 23:38:07 apertar start-apertar-core.sh[23845]: ApertarCore drop[queue-full]: frame=5671 dropped_total=990 queue=12/12
+Oct 29 23:38:18 apertar start-apertar-core.sh[23845]: ApertarCore drop[capture-gap]: +1 frame(s) estimate dt_us=79991 nominal_us=40000 total_estimate=360
+Oct 29 23:38:24 apertar start-apertar-core.sh[23845]: ApertarCore drop[queue-full]: frame=6058 dropped_total=1020 queue=12/12
+Oct 29 23:38:25 apertar start-apertar-core.sh[23845]: ApertarCore drop[queue-full]: frame=6090 dropped_total=1050 queue=12/12
+Oct 29 23:38:26 apertar start-apertar-core.sh[23845]: ApertarCore drop[queue-full]: frame=6123 dropped_total=1080 queue=12/12
+Oct 29 23:38:28 apertar start-apertar-core.sh[23845]: ApertarCore drop[queue-full]: frame=6157 dropped_total=1110 queue=12/12
+Oct 29 23:38:29 apertar start-apertar-core.sh[23845]: ApertarCore drop[queue-full]: frame=6191 dropped_total=1140 queue=12/12
+Oct 29 23:38:30 apertar start-apertar-core.sh[23845]: ApertarCore drop[queue-full]: frame=6225 dropped_total=1170 queue=12/12
+Oct 29 23:38:32 apertar start-apertar-core.sh[23845]: ApertarCore drop[queue-full]: frame=6259 dropped_total=1200 queue=12/12
+Oct 29 23:38:33 apertar start-apertar-core.sh[23845]: ApertarCore drop[queue-full]: frame=6300 dropped_total=1230 queue=12/12
+Oct 29 23:38:35 apertar start-apertar-core.sh[23845]: ApertarCore drop[queue-full]: frame=6330 dropped_total=1260 queue=12/12
+Oct 29 23:38:36 apertar start-apertar-core.sh[23845]: ApertarCore drop[queue-full]: frame=6364 dropped_total=1290 queue=12/12
+Oct 29 23:38:37 apertar start-apertar-core.sh[23845]: ApertarCore drop[queue-full]: frame=6399 dropped_total=1320 queue=12/12
+Oct 29 23:38:39 apertar start-apertar-core.sh[23845]: ApertarCore drop[queue-full]: frame=6433 dropped_total=1350 queue=12/12
+Oct 29 23:38:47 apertar start-apertar-core.sh[23845]: ApertarCore drop[capture-gap]: +1 frame(s) estimate dt_us=79987 nominal_us=40000 total_estimate=390
+Oct 29 23:38:58 apertar start-apertar-core.sh[23845]: ApertarCore drop[capture-gap]: +1 frame(s) estimate dt_us=80004 nominal_us=40000 total_estimate=420
+Oct 29 23:39:07 apertar start-apertar-core.sh[23845]: ApertarCore drop[queue-full]: frame=7056 dropped_total=1380 queue=12/12
+Oct 29 23:39:08 apertar start-apertar-core.sh[23845]: ApertarCore drop[queue-full]: frame=7086 dropped_total=1410 queue=12/12
+Oct 29 23:39:09 apertar start-apertar-core.sh[23845]: ApertarCore drop[queue-full]: frame=7119 dropped_total=1440 queue=12/12
+Oct 29 23:39:11 apertar start-apertar-core.sh[23845]: ApertarCore drop[queue-full]: frame=7156 dropped_total=1470 queue=12/12
+Oct 29 23:39:12 apertar start-apertar-core.sh[23845]: ApertarCore drop[queue-full]: frame=7194 dropped_total=1500 queue=12/12
+Oct 29 23:39:13 apertar start-apertar-core.sh[23845]: ApertarCore drop[capture-gap]: +2 frame(s) estimate dt_us=120003 nominal_us=40000 total_estimate=448
+Oct 29 23:39:14 apertar start-apertar-core.sh[23845]: ApertarCore drop[capture-gap]: +1 frame(s) estimate dt_us=79995 nominal_us=40000 total_estimate=450
+Oct 29 23:39:23 apertar start-apertar-core.sh[23845]: ApertarCore drop[capture-gap]: +1 frame(s) estimate dt_us=79991 nominal_us=40000 total_estimate=480
+Oct 29 23:39:36 apertar start-apertar-core.sh[23845]: ApertarCore drop[capture-gap]: +1 frame(s) estimate dt_us=79985 nominal_us=40000 total_estimate=510
+Oct 29 23:39:45 apertar start-apertar-core.sh[23845]: ApertarCore drop[queue-full]: frame=7929 dropped_total=1530 queue=12/12
+Oct 29 23:39:46 apertar start-apertar-core.sh[23845]: ApertarCore drop[queue-full]: frame=7959 dropped_total=1560 queue=12/12
+Oct 29 23:39:47 apertar start-apertar-core.sh[23845]: ApertarCore drop[queue-full]: frame=7993 dropped_total=1590 queue=12/12
+Oct 29 23:39:49 apertar start-apertar-core.sh[23845]: ApertarCore drop[queue-full]: frame=8024 dropped_total=1620 queue=12/12
+Oct 29 23:39:50 apertar start-apertar-core.sh[23845]: ApertarCore drop[queue-full]: frame=8064 dropped_total=1650 queue=12/12
+Oct 29 23:39:52 apertar start-apertar-core.sh[23845]: ApertarCore drop[queue-full]: frame=8098 dropped_total=1680 queue=12/12
+Oct 29 23:39:53 apertar start-apertar-core.sh[23845]: ApertarCore drop[queue-full]: frame=8128 dropped_total=1710 queue=12/12
+Oct 29 23:39:54 apertar start-apertar-core.sh[23845]: ApertarCore drop[queue-full]: frame=8162 dropped_total=1740 queue=12/12
+Oct 29 23:39:59 apertar start-apertar-core.sh[23845]: ApertarCore drop[capture-gap]: +1 frame(s) estimate dt_us=80003 nominal_us=40000 total_estimate=540
+Oct 29 23:40:01 apertar start-apertar-core.sh[23845]: ApertarCore drop[capture-gap]: +2 frame(s) estimate dt_us=119993 nominal_us=40000 total_estimate=547
+Oct 29 23:40:10 apertar start-apertar-core.sh[23845]: ApertarCore drop[capture-gap]: +1 frame(s) estimate dt_us=79985 nominal_us=40000 total_estimate=570
+Oct 29 23:40:14 apertar start-apertar-core.sh[23845]: ApertarCore drop[queue-full]: frame=8619 dropped_total=1770 queue=12/12
+Oct 29 23:40:16 apertar start-apertar-core.sh[23845]: ApertarCore drop[queue-full]: frame=8649 dropped_total=1800 queue=12/12
+Oct 29 23:40:17 apertar start-apertar-core.sh[23845]: ApertarCore drop[queue-full]: frame=8688 dropped_total=1830 queue=12/12
+Oct 29 23:40:18 apertar start-apertar-core.sh[23845]: ApertarCore drop[queue-full]: frame=8718 dropped_total=1860 queue=12/12
+Oct 29 23:40:27 apertar start-apertar-core.sh[23845]: ApertarCore drop[capture-gap]: +1 frame(s) estimate dt_us=79980 nominal_us=40000 total_estimate=600
+Oct 29 23:40:38 apertar start-apertar-core.sh[23845]: ApertarCore drop[capture-gap]: +1 frame(s) estimate dt_us=79988 nominal_us=40000 total_estimate=630
+Oct 29 23:40:40 apertar start-apertar-core.sh[23845]: ApertarCore drop[queue-full]: frame=9204 dropped_total=1890 queue=12/12
+Oct 29 23:40:45 apertar start-apertar-core.sh[23845]: ApertarCore drop[queue-full]: frame=9322 dropped_total=1920 queue=12/12
+Oct 29 23:40:46 apertar start-apertar-core.sh[23845]: ApertarCore drop[queue-full]: frame=9352 dropped_total=1950 queue=12/12
+Oct 29 23:40:48 apertar start-apertar-core.sh[23845]: ApertarCore drop[queue-full]: frame=9385 dropped_total=1980 queue=12/12
+Oct 29 23:40:49 apertar start-apertar-core.sh[23845]: ApertarCore drop[queue-full]: frame=9422 dropped_total=2010 queue=12/12
+Oct 29 23:40:51 apertar start-apertar-core.sh[23845]: ApertarCore drop[queue-full]: frame=9461 dropped_total=2040 queue=12/12
+Oct 29 23:40:52 apertar start-apertar-core.sh[23845]: ApertarCore drop[queue-full]: frame=9494 dropped_total=2070 queue=12/12
+Oct 29 23:40:53 apertar start-apertar-core.sh[23845]: ApertarCore drop[queue-full]: frame=9528 dropped_total=2100 queue=12/12
+Oct 29 23:40:55 apertar start-apertar-core.sh[23845]: ApertarCore drop[queue-full]: frame=9563 dropped_total=2130 queue=12/12
+Oct 29 23:41:01 apertar start-apertar-core.sh[23845]: ApertarCore drop[capture-gap]: +1 frame(s) estimate dt_us=79997 nominal_us=40000 total_estimate=660
+Oct 29 23:41:13 apertar start-apertar-core.sh[23845]: ApertarCore drop[capture-gap]: +1 frame(s) estimate dt_us=79995 nominal_us=40000 total_estimate=690
+Oct 29 23:41:17 apertar start-apertar-core.sh[23845]: ApertarCore drop[queue-full]: frame=10062 dropped_total=2160 queue=12/12
+Oct 29 23:41:18 apertar start-apertar-core.sh[23845]: ApertarCore drop[queue-full]: frame=10092 dropped_total=2190 queue=12/12
+Oct 29 23:41:20 apertar start-apertar-core.sh[23845]: ApertarCore drop[queue-full]: frame=10126 dropped_total=2220 queue=12/12
+Oct 29 23:41:21 apertar start-apertar-core.sh[23845]: ApertarCore drop[queue-full]: frame=10160 dropped_total=2250 queue=12/12
+Oct 29 23:41:22 apertar start-apertar-core.sh[23845]: ApertarCore drop[queue-full]: frame=10198 dropped_total=2280 queue=12/12
+Oct 29 23:41:24 apertar start-apertar-core.sh[23845]: ApertarCore drop[queue-full]: frame=10239 dropped_total=2310 queue=12/12
+Oct 29 23:41:25 apertar start-apertar-core.sh[23845]: ApertarCore drop[queue-full]: frame=10269 dropped_total=2340 queue=12/12
+Oct 29 23:41:27 apertar start-apertar-core.sh[23845]: ApertarCore drop[queue-full]: frame=10306 dropped_total=2370 queue=12/12
+Oct 29 23:41:28 apertar start-apertar-core.sh[23845]: ApertarCore drop[queue-full]: frame=10340 dropped_total=2400 queue=12/12
+Oct 29 23:41:30 apertar start-apertar-core.sh[23845]: ApertarCore drop[capture-gap]: +2 frame(s) estimate dt_us=119995 nominal_us=40000 total_estimate=707
+Oct 29 23:41:35 apertar start-apertar-core.sh[23845]: ApertarCore drop[capture-gap]: +1 frame(s) estimate dt_us=79985 nominal_us=40000 total_estimate=720
+Oct 29 23:41:46 apertar start-apertar-core.sh[23845]: ApertarCore drop[capture-gap]: +1 frame(s) estimate dt_us=79991 nominal_us=40000 total_estimate=750
+Oct 29 23:41:48 apertar start-apertar-core.sh[23845]: ApertarCore drop[queue-full]: frame=10786 dropped_total=2430 queue=12/12
+Oct 29 23:41:49 apertar start-apertar-core.sh[23845]: ApertarCore drop[queue-full]: frame=10816 dropped_total=2460 queue=12/12
+Oct 29 23:41:51 apertar start-apertar-core.sh[23845]: ApertarCore drop[queue-full]: frame=10846 dropped_total=2490 queue=12/12
+Oct 29 23:41:52 apertar start-apertar-core.sh[23845]: ApertarCore drop[queue-full]: frame=10884 dropped_total=2520 queue=12/12
+Oct 29 23:41:53 apertar start-apertar-core.sh[23845]: ApertarCore drop[queue-full]: frame=10914 dropped_total=2550 queue=12/12
+Oct 29 23:41:54 apertar start-apertar-core.sh[23845]: ApertarCore drop[queue-full]: frame=10944 dropped_total=2580 queue=12/12
+Oct 29 23:41:56 apertar start-apertar-core.sh[23845]: ApertarCore drop[queue-full]: frame=10977 dropped_total=2610 queue=12/12
+Oct 29 23:41:57 apertar start-apertar-core.sh[23845]: ApertarCore drop[queue-full]: frame=11011 dropped_total=2640 queue=12/12
+Oct 29 23:41:58 apertar start-apertar-core.sh[23845]: ApertarCore drop[queue-full]: frame=11044 dropped_total=2670 queue=12/12
+Oct 29 23:42:00 apertar start-apertar-core.sh[23845]: ApertarCore drop[queue-full]: frame=11083 dropped_total=2700 queue=12/12
+Oct 29 23:42:01 apertar start-apertar-core.sh[23845]: ApertarCore drop[queue-full]: frame=11113 dropped_total=2730 queue=12/12
+Oct 29 23:42:03 apertar start-apertar-core.sh[23845]: ApertarCore drop[queue-full]: frame=11146 dropped_total=2760 queue=12/12
+Oct 29 23:42:04 apertar start-apertar-core.sh[23845]: ApertarCore drop[queue-full]: frame=11180 dropped_total=2790 queue=12/12
+Oct 29 23:42:05 apertar start-apertar-core.sh[23845]: ApertarCore drop[queue-full]: frame=11213 dropped_total=2820 queue=12/12
+Oct 29 23:42:07 apertar start-apertar-core.sh[23845]: ApertarCore drop[queue-full]: frame=11257 dropped_total=2850 queue=12/12
+Oct 29 23:42:08 apertar start-apertar-core.sh[23845]: ApertarCore drop[queue-full]: frame=11287 dropped_total=2880 queue=12/12
+Oct 29 23:42:19 apertar start-apertar-core.sh[23845]: ApertarCore drop[capture-gap]: +1 frame(s) estimate dt_us=79995 nominal_us=40000 total_estimate=780
+Oct 29 23:42:24 apertar start-apertar-core.sh[23845]: ApertarCore drop[queue-full]: frame=11642 dropped_total=2910 queue=12/12
+Oct 29 23:42:25 apertar start-apertar-core.sh[23845]: ApertarCore drop[queue-full]: frame=11672 dropped_total=2940 queue=12/12
+Oct 29 23:42:26 apertar start-apertar-core.sh[23845]: ApertarCore drop[queue-full]: frame=11703 dropped_total=2970 queue=12/12
+Oct 29 23:42:28 apertar start-apertar-core.sh[23845]: ApertarCore drop[queue-full]: frame=11737 dropped_total=3000 queue=12/12
+Oct 29 23:42:30 apertar start-apertar-core.sh[23845]: ApertarCore drop[queue-full]: frame=11780 dropped_total=3030 queue=12/12
+Oct 29 23:42:31 apertar start-apertar-core.sh[23845]: ApertarCore drop[queue-full]: frame=11812 dropped_total=3060 queue=12/12
+Oct 29 23:42:32 apertar start-apertar-core.sh[23845]: ApertarCore drop[queue-full]: frame=11842 dropped_total=3090 queue=12/12
+Oct 29 23:42:33 apertar start-apertar-core.sh[23845]: ApertarCore drop[queue-full]: frame=11877 dropped_total=3120 queue=12/12
+Oct 29 23:42:35 apertar start-apertar-core.sh[23845]: ApertarCore drop[queue-full]: frame=11914 dropped_total=3150 queue=12/12
+Oct 29 23:42:36 apertar start-apertar-core.sh[23845]: ApertarCore drop[queue-full]: frame=11956 dropped_total=3180 queue=12/12
+Oct 29 23:42:43 apertar start-apertar-core.sh[23845]: ApertarCore drop[capture-gap]: +1 frame(s) estimate dt_us=79990 nominal_us=40000 total_estimate=810
+Oct 29 23:42:46 apertar start-apertar-core.sh[23845]: ApertarCore drop[queue-full]: frame=12163 dropped_total=3210 queue=12/12
+Oct 29 23:42:47 apertar start-apertar-core.sh[23845]: ApertarCore drop[queue-full]: frame=12204 dropped_total=3240 queue=12/12
+Oct 29 23:42:48 apertar start-apertar-core.sh[23845]: ApertarCore drop[queue-full]: frame=12234 dropped_total=3270 queue=12/12
+Oct 29 23:42:50 apertar start-apertar-core.sh[23845]: ApertarCore drop[queue-full]: frame=12268 dropped_total=3300 queue=12/12
+Oct 29 23:42:51 apertar start-apertar-core.sh[23845]: ApertarCore drop[queue-full]: frame=12306 dropped_total=3330 queue=12/12
+Oct 29 23:42:53 apertar start-apertar-core.sh[23845]: ApertarCore drop[queue-full]: frame=12337 dropped_total=3360 queue=12/12
+Oct 29 23:42:54 apertar start-apertar-core.sh[23845]: ApertarCore drop[queue-full]: frame=12380 dropped_total=3390 queue=12/12
+Oct 29 23:42:55 apertar start-apertar-core.sh[23845]: ApertarCore drop[queue-full]: frame=12410 dropped_total=3420 queue=12/12
+Oct 29 23:42:57 apertar start-apertar-core.sh[23845]: ApertarCore drop[queue-full]: frame=12446 dropped_total=3450 queue=12/12
+Oct 29 23:43:07 apertar start-apertar-core.sh[23845]: ApertarCore drop[capture-gap]: +1 frame(s) estimate dt_us=79992 nominal_us=40000 total_estimate=840
+Oct 29 23:43:12 apertar start-apertar-core.sh[23845]: ApertarCore drop[queue-full]: frame=12792 dropped_total=3480 queue=12/12
+Oct 29 23:43:13 apertar start-apertar-core.sh[23845]: ApertarCore drop[queue-full]: frame=12822 dropped_total=3510 queue=12/12
+Oct 29 23:43:15 apertar start-apertar-core.sh[23845]: ApertarCore drop[queue-full]: frame=12852 dropped_total=3540 queue=12/12
+Oct 29 23:43:16 apertar start-apertar-core.sh[23845]: ApertarCore drop[queue-full]: frame=12886 dropped_total=3570 queue=12/12
+Oct 29 23:43:17 apertar start-apertar-core.sh[23845]: ApertarCore drop[queue-full]: frame=12919 dropped_total=3600 queue=12/12
+Oct 29 23:43:18 apertar start-apertar-core.sh[23845]: ApertarCore drop[queue-full]: frame=12950 dropped_total=3630 queue=12/12
+Oct 29 23:43:20 apertar start-apertar-core.sh[23845]: ApertarCore drop[queue-full]: frame=12983 dropped_total=3660 queue=12/12
+Oct 29 23:43:21 apertar start-apertar-core.sh[23845]: ApertarCore drop[queue-full]: frame=13017 dropped_total=3690 queue=12/12
+Oct 29 23:43:22 apertar start-apertar-core.sh[23845]: ApertarCore drop[queue-full]: frame=13050 dropped_total=3720 queue=12/12
+Oct 29 23:43:24 apertar start-apertar-core.sh[23845]: ApertarCore drop[queue-full]: frame=13091 dropped_total=3750 queue=12/12
+Oct 29 23:43:25 apertar start-apertar-core.sh[23845]: ApertarCore drop[queue-full]: frame=13121 dropped_total=3780 queue=12/12
+Oct 29 23:43:27 apertar start-apertar-core.sh[23845]: ApertarCore drop[queue-full]: frame=13154 dropped_total=3810 queue=12/12
+Oct 29 23:43:28 apertar start-apertar-core.sh[23845]: ApertarCore drop[queue-full]: frame=13188 dropped_total=3840 queue=12/12
+Oct 29 23:43:29 apertar start-apertar-core.sh[23845]: ApertarCore drop[queue-full]: frame=13220 dropped_total=3870 queue=12/12
+Oct 29 23:43:31 apertar start-apertar-core.sh[23845]: ApertarCore drop[queue-full]: frame=13255 dropped_total=3900 queue=12/12
+Oct 29 23:43:32 apertar start-apertar-core.sh[23845]: ApertarCore drop[queue-full]: frame=13294 dropped_total=3930 queue=12/12
+Oct 29 23:43:41 apertar start-apertar-core.sh[23845]: ApertarCore drop[capture-gap]: +1 frame(s) estimate dt_us=79995 nominal_us=40000 total_estimate=870
+Oct 29 23:43:47 apertar start-apertar-core.sh[23845]: ApertarCore drop[queue-full]: frame=13625 dropped_total=3960 queue=12/12
+Oct 29 23:43:48 apertar start-apertar-core.sh[23845]: ApertarCore drop[queue-full]: frame=13656 dropped_total=3990 queue=12/12
+Oct 29 23:43:50 apertar start-apertar-core.sh[23845]: ApertarCore drop[queue-full]: frame=13697 dropped_total=4020 queue=12/12
+Oct 29 23:43:51 apertar start-apertar-core.sh[23845]: ApertarCore drop[queue-full]: frame=13732 dropped_total=4050 queue=12/12
+Oct 29 23:43:59 apertar start-apertar-core.sh[23845]: ApertarCore drop[capture-gap]: +1 frame(s) estimate dt_us=79985 nominal_us=40000 total_estimate=900
+Oct 29 23:44:07 apertar start-apertar-core.sh[23845]: ApertarCore recording stats: enqueued=10003 written=10003 dropped_queue_full=4072 discarded_on_stop=0 write_failures=0 discarded_on_failure=0 skipped_after_failure=0 fault= peak_queue=12/12
+Oct 29 23:44:07 apertar start-apertar-core.sh[23845]: ApertarCore recording stop: synced to the medium in 246 ms

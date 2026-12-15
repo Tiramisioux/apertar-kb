@@ -1,0 +1,207 @@
+From c059ed4ebe111a4bbeff20a91190aa97c25e6be5 Mon Sep 17 00:00:00 2001
+From: Patrik Eriksson <74836180+Tiramisioux@users.noreply.github.com>
+Date: Wed, 11 Nov 2026 21:59:47 +0100
+Subject: [PATCH 1/3] ui: wipe and opacity on a preview item's draw
+
+Why: A5 lets the HDMI single view reveal or stack the other camera. The two
+CameraPreviewItems draw straight into the window in creation order, so the
+effect has to be made inside the second item's draw; QML opacity and clip do
+not reach those GL calls.
+What: CameraPreviewItem gets clipLeftFraction, clipTopFraction and drawOpacity
+(0..1; defaults 0, 0, 1 change nothing). They pass through currentPreviewState
+and the cache comparison. renderDirectToWindow scissors away the left and top
+fractions of the picture's rect (y flipped against the window height) and,
+below opacity 1, blends the draw with GL_CONSTANT_ALPHA. Scissor and blend
+are switched off again right after the draw. The FBO path is untouched.
+
+Tested: desk only
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+---
+ src/CameraPreviewItem.cpp     | 39 +++++++++++++++++++++++++++++++++++
+ src/CameraPreviewItem.hpp     | 18 ++++++++++++++++
+ src/PreviewWindowRenderer.cpp | 36 +++++++++++++++++++++++++++++++-
+ src/PreviewWindowRenderer.hpp |  3 +++
+ 4 files changed, 95 insertions(+), 1 deletion(-)
+
+diff --git a/src/CameraPreviewItem.cpp b/src/CameraPreviewItem.cpp
+index 87a30e3..9a1fea2 100644
+--- a/src/CameraPreviewItem.cpp
++++ b/src/CameraPreviewItem.cpp
+@@ -259,3 +259,42 @@ void CameraPreviewItem::setPreviewAspectRatio(float value)
+     if (window())
+         window()->update();
+ }
++
++void CameraPreviewItem::setClipLeftFraction(qreal value)
++{
++    value = std::isfinite(value) ? std::clamp<qreal>(value, 0.0, 1.0) : 0.0;
++    if (qFuzzyCompare(m_clipLeftFraction + 1.0, value + 1.0))
++        return;
++
++    m_clipLeftFraction = value;
++    emit clipLeftFractionChanged();
++
++    if (window())
++        window()->update();
++}
++
++void CameraPreviewItem::setClipTopFraction(qreal value)
++{
++    value = std::isfinite(value) ? std::clamp<qreal>(value, 0.0, 1.0) : 0.0;
++    if (qFuzzyCompare(m_clipTopFraction + 1.0, value + 1.0))
++        return;
++
++    m_clipTopFraction = value;
++    emit clipTopFractionChanged();
++
++    if (window())
++        window()->update();
++}
++
++void CameraPreviewItem::setDrawOpacity(qreal value)
++{
++    value = std::isfinite(value) ? std::clamp<qreal>(value, 0.0, 1.0) : 1.0;
++    if (qFuzzyCompare(m_drawOpacity + 1.0, value + 1.0))
++        return;
++
++    m_drawOpacity = value;
++    emit drawOpacityChanged();
++
++    if (window())
++        window()->update();
++}
+diff --git a/src/CameraPreviewItem.hpp b/src/CameraPreviewItem.hpp
+index c369a00..90a4194 100644
+--- a/src/CameraPreviewItem.hpp
++++ b/src/CameraPreviewItem.hpp
+@@ -28,6 +28,11 @@ class CameraPreviewItem : public QQuickItem
+     Q_PROPERTY(QVariantMap exposureReference READ exposureReference WRITE setExposureReference NOTIFY exposureReferenceChanged)
+     Q_PROPERTY(int displayRotation READ displayRotation WRITE setDisplayRotation NOTIFY displayRotationChanged)
+     Q_PROPERTY(float previewAspectRatio READ previewAspectRatio WRITE setPreviewAspectRatio NOTIFY previewAspectRatioChanged)
++    // Wipe and stack (A5): the draw is cut away over the left / top fraction of the picture, and/or blended
++    // with this alpha over what the window already holds. The defaults (0, 0, 1) change nothing.
++    Q_PROPERTY(qreal clipLeftFraction READ clipLeftFraction WRITE setClipLeftFraction NOTIFY clipLeftFractionChanged)
++    Q_PROPERTY(qreal clipTopFraction READ clipTopFraction WRITE setClipTopFraction NOTIFY clipTopFractionChanged)
++    Q_PROPERTY(qreal drawOpacity READ drawOpacity WRITE setDrawOpacity NOTIFY drawOpacityChanged)
+ 
+ public:
+     explicit CameraPreviewItem(QQuickItem *parent = nullptr);
+@@ -89,6 +94,13 @@ public:
+     float previewAspectRatio() const { return m_previewAspectRatio; }
+     void setPreviewAspectRatio(float value);
+ 
++    qreal clipLeftFraction() const { return m_clipLeftFraction; }
++    void setClipLeftFraction(qreal value);
++    qreal clipTopFraction() const { return m_clipTopFraction; }
++    void setClipTopFraction(qreal value);
++    qreal drawOpacity() const { return m_drawOpacity; }
++    void setDrawOpacity(qreal value);
++
+ signals:
+     void bridgeChanged();
+     void geometryChangedSignal();
+@@ -118,6 +130,9 @@ signals:
+     void exposureReferenceChanged();
+     void displayRotationChanged();
+     void previewAspectRatioChanged();
++    void clipLeftFractionChanged();
++    void clipTopFractionChanged();
++    void drawOpacityChanged();
+ 
+ protected:
+     void geometryChange(const QRectF &newGeometry, const QRectF &oldGeometry) override;
+@@ -150,5 +165,8 @@ private:
+     QVariantMap m_exposureReference;
+     int m_displayRotation = 0;
+     float m_previewAspectRatio = 0.0f;
++    qreal m_clipLeftFraction = 0.0;
++    qreal m_clipTopFraction = 0.0;
++    qreal m_drawOpacity = 1.0;
+ 
+ };
+diff --git a/src/PreviewWindowRenderer.cpp b/src/PreviewWindowRenderer.cpp
+index 8ff3bbf..c9bb375 100644
+--- a/src/PreviewWindowRenderer.cpp
++++ b/src/PreviewWindowRenderer.cpp
+@@ -1950,6 +1950,9 @@ PreviewWindowRenderer::PreviewCacheState PreviewWindowRenderer::currentPreviewSt
+         state.lutPreviewFile = lutFile.isEmpty() ? QString() : QDir::cleanPath(lutFile);
+         state.displayRotation = m_item->displayRotation();
+         state.previewAspectRatio = m_item->previewAspectRatio();
++        state.clipLeftFraction = float(std::clamp<qreal>(m_item->clipLeftFraction(), 0.0, 1.0));
++        state.clipTopFraction = float(std::clamp<qreal>(m_item->clipTopFraction(), 0.0, 1.0));
++        state.drawOpacity = float(std::clamp<qreal>(m_item->drawOpacity(), 0.0, 1.0));
+     }
+ 
+     if (state.smpteEnabled) {
+@@ -1992,7 +1995,10 @@ bool PreviewWindowRenderer::previewStateChanged(const PreviewCacheState &state)
+         || cached.lutPreviewFile != state.lutPreviewFile
+         || cached.exposureReference != state.exposureReference
+         || cached.displayRotation != state.displayRotation
+-        || !qFuzzyCompare(cached.previewAspectRatio + 1.0f, state.previewAspectRatio + 1.0f);
++        || !qFuzzyCompare(cached.previewAspectRatio + 1.0f, state.previewAspectRatio + 1.0f)
++        || !qFuzzyCompare(cached.clipLeftFraction + 1.0f, state.clipLeftFraction + 1.0f)
++        || !qFuzzyCompare(cached.clipTopFraction + 1.0f, state.clipTopFraction + 1.0f)
++        || !qFuzzyCompare(cached.drawOpacity + 1.0f, state.drawOpacity + 1.0f);
+ }
+ 
+ void PreviewWindowRenderer::renderProcessedPreview(const PreviewFrameInfo &frame, const QSize &size)
+@@ -2313,6 +2319,27 @@ void PreviewWindowRenderer::renderDirectToWindow(const PreviewFrameInfo &frame,
+     const GLuint activeProgram = usePassthrough ? passthroughProgram : processProgram;
+     if (!activeProgram)
+         return;
++
++    // Wipe and stack (A5). The scissor cuts away the left and top fractions of the picture's rect
++    // (window pixels, GL origin bottom-left: the top edge is y = winH, so a top cut shortens the height
++    // and keeps dstBottom). The blend mixes this draw over what the window already holds, with a
++    // constant alpha. Both are switched off again right after the draw, so the next item starts clean
++    // (the function disabled scissor and blend above, so "off" is the state it found).
++    const bool wipeClipped = state.clipLeftFraction > 0.0f || state.clipTopFraction > 0.0f;
++    const bool wipeBlended = state.drawOpacity < 1.0f;
++    if (wipeClipped) {
++        const GLint cutX = GLint(std::round(float(targetSize.width()) * state.clipLeftFraction));
++        const GLint cutY = GLint(std::round(float(targetSize.height()) * state.clipTopFraction));
++        glEnable(GL_SCISSOR_TEST);
++        glScissor(dstLeft + cutX, dstBottom,
++                  std::max(0, targetSize.width() - cutX),
++                  std::max(0, targetSize.height() - cutY));
++    }
++    if (wipeBlended) {
++        glEnable(GL_BLEND);
++        glBlendColor(0.0f, 0.0f, 0.0f, state.drawOpacity);
++        glBlendFunc(GL_CONSTANT_ALPHA, GL_ONE_MINUS_CONSTANT_ALPHA);
++    }
+     const GLint activePosLoc = usePassthrough
+         ? (planarTexture ? m_passthroughPlanarPosLoc : (cpuTexture ? m_passthrough2DPosLoc : m_passthroughPosLoc))
+         : (planarTexture ? m_processPlanarPosLoc : (cpuTexture ? m_process2DPosLoc : m_processPosLoc));
+@@ -2394,6 +2421,13 @@ void PreviewWindowRenderer::renderDirectToWindow(const PreviewFrameInfo &frame,
+ 
+     glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
+ 
++    if (wipeBlended) {
++        glDisable(GL_BLEND);
++        glBlendFunc(GL_ONE, GL_ZERO);
++    }
++    if (wipeClipped)
++        glDisable(GL_SCISSOR_TEST);
++
+     if (!usePassthrough) {
+         glActiveTexture(GL_TEXTURE3);
+         glBindTexture(GL_TEXTURE_2D, 0);
+diff --git a/src/PreviewWindowRenderer.hpp b/src/PreviewWindowRenderer.hpp
+index 575e7aa..34bc1ab 100644
+--- a/src/PreviewWindowRenderer.hpp
++++ b/src/PreviewWindowRenderer.hpp
+@@ -143,6 +143,9 @@ private:
+         QVariantMap exposureReference;
+         int displayRotation = 0;
+         float previewAspectRatio = 0.0f;
++        float clipLeftFraction = 0.0f;
++        float clipTopFraction = 0.0f;
++        float drawOpacity = 1.0f;
+     };
+ 
+     PreviewCacheState currentPreviewState(const PreviewFrameInfo &frame, const QSize &size) const;
+-- 
+2.50.1 (Apple Git-155)
+

@@ -1,0 +1,1699 @@
+scheduler=[none] mq-deadline kyber bfq nr_requests=1023 dirty_bytes=0 dirty_ratio=20 dirty_background_ratio=10
+t_s MB_written inflight core_threads(R/S/D) dirty_MB writeback_MB io_psi_some_avg10
+    1       0   0 0/18/1    0    0 <FileNotFoundError>
+    2       0   0 0/19/0    0    0 <FileNotFoundError>
+    3       0   0 0/19/0    0    0 <FileNotFoundError>
+    4       0   0 0/18/1    0    0 <FileNotFoundError>
+    5       0   0 0/19/0    0    0 <FileNotFoundError>
+    6       0   0 0/18/1    0    0 <FileNotFoundError>
+    7       0   0 1/18/0    0    0 <FileNotFoundError>
+    8       0   0 1/18/0    0    0 <FileNotFoundError>
+    9       0   0 0/18/1    0    0 <FileNotFoundError>
+   10       0   0 0/19/0    0    0 <FileNotFoundError>
+   11       0   0 0/18/1    0    0 <FileNotFoundError>
+   12     109   0 2/25/0    0    1 <FileNotFoundError>
+   13     438   0 1/25/1    0    0 <FileNotFoundError>
+   14     416   0 0/27/0    0    0 <FileNotFoundError>
+   15     413   0 15/24/0    0    0 <FileNotFoundError>
+   16     376   0 1/26/0    0    2 <FileNotFoundError>
+   17     456   0 2/25/0    3    0 <FileNotFoundError>
+   18     402   0 3/25/0    0    2 <FileNotFoundError>
+   19     423   0 1/26/0    0    2 <FileNotFoundError>
+   20     412   0 2/26/0    0    1 <FileNotFoundError>
+   21     423   0 1/26/0    0    0 <FileNotFoundError>
+   22     415   0 1/26/1    0    0 <FileNotFoundError>
+   23     415   0 1/26/0    0    0 <FileNotFoundError>
+   24     415   0 1/27/0    0    0 <FileNotFoundError>
+   25     415   0 2/25/0    0    0 <FileNotFoundError>
+   26     415   0 1/27/0    1    0 <FileNotFoundError>
+   27     410   0 1/26/0    0    1 <FileNotFoundError>
+   28     420   0 2/26/0    2    0 <FileNotFoundError>
+   29     415   0 1/26/0    3    0 <FileNotFoundError>
+   30     415   0 1/27/0    3    0 <FileNotFoundError>
+   31     415   0 2/18/0    1    2 <FileNotFoundError>
+   32     418   0 2/26/0    0    2 <FileNotFoundError>
+   33     417   0 3/24/0    0    2 <FileNotFoundError>
+   34     424   0 2/26/0    0    1 <FileNotFoundError>
+   35     413   0 1/26/0    0    0 <FileNotFoundError>
+   36     412   0 2/26/0    0    4 <FileNotFoundError>
+   37     422   0 1/26/0    0    0 <FileNotFoundError>
+   38     415   0 1/27/0    1    0 <FileNotFoundError>
+   39     415   0 1/7/1    2    0 <FileNotFoundError>
+   40     415   0 1/26/1    2    0 <FileNotFoundError>
+   41     420   0 2/25/0    0    2 <FileNotFoundError>
+   42     410   0 2/26/0    0    3 <FileNotFoundError>
+   43     427   0 1/26/0    0    2 <FileNotFoundError>
+   44     404   0 2/26/0    2    1 <FileNotFoundError>
+   45     424   0 1/26/0    0    2 <FileNotFoundError>
+   46     423   0 1/27/0    0    0 <FileNotFoundError>
+   47     410   0 2/25/0    0    2 <FileNotFoundError>
+   48     415   0 1/27/0    0    1 <FileNotFoundError>
+   49     420   0 2/25/0    3    0 <FileNotFoundError>
+   50     415   0 3/25/0    1    2 <FileNotFoundError>
+   51     415   0 2/25/0    2    1 <FileNotFoundError>
+   52     426   0 3/25/0    0    1 <FileNotFoundError>
+   53     337   0 2/25/0    0   20 <FileNotFoundError>
+   54      80   0 0/23/5    0   33 <FileNotFoundError>
+--- STALL DUMP #1 at t=54s: D-state tasks (pid tid comm wchan)
+  230 230 jbd2/mmcblk0p2-8 wchan=kjournald2
+      [<0>] kjournald2+0x218/0x248
+      [<0>] kthread+0x118/0x128
+      [<0>] ret_from_fork+0x10/0x20
+  165422 165910 apertar-core wchan=__bread_gfp
+      [<0>] __bread_gfp+0x160/0x188
+      [<0>] exfat_ent_set+0x5c/0x160 [exfat]
+      [<0>] exfat_alloc_cluster+0x1ec/0x350 [exfat]
+      [<0>] exfat_get_block+0x218/0x7d0 [exfat]
+      [<0>] __block_write_begin_int+0x13c/0x6e8
+      [<0>] block_write_begin+0x60/0x110
+      [<0>] exfat_write_begin+0x58/0xc0 [exfat]
+      [<0>] generic_perform_write+0xc8/0x248
+      [<0>] __generic_file_write_iter+0xb4/0xd8
+      [<0>] exfat_file_write_iter+0xb8/0x230 [exfat]
+  165422 165913 apertar-core wchan=exfat_get_block
+      [<0>] exfat_get_block+0x70/0x7d0 [exfat]
+      [<0>] __block_write_begin_int+0x13c/0x6e8
+      [<0>] block_write_begin+0x60/0x110
+      [<0>] exfat_write_begin+0x58/0xc0 [exfat]
+      [<0>] generic_perform_write+0xc8/0x248
+      [<0>] __generic_file_write_iter+0xb4/0xd8
+      [<0>] exfat_file_write_iter+0xb8/0x230 [exfat]
+      [<0>] vfs_write+0x24c/0x378
+      [<0>] ksys_write+0x7c/0x120
+      [<0>] __arm64_sys_write+0x24/0x40
+  165422 165914 apertar-core wchan=exfat_lookup
+      [<0>] exfat_lookup+0x58/0x218 [exfat]
+      [<0>] path_openat+0x7a8/0x10a0
+      [<0>] do_filp_open+0xa8/0x168
+      [<0>] do_sys_openat2+0xd0/0x110
+      [<0>] __arm64_sys_openat+0x6c/0xc8
+      [<0>] invoke_syscall+0x50/0x120
+      [<0>] el0_svc_common.constprop.0+0x48/0xf0
+      [<0>] do_el0_svc+0x24/0x38
+      [<0>] el0_svc+0x30/0xf8
+      [<0>] el0t_64_sync_handler+0x120/0x130
+  165422 165915 apertar-core wchan=path_openat
+      [<0>] path_openat+0x54c/0x10a0
+      [<0>] do_filp_open+0xa8/0x168
+      [<0>] do_sys_openat2+0xd0/0x110
+      [<0>] __arm64_sys_openat+0x6c/0xc8
+      [<0>] invoke_syscall+0x50/0x120
+      [<0>] el0_svc_common.constprop.0+0x48/0xf0
+      [<0>] do_el0_svc+0x24/0x38
+      [<0>] el0_svc+0x30/0xf8
+      [<0>] el0t_64_sync_handler+0x120/0x130
+      [<0>] el0t_64_sync+0x190/0x198
+  165422 165916 apertar-core wchan=path_openat
+      [<0>] path_openat+0x54c/0x10a0
+      [<0>] do_filp_open+0xa8/0x168
+      [<0>] do_sys_openat2+0xd0/0x110
+      [<0>] __arm64_sys_openat+0x6c/0xc8
+      [<0>] invoke_syscall+0x50/0x120
+      [<0>] el0_svc_common.constprop.0+0x48/0xf0
+      [<0>] do_el0_svc+0x24/0x38
+      [<0>] el0_svc+0x30/0xf8
+      [<0>] el0t_64_sync_handler+0x120/0x130
+      [<0>] el0t_64_sync+0x190/0x198
+  165777 165777 kworker/u19:0+events_unbound wchan=dma_fence_default_wait
+      [<0>] dma_fence_default_wait+0x1b8/0x1e8
+      [<0>] dma_fence_wait_timeout+0x1a0/0x1f0
+      [<0>] drm_atomic_helper_wait_for_fences+0x180/0x248 [drm_kms_helper]
+      [<0>] commit_tail+0x40/0x1b0 [drm_kms_helper]
+      [<0>] commit_work+0x1c/0x30 [drm_kms_helper]
+      [<0>] process_one_work+0x158/0x3d0
+      [<0>] worker_thread+0x188/0x308
+      [<0>] kthread+0x118/0x128
+      [<0>] ret_from_fork+0x10/0x20
+---
+   55      85   0 0/22/5    6   29 <FileNotFoundError>
+--- STALL DUMP #2 at t=55s: D-state tasks (pid tid comm wchan)
+  165422 165910 apertar-core wchan=folio_wait_bit_common
+      [<0>] folio_wait_bit_common+0x170/0x3b8
+      [<0>] folio_wait_bit+0x20/0x38
+      [<0>] folio_wait_writeback+0x50/0xd0
+      [<0>] __filemap_fdatawait_range+0x98/0x100
+      [<0>] file_write_and_wait_range+0xb0/0xe8
+      [<0>] __generic_file_fsync+0x30/0xf8
+      [<0>] exfat_file_fsync+0x34/0x98 [exfat]
+      [<0>] vfs_fsync_range+0x3c/0x90
+      [<0>] do_fsync+0x48/0xa0
+      [<0>] __arm64_sys_fsync+0x20/0x40
+  165422 165913 apertar-core wchan=exfat_lookup
+      [<0>] exfat_lookup+0x58/0x218 [exfat]
+      [<0>] path_openat+0x7a8/0x10a0
+      [<0>] do_filp_open+0xa8/0x168
+      [<0>] do_sys_openat2+0xd0/0x110
+      [<0>] __arm64_sys_openat+0x6c/0xc8
+      [<0>] invoke_syscall+0x50/0x120
+      [<0>] el0_svc_common.constprop.0+0x48/0xf0
+      [<0>] do_el0_svc+0x24/0x38
+      [<0>] el0_svc+0x30/0xf8
+      [<0>] el0t_64_sync_handler+0x120/0x130
+  165422 165914 apertar-core wchan=__bread_gfp
+      [<0>] __bread_gfp+0x160/0x188
+      [<0>] exfat_ent_set+0x5c/0x160 [exfat]
+      [<0>] exfat_alloc_cluster+0x1ec/0x350 [exfat]
+      [<0>] exfat_get_block+0x218/0x7d0 [exfat]
+      [<0>] __block_write_begin_int+0x13c/0x6e8
+      [<0>] block_write_begin+0x60/0x110
+      [<0>] exfat_write_begin+0x58/0xc0 [exfat]
+      [<0>] generic_perform_write+0xc8/0x248
+      [<0>] __generic_file_write_iter+0xb4/0xd8
+      [<0>] exfat_file_write_iter+0xb8/0x230 [exfat]
+  165422 165915 apertar-core wchan=exfat_get_block
+      [<0>] exfat_get_block+0x70/0x7d0 [exfat]
+      [<0>] __block_write_begin_int+0x13c/0x6e8
+      [<0>] block_write_begin+0x60/0x110
+      [<0>] exfat_write_begin+0x58/0xc0 [exfat]
+      [<0>] generic_perform_write+0xc8/0x248
+      [<0>] __generic_file_write_iter+0xb4/0xd8
+      [<0>] exfat_file_write_iter+0xb8/0x230 [exfat]
+      [<0>] vfs_write+0x24c/0x378
+      [<0>] ksys_write+0x7c/0x120
+      [<0>] __arm64_sys_write+0x24/0x40
+  165422 165916 apertar-core wchan=exfat_get_block
+      [<0>] exfat_get_block+0x70/0x7d0 [exfat]
+      [<0>] __block_write_begin_int+0x13c/0x6e8
+      [<0>] block_write_begin+0x60/0x110
+      [<0>] exfat_write_begin+0x58/0xc0 [exfat]
+      [<0>] generic_perform_write+0xc8/0x248
+      [<0>] __generic_file_write_iter+0xb4/0xd8
+      [<0>] exfat_file_write_iter+0xb8/0x230 [exfat]
+      [<0>] vfs_write+0x24c/0x378
+      [<0>] ksys_write+0x7c/0x120
+      [<0>] __arm64_sys_write+0x24/0x40
+  165777 165777 kworker/u19:0+events_unbound wchan=drm_atomic_helper_wait_for_flip_done
+      [<0>] drm_atomic_helper_wait_for_flip_done+0x64/0xe0 [drm_kms_helper]
+      [<0>] vc4_atomic_commit_tail+0x1a8/0x960 [vc4]
+      [<0>] commit_tail+0xa8/0x1b0 [drm_kms_helper]
+      [<0>] commit_work+0x1c/0x30 [drm_kms_helper]
+      [<0>] process_one_work+0x158/0x3d0
+      [<0>] worker_thread+0x188/0x308
+      [<0>] kthread+0x118/0x128
+      [<0>] ret_from_fork+0x10/0x20
+---
+   56      90   0 1/22/5    6   22 <FileNotFoundError>
+--- STALL DUMP #3 at t=56s: D-state tasks (pid tid comm wchan)
+  139126 139126 kworker/u17:1+events_unbound wchan=drm_atomic_helper_wait_for_flip_done
+      [<0>] drm_atomic_helper_wait_for_flip_done+0x64/0xe0 [drm_kms_helper]
+      [<0>] vc4_atomic_commit_tail+0x1a8/0x960 [vc4]
+      [<0>] commit_tail+0xa8/0x1b0 [drm_kms_helper]
+      [<0>] commit_work+0x1c/0x30 [drm_kms_helper]
+      [<0>] process_one_work+0x158/0x3d0
+      [<0>] worker_thread+0x188/0x308
+      [<0>] kthread+0x118/0x128
+      [<0>] ret_from_fork+0x10/0x20
+  165422 165910 apertar-core wchan=exfat_write_inode
+      [<0>] exfat_write_inode+0x38/0xa0 [exfat]
+      [<0>] __writeback_single_inode+0x360/0x490
+      [<0>] writeback_single_inode+0xdc/0x1c0
+      [<0>] sync_inode_metadata+0x5c/0xa0
+      [<0>] __generic_file_fsync+0x88/0xf8
+      [<0>] exfat_file_fsync+0x34/0x98 [exfat]
+      [<0>] vfs_fsync_range+0x3c/0x90
+      [<0>] do_fsync+0x48/0xa0
+      [<0>] __arm64_sys_fsync+0x20/0x40
+      [<0>] invoke_syscall+0x50/0x120
+  165422 165913 apertar-core wchan=__bread_gfp
+      [<0>] __bread_gfp+0x160/0x188
+      [<0>] exfat_ent_set+0x5c/0x160 [exfat]
+      [<0>] exfat_alloc_cluster+0x1ec/0x350 [exfat]
+      [<0>] exfat_get_block+0x218/0x7d0 [exfat]
+      [<0>] __block_write_begin_int+0x13c/0x6e8
+      [<0>] block_write_begin+0x60/0x110
+      [<0>] exfat_write_begin+0x58/0xc0 [exfat]
+      [<0>] generic_perform_write+0xc8/0x248
+      [<0>] __generic_file_write_iter+0xb4/0xd8
+      [<0>] exfat_file_write_iter+0xb8/0x230 [exfat]
+  165422 165914 apertar-core wchan=exfat_get_block
+      [<0>] exfat_get_block+0x70/0x7d0 [exfat]
+      [<0>] __block_write_begin_int+0x13c/0x6e8
+      [<0>] block_write_begin+0x60/0x110
+      [<0>] exfat_write_begin+0x58/0xc0 [exfat]
+      [<0>] generic_perform_write+0xc8/0x248
+      [<0>] __generic_file_write_iter+0xb4/0xd8
+      [<0>] exfat_file_write_iter+0xb8/0x230 [exfat]
+      [<0>] vfs_write+0x24c/0x378
+      [<0>] ksys_write+0x7c/0x120
+      [<0>] __arm64_sys_write+0x24/0x40
+  165422 165915 apertar-core wchan=exfat_get_block
+      [<0>] exfat_get_block+0x70/0x7d0 [exfat]
+      [<0>] __block_write_begin_int+0x13c/0x6e8
+      [<0>] block_write_begin+0x60/0x110
+      [<0>] exfat_write_begin+0x58/0xc0 [exfat]
+      [<0>] generic_perform_write+0xc8/0x248
+      [<0>] __generic_file_write_iter+0xb4/0xd8
+      [<0>] exfat_file_write_iter+0xb8/0x230 [exfat]
+      [<0>] vfs_write+0x24c/0x378
+      [<0>] ksys_write+0x7c/0x120
+      [<0>] __arm64_sys_write+0x24/0x40
+  165422 165916 apertar-core wchan=exfat_get_block
+      [<0>] exfat_get_block+0x70/0x7d0 [exfat]
+      [<0>] __block_write_begin_int+0x13c/0x6e8
+      [<0>] block_write_begin+0x60/0x110
+      [<0>] exfat_write_begin+0x58/0xc0 [exfat]
+      [<0>] generic_perform_write+0xc8/0x248
+      [<0>] __generic_file_write_iter+0xb4/0xd8
+      [<0>] exfat_file_write_iter+0xb8/0x230 [exfat]
+      [<0>] vfs_write+0x24c/0x378
+      [<0>] ksys_write+0x7c/0x120
+      [<0>] __arm64_sys_write+0x24/0x40
+---
+   57     209   0 5/21/1    7    0 <FileNotFoundError>
+   58     533   0 1/27/0    1    0 <FileNotFoundError>
+   59     415   0 1/26/0    0    0 <FileNotFoundError>
+   60     415   0 1/27/0    1    0 <FileNotFoundError>
+   61     415   0 2/25/0    1    0 <FileNotFoundError>
+   62     415   0 1/27/0    2    0 <FileNotFoundError>
+   63     416   0 3/24/0    2    1 <FileNotFoundError>
+   64     415   0 2/26/0    3    0 <FileNotFoundError>
+   65     406   0 2/25/0    0    2 <FileNotFoundError>
+   66     415   0 1/27/0    0    2 <FileNotFoundError>
+   67     419   0 1/26/0    0    2 <FileNotFoundError>
+   68     341   0 1/22/5    0    3 <FileNotFoundError>
+   69      66   0 3/20/4    6   26 <FileNotFoundError>
+--- STALL DUMP #4 at t=69s: D-state tasks (pid tid comm wchan)
+  165422 165910 apertar-core wchan=folio_wait_bit_common
+      [<0>] folio_wait_bit_common+0x170/0x3b8
+      [<0>] folio_wait_bit+0x20/0x38
+      [<0>] folio_wait_writeback+0x50/0xd0
+      [<0>] __filemap_fdatawait_range+0x98/0x100
+      [<0>] file_write_and_wait_range+0xb0/0xe8
+      [<0>] __generic_file_fsync+0x30/0xf8
+      [<0>] exfat_file_fsync+0x34/0x98 [exfat]
+      [<0>] vfs_fsync_range+0x3c/0x90
+      [<0>] do_fsync+0x48/0xa0
+      [<0>] __arm64_sys_fsync+0x20/0x40
+  165422 165913 apertar-core wchan=exfat_lookup
+      [<0>] exfat_lookup+0x58/0x218 [exfat]
+      [<0>] path_openat+0x7a8/0x10a0
+      [<0>] do_filp_open+0xa8/0x168
+      [<0>] do_sys_openat2+0xd0/0x110
+      [<0>] __arm64_sys_openat+0x6c/0xc8
+      [<0>] invoke_syscall+0x50/0x120
+      [<0>] el0_svc_common.constprop.0+0x48/0xf0
+      [<0>] do_el0_svc+0x24/0x38
+      [<0>] el0_svc+0x30/0xf8
+      [<0>] el0t_64_sync_handler+0x120/0x130
+  165422 165914 apertar-core wchan=__bread_gfp
+      [<0>] __bread_gfp+0x160/0x188
+      [<0>] exfat_ent_set+0x5c/0x160 [exfat]
+      [<0>] exfat_alloc_cluster+0x1ec/0x350 [exfat]
+      [<0>] exfat_get_block+0x218/0x7d0 [exfat]
+      [<0>] __block_write_begin_int+0x13c/0x6e8
+      [<0>] block_write_begin+0x60/0x110
+      [<0>] exfat_write_begin+0x58/0xc0 [exfat]
+      [<0>] generic_perform_write+0xc8/0x248
+      [<0>] __generic_file_write_iter+0xb4/0xd8
+      [<0>] exfat_file_write_iter+0xb8/0x230 [exfat]
+  165422 165915 apertar-core wchan=exfat_get_block
+      [<0>] exfat_get_block+0x70/0x7d0 [exfat]
+      [<0>] __block_write_begin_int+0x13c/0x6e8
+      [<0>] block_write_begin+0x60/0x110
+      [<0>] exfat_write_begin+0x58/0xc0 [exfat]
+      [<0>] generic_perform_write+0xc8/0x248
+      [<0>] __generic_file_write_iter+0xb4/0xd8
+      [<0>] exfat_file_write_iter+0xb8/0x230 [exfat]
+      [<0>] vfs_write+0x24c/0x378
+      [<0>] ksys_write+0x7c/0x120
+      [<0>] __arm64_sys_write+0x24/0x40
+  165422 165916 apertar-core wchan=exfat_get_block
+      [<0>] exfat_get_block+0x70/0x7d0 [exfat]
+      [<0>] __block_write_begin_int+0x13c/0x6e8
+      [<0>] block_write_begin+0x60/0x110
+      [<0>] exfat_write_begin+0x58/0xc0 [exfat]
+      [<0>] generic_perform_write+0xc8/0x248
+      [<0>] __generic_file_write_iter+0xb4/0xd8
+      [<0>] exfat_file_write_iter+0xb8/0x230 [exfat]
+      [<0>] vfs_write+0x24c/0x378
+      [<0>] ksys_write+0x7c/0x120
+      [<0>] __arm64_sys_write+0x24/0x40
+  165777 165777 kworker/u19:0+events_unbound wchan=drm_atomic_helper_wait_for_flip_done
+      [<0>] drm_atomic_helper_wait_for_flip_done+0x64/0xe0 [drm_kms_helper]
+      [<0>] vc4_atomic_commit_tail+0x1a8/0x960 [vc4]
+      [<0>] commit_tail+0xa8/0x1b0 [drm_kms_helper]
+      [<0>] commit_work+0x1c/0x30 [drm_kms_helper]
+      [<0>] process_one_work+0x158/0x3d0
+      [<0>] worker_thread+0x188/0x308
+      [<0>] kthread+0x118/0x128
+      [<0>] ret_from_fork+0x10/0x20
+---
+   70      76   0 0/23/5    6   24 <FileNotFoundError>
+--- STALL DUMP #5 at t=70s: D-state tasks (pid tid comm wchan)
+  230 230 jbd2/mmcblk0p2-8 wchan=kjournald2
+      [<0>] kjournald2+0x218/0x248
+      [<0>] kthread+0x118/0x128
+      [<0>] ret_from_fork+0x10/0x20
+  156463 156463 kworker/u18:1+events_unbound wchan=dma_fence_default_wait
+      [<0>] dma_fence_default_wait+0x1b8/0x1e8
+      [<0>] dma_fence_wait_timeout+0x1a0/0x1f0
+      [<0>] drm_atomic_helper_wait_for_fences+0x180/0x248 [drm_kms_helper]
+      [<0>] commit_tail+0x40/0x1b0 [drm_kms_helper]
+      [<0>] commit_work+0x1c/0x30 [drm_kms_helper]
+      [<0>] process_one_work+0x158/0x3d0
+      [<0>] worker_thread+0x188/0x308
+      [<0>] kthread+0x118/0x128
+      [<0>] ret_from_fork+0x10/0x20
+  165422 165910 apertar-core wchan=folio_wait_bit_common
+      [<0>] folio_wait_bit_common+0x170/0x3b8
+      [<0>] folio_wait_bit+0x20/0x38
+      [<0>] folio_wait_writeback+0x50/0xd0
+      [<0>] __filemap_fdatawait_range+0x98/0x100
+      [<0>] file_write_and_wait_range+0xb0/0xe8
+      [<0>] __generic_file_fsync+0x30/0xf8
+      [<0>] exfat_file_fsync+0x34/0x98 [exfat]
+      [<0>] vfs_fsync_range+0x3c/0x90
+      [<0>] do_fsync+0x48/0xa0
+      [<0>] __arm64_sys_fsync+0x20/0x40
+  165422 165913 apertar-core wchan=exfat_get_block
+      [<0>] exfat_get_block+0x70/0x7d0 [exfat]
+      [<0>] __block_write_begin_int+0x13c/0x6e8
+      [<0>] block_write_begin+0x60/0x110
+      [<0>] exfat_write_begin+0x58/0xc0 [exfat]
+      [<0>] generic_perform_write+0xc8/0x248
+      [<0>] __generic_file_write_iter+0xb4/0xd8
+      [<0>] exfat_file_write_iter+0xb8/0x230 [exfat]
+      [<0>] vfs_write+0x24c/0x378
+      [<0>] ksys_write+0x7c/0x120
+      [<0>] __arm64_sys_write+0x24/0x40
+  165422 165914 apertar-core wchan=exfat_get_block
+      [<0>] exfat_get_block+0x70/0x7d0 [exfat]
+      [<0>] __block_write_begin_int+0x13c/0x6e8
+      [<0>] block_write_begin+0x60/0x110
+      [<0>] exfat_write_begin+0x58/0xc0 [exfat]
+      [<0>] generic_perform_write+0xc8/0x248
+      [<0>] __generic_file_write_iter+0xb4/0xd8
+      [<0>] exfat_file_write_iter+0xb8/0x230 [exfat]
+      [<0>] vfs_write+0x24c/0x378
+      [<0>] ksys_write+0x7c/0x120
+      [<0>] __arm64_sys_write+0x24/0x40
+  165422 165915 apertar-core wchan=exfat_get_block
+      [<0>] exfat_get_block+0x70/0x7d0 [exfat]
+      [<0>] __block_write_begin_int+0x13c/0x6e8
+      [<0>] block_write_begin+0x60/0x110
+      [<0>] exfat_write_begin+0x58/0xc0 [exfat]
+      [<0>] generic_perform_write+0xc8/0x248
+      [<0>] __generic_file_write_iter+0xb4/0xd8
+      [<0>] exfat_file_write_iter+0xb8/0x230 [exfat]
+      [<0>] vfs_write+0x24c/0x378
+      [<0>] ksys_write+0x7c/0x120
+      [<0>] __arm64_sys_write+0x24/0x40
+  165422 165916 apertar-core wchan=__bread_gfp
+      [<0>] __bread_gfp+0x160/0x188
+      [<0>] exfat_ent_set+0x5c/0x160 [exfat]
+      [<0>] exfat_alloc_cluster+0x1ec/0x350 [exfat]
+      [<0>] exfat_get_block+0x218/0x7d0 [exfat]
+      [<0>] __block_write_begin_int+0x13c/0x6e8
+      [<0>] block_write_begin+0x60/0x110
+      [<0>] exfat_write_begin+0x58/0xc0 [exfat]
+      [<0>] generic_perform_write+0xc8/0x248
+      [<0>] __generic_file_write_iter+0xb4/0xd8
+      [<0>] exfat_file_write_iter+0xb8/0x230 [exfat]
+---
+   71      82   0 2/20/5    3    9 <FileNotFoundError>
+--- STALL DUMP #6 at t=71s: D-state tasks (pid tid comm wchan)
+  156463 156463 kworker/u18:1+events_unbound wchan=drm_atomic_helper_wait_for_flip_done
+      [<0>] drm_atomic_helper_wait_for_flip_done+0x64/0xe0 [drm_kms_helper]
+      [<0>] vc4_atomic_commit_tail+0x1a8/0x960 [vc4]
+      [<0>] commit_tail+0xa8/0x1b0 [drm_kms_helper]
+      [<0>] commit_work+0x1c/0x30 [drm_kms_helper]
+      [<0>] process_one_work+0x158/0x3d0
+      [<0>] worker_thread+0x188/0x308
+      [<0>] kthread+0x118/0x128
+      [<0>] ret_from_fork+0x10/0x20
+  165422 165910 apertar-core wchan=__wait_on_buffer
+      [<0>] __wait_on_buffer+0x34/0x48
+      [<0>] exfat_update_bhs+0x100/0x130 [exfat]
+      [<0>] exfat_put_dentry_set+0xc0/0xd0 [exfat]
+      [<0>] __exfat_write_inode+0x1d0/0x258 [exfat]
+      [<0>] exfat_write_inode+0x4c/0xa0 [exfat]
+      [<0>] __writeback_single_inode+0x360/0x490
+      [<0>] writeback_single_inode+0xdc/0x1c0
+      [<0>] sync_inode_metadata+0x5c/0xa0
+      [<0>] __generic_file_fsync+0x88/0xf8
+      [<0>] exfat_file_fsync+0x34/0x98 [exfat]
+  165422 165913 apertar-core wchan=exfat_get_block
+      [<0>] exfat_get_block+0x70/0x7d0 [exfat]
+      [<0>] __block_write_begin_int+0x13c/0x6e8
+      [<0>] block_write_begin+0x60/0x110
+      [<0>] exfat_write_begin+0x58/0xc0 [exfat]
+      [<0>] generic_perform_write+0xc8/0x248
+      [<0>] __generic_file_write_iter+0xb4/0xd8
+      [<0>] exfat_file_write_iter+0xb8/0x230 [exfat]
+      [<0>] vfs_write+0x24c/0x378
+      [<0>] ksys_write+0x7c/0x120
+      [<0>] __arm64_sys_write+0x24/0x40
+  165422 165914 apertar-core wchan=exfat_get_block
+      [<0>] exfat_get_block+0x70/0x7d0 [exfat]
+      [<0>] __block_write_begin_int+0x13c/0x6e8
+      [<0>] block_write_begin+0x60/0x110
+      [<0>] exfat_write_begin+0x58/0xc0 [exfat]
+      [<0>] generic_perform_write+0xc8/0x248
+      [<0>] __generic_file_write_iter+0xb4/0xd8
+      [<0>] exfat_file_write_iter+0xb8/0x230 [exfat]
+      [<0>] vfs_write+0x24c/0x378
+      [<0>] ksys_write+0x7c/0x120
+      [<0>] __arm64_sys_write+0x24/0x40
+  165422 165915 apertar-core wchan=exfat_lookup
+      [<0>] exfat_lookup+0x58/0x218 [exfat]
+      [<0>] path_openat+0x7a8/0x10a0
+      [<0>] do_filp_open+0xa8/0x168
+      [<0>] do_sys_openat2+0xd0/0x110
+      [<0>] __arm64_sys_openat+0x6c/0xc8
+      [<0>] invoke_syscall+0x50/0x120
+      [<0>] el0_svc_common.constprop.0+0x48/0xf0
+      [<0>] do_el0_svc+0x24/0x38
+      [<0>] el0_svc+0x30/0xf8
+      [<0>] el0t_64_sync_handler+0x120/0x130
+  165422 165916 apertar-core wchan=exfat_get_block
+      [<0>] exfat_get_block+0x70/0x7d0 [exfat]
+      [<0>] __block_write_begin_int+0x13c/0x6e8
+      [<0>] block_write_begin+0x60/0x110
+      [<0>] exfat_write_begin+0x58/0xc0 [exfat]
+      [<0>] generic_perform_write+0xc8/0x248
+      [<0>] __generic_file_write_iter+0xb4/0xd8
+      [<0>] exfat_file_write_iter+0xb8/0x230 [exfat]
+      [<0>] vfs_write+0x24c/0x378
+      [<0>] ksys_write+0x7c/0x120
+      [<0>] __arm64_sys_write+0x24/0x40
+---
+   72      81   0 0/23/5    6   25 <FileNotFoundError>
+--- STALL DUMP #7 at t=72s: D-state tasks (pid tid comm wchan)
+  165422 165910 apertar-core wchan=exfat_get_block
+      [<0>] exfat_get_block+0x70/0x7d0 [exfat]
+      [<0>] __block_write_begin_int+0x13c/0x6e8
+      [<0>] block_write_begin+0x60/0x110
+      [<0>] exfat_write_begin+0x58/0xc0 [exfat]
+      [<0>] generic_perform_write+0xc8/0x248
+      [<0>] __generic_file_write_iter+0xb4/0xd8
+      [<0>] exfat_file_write_iter+0xb8/0x230 [exfat]
+      [<0>] do_iter_readv_writev+0xf4/0x1e0
+      [<0>] vfs_writev+0x13c/0x2c8
+      [<0>] do_writev+0x88/0x178
+  165422 165913 apertar-core wchan=__bread_gfp
+      [<0>] __bread_gfp+0x160/0x188
+      [<0>] exfat_ent_set+0x5c/0x160 [exfat]
+      [<0>] exfat_alloc_cluster+0x1ec/0x350 [exfat]
+      [<0>] exfat_get_block+0x218/0x7d0 [exfat]
+      [<0>] __block_write_begin_int+0x13c/0x6e8
+      [<0>] block_write_begin+0x60/0x110
+      [<0>] exfat_write_begin+0x58/0xc0 [exfat]
+      [<0>] generic_perform_write+0xc8/0x248
+      [<0>] __generic_file_write_iter+0xb4/0xd8
+      [<0>] exfat_file_write_iter+0xb8/0x230 [exfat]
+  165422 165914 apertar-core wchan=exfat_get_block
+      [<0>] exfat_get_block+0x70/0x7d0 [exfat]
+      [<0>] __block_write_begin_int+0x13c/0x6e8
+      [<0>] block_write_begin+0x60/0x110
+      [<0>] exfat_write_begin+0x58/0xc0 [exfat]
+      [<0>] generic_perform_write+0xc8/0x248
+      [<0>] __generic_file_write_iter+0xb4/0xd8
+      [<0>] exfat_file_write_iter+0xb8/0x230 [exfat]
+      [<0>] vfs_write+0x24c/0x378
+      [<0>] ksys_write+0x7c/0x120
+      [<0>] __arm64_sys_write+0x24/0x40
+  165422 165915 apertar-core wchan=exfat_get_block
+      [<0>] exfat_get_block+0x70/0x7d0 [exfat]
+      [<0>] __block_write_begin_int+0x13c/0x6e8
+      [<0>] block_write_begin+0x60/0x110
+      [<0>] exfat_write_begin+0x58/0xc0 [exfat]
+      [<0>] generic_perform_write+0xc8/0x248
+      [<0>] __generic_file_write_iter+0xb4/0xd8
+      [<0>] exfat_file_write_iter+0xb8/0x230 [exfat]
+      [<0>] vfs_write+0x24c/0x378
+      [<0>] ksys_write+0x7c/0x120
+      [<0>] __arm64_sys_write+0x24/0x40
+  165422 165916 apertar-core wchan=exfat_get_block
+      [<0>] exfat_get_block+0x70/0x7d0 [exfat]
+      [<0>] __block_write_begin_int+0x13c/0x6e8
+      [<0>] block_write_begin+0x60/0x110
+      [<0>] exfat_write_begin+0x58/0xc0 [exfat]
+      [<0>] generic_perform_write+0xc8/0x248
+      [<0>] __generic_file_write_iter+0xb4/0xd8
+      [<0>] exfat_file_write_iter+0xb8/0x230 [exfat]
+      [<0>] vfs_write+0x24c/0x378
+      [<0>] ksys_write+0x7c/0x120
+      [<0>] __arm64_sys_write+0x24/0x40
+---
+   73      88   0 0/22/5    7   20 <FileNotFoundError>
+--- STALL DUMP #8 at t=73s: D-state tasks (pid tid comm wchan)
+  59184 59184 kworker/u19:2+flush-259:0 wchan=exfat_write_inode
+      [<0>] exfat_write_inode+0x38/0xa0 [exfat]
+      [<0>] __writeback_single_inode+0x360/0x490
+      [<0>] writeback_sb_inodes+0x234/0x4b0
+      [<0>] __writeback_inodes_wb+0x58/0x118
+      [<0>] wb_writeback+0x308/0x3d8
+      [<0>] wb_workfn+0x418/0x500
+      [<0>] process_one_work+0x158/0x3d0
+      [<0>] worker_thread+0x188/0x308
+      [<0>] kthread+0x118/0x128
+      [<0>] ret_from_fork+0x10/0x20
+  165422 165910 apertar-core wchan=exfat_get_block
+      [<0>] exfat_get_block+0x70/0x7d0 [exfat]
+      [<0>] __block_write_begin_int+0x13c/0x6e8
+      [<0>] block_write_begin+0x60/0x110
+      [<0>] exfat_write_begin+0x58/0xc0 [exfat]
+      [<0>] generic_perform_write+0xc8/0x248
+      [<0>] __generic_file_write_iter+0xb4/0xd8
+      [<0>] exfat_file_write_iter+0xb8/0x230 [exfat]
+      [<0>] do_iter_readv_writev+0xf4/0x1e0
+      [<0>] vfs_writev+0x13c/0x2c8
+      [<0>] do_writev+0x88/0x178
+  165422 165913 apertar-core wchan=exfat_get_block
+      [<0>] exfat_get_block+0x70/0x7d0 [exfat]
+      [<0>] __block_write_begin_int+0x13c/0x6e8
+      [<0>] block_write_begin+0x60/0x110
+      [<0>] exfat_write_begin+0x58/0xc0 [exfat]
+      [<0>] generic_perform_write+0xc8/0x248
+      [<0>] __generic_file_write_iter+0xb4/0xd8
+      [<0>] exfat_file_write_iter+0xb8/0x230 [exfat]
+      [<0>] vfs_write+0x24c/0x378
+      [<0>] ksys_write+0x7c/0x120
+      [<0>] __arm64_sys_write+0x24/0x40
+  165422 165914 apertar-core wchan=__bread_gfp
+      [<0>] __bread_gfp+0x160/0x188
+      [<0>] exfat_ent_set+0x5c/0x160 [exfat]
+      [<0>] exfat_alloc_cluster+0x1ec/0x350 [exfat]
+      [<0>] exfat_get_block+0x218/0x7d0 [exfat]
+      [<0>] __block_write_begin_int+0x13c/0x6e8
+      [<0>] block_write_begin+0x60/0x110
+      [<0>] exfat_write_begin+0x58/0xc0 [exfat]
+      [<0>] generic_perform_write+0xc8/0x248
+      [<0>] __generic_file_write_iter+0xb4/0xd8
+      [<0>] exfat_file_write_iter+0xb8/0x230 [exfat]
+  165422 165915 apertar-core wchan=exfat_get_block
+      [<0>] exfat_get_block+0x70/0x7d0 [exfat]
+      [<0>] __block_write_begin_int+0x13c/0x6e8
+      [<0>] block_write_begin+0x60/0x110
+      [<0>] exfat_write_begin+0x58/0xc0 [exfat]
+      [<0>] generic_perform_write+0xc8/0x248
+      [<0>] __generic_file_write_iter+0xb4/0xd8
+      [<0>] exfat_file_write_iter+0xb8/0x230 [exfat]
+      [<0>] vfs_write+0x24c/0x378
+      [<0>] ksys_write+0x7c/0x120
+      [<0>] __arm64_sys_write+0x24/0x40
+  165422 165916 apertar-core wchan=exfat_get_block
+      [<0>] exfat_get_block+0x70/0x7d0 [exfat]
+      [<0>] __block_write_begin_int+0x13c/0x6e8
+      [<0>] block_write_begin+0x60/0x110
+      [<0>] exfat_write_begin+0x58/0xc0 [exfat]
+      [<0>] generic_perform_write+0xc8/0x248
+      [<0>] __generic_file_write_iter+0xb4/0xd8
+      [<0>] exfat_file_write_iter+0xb8/0x230 [exfat]
+      [<0>] vfs_write+0x24c/0x378
+      [<0>] ksys_write+0x7c/0x120
+      [<0>] __arm64_sys_write+0x24/0x40
+  165777 165777 kworker/u19:0+events_unbound wchan=dma_fence_default_wait
+      [<0>] dma_fence_default_wait+0x1b8/0x1e8
+      [<0>] dma_fence_wait_timeout+0x1a0/0x1f0
+      [<0>] drm_atomic_helper_wait_for_fences+0x180/0x248 [drm_kms_helper]
+      [<0>] commit_tail+0x40/0x1b0 [drm_kms_helper]
+      [<0>] commit_work+0x1c/0x30 [drm_kms_helper]
+      [<0>] process_one_work+0x158/0x3d0
+      [<0>] worker_thread+0x188/0x308
+      [<0>] kthread+0x118/0x128
+      [<0>] ret_from_fork+0x10/0x20
+---
+   74      95   0 0/23/5    8    1 <FileNotFoundError>
+--- STALL DUMP #9 at t=74s: D-state tasks (pid tid comm wchan)
+  73553 73553 kworker/u17:3+events_unbound wchan=drm_atomic_helper_wait_for_flip_done
+      [<0>] drm_atomic_helper_wait_for_flip_done+0x64/0xe0 [drm_kms_helper]
+      [<0>] vc4_atomic_commit_tail+0x1a8/0x960 [vc4]
+      [<0>] commit_tail+0xa8/0x1b0 [drm_kms_helper]
+      [<0>] commit_work+0x1c/0x30 [drm_kms_helper]
+      [<0>] process_one_work+0x158/0x3d0
+      [<0>] worker_thread+0x188/0x308
+      [<0>] kthread+0x118/0x128
+      [<0>] ret_from_fork+0x10/0x20
+  165422 165910 apertar-core wchan=__wait_on_buffer
+      [<0>] __wait_on_buffer+0x34/0x48
+      [<0>] exfat_update_bhs+0x100/0x130 [exfat]
+      [<0>] exfat_put_dentry_set+0xc0/0xd0 [exfat]
+      [<0>] __exfat_write_inode+0x1d0/0x258 [exfat]
+      [<0>] exfat_write_inode+0x4c/0xa0 [exfat]
+      [<0>] __writeback_single_inode+0x360/0x490
+      [<0>] writeback_single_inode+0xdc/0x1c0
+      [<0>] sync_inode_metadata+0x5c/0xa0
+      [<0>] __generic_file_fsync+0x88/0xf8
+      [<0>] exfat_file_fsync+0x34/0x98 [exfat]
+  165422 165913 apertar-core wchan=exfat_get_block
+      [<0>] exfat_get_block+0x70/0x7d0 [exfat]
+      [<0>] __block_write_begin_int+0x13c/0x6e8
+      [<0>] block_write_begin+0x60/0x110
+      [<0>] exfat_write_begin+0x58/0xc0 [exfat]
+      [<0>] generic_perform_write+0xc8/0x248
+      [<0>] __generic_file_write_iter+0xb4/0xd8
+      [<0>] exfat_file_write_iter+0xb8/0x230 [exfat]
+      [<0>] vfs_write+0x24c/0x378
+      [<0>] ksys_write+0x7c/0x120
+      [<0>] __arm64_sys_write+0x24/0x40
+  165422 165914 apertar-core wchan=exfat_get_block
+      [<0>] exfat_get_block+0x70/0x7d0 [exfat]
+      [<0>] __block_write_begin_int+0x13c/0x6e8
+      [<0>] block_write_begin+0x60/0x110
+      [<0>] exfat_write_begin+0x58/0xc0 [exfat]
+      [<0>] generic_perform_write+0xc8/0x248
+      [<0>] __generic_file_write_iter+0xb4/0xd8
+      [<0>] exfat_file_write_iter+0xb8/0x230 [exfat]
+      [<0>] vfs_write+0x24c/0x378
+      [<0>] ksys_write+0x7c/0x120
+      [<0>] __arm64_sys_write+0x24/0x40
+  165422 165915 apertar-core wchan=exfat_get_block
+      [<0>] exfat_get_block+0x70/0x7d0 [exfat]
+      [<0>] __block_write_begin_int+0x13c/0x6e8
+      [<0>] block_write_begin+0x60/0x110
+      [<0>] exfat_write_begin+0x58/0xc0 [exfat]
+      [<0>] generic_perform_write+0xc8/0x248
+      [<0>] __generic_file_write_iter+0xb4/0xd8
+      [<0>] exfat_file_write_iter+0xb8/0x230 [exfat]
+      [<0>] vfs_write+0x24c/0x378
+      [<0>] ksys_write+0x7c/0x120
+      [<0>] __arm64_sys_write+0x24/0x40
+  165422 165916 apertar-core wchan=exfat_get_block
+      [<0>] exfat_get_block+0x70/0x7d0 [exfat]
+      [<0>] __block_write_begin_int+0x13c/0x6e8
+      [<0>] block_write_begin+0x60/0x110
+      [<0>] exfat_write_begin+0x58/0xc0 [exfat]
+      [<0>] generic_perform_write+0xc8/0x248
+      [<0>] __generic_file_write_iter+0xb4/0xd8
+      [<0>] exfat_file_write_iter+0xb8/0x230 [exfat]
+      [<0>] vfs_write+0x24c/0x378
+      [<0>] ksys_write+0x7c/0x120
+      [<0>] __arm64_sys_write+0x24/0x40
+---
+   75     132   0 2/20/5    6    0 <FileNotFoundError>
+--- STALL DUMP #10 at t=75s: D-state tasks (pid tid comm wchan)
+  230 230 jbd2/mmcblk0p2-8 wchan=kjournald2
+      [<0>] kjournald2+0x218/0x248
+      [<0>] kthread+0x118/0x128
+      [<0>] ret_from_fork+0x10/0x20
+  73553 73553 kworker/u17:3-events_unbound wchan=worker_thread
+      [<0>] worker_thread+0xcc/0x308
+      [<0>] kthread+0x118/0x128
+      [<0>] ret_from_fork+0x10/0x20
+  165422 165910 apertar-core wchan=exfat_get_block
+      [<0>] exfat_get_block+0x70/0x7d0 [exfat]
+      [<0>] __block_write_begin_int+0x13c/0x6e8
+      [<0>] block_write_begin+0x60/0x110
+      [<0>] exfat_write_begin+0x58/0xc0 [exfat]
+      [<0>] generic_perform_write+0xc8/0x248
+      [<0>] __generic_file_write_iter+0xb4/0xd8
+      [<0>] exfat_file_write_iter+0xb8/0x230 [exfat]
+      [<0>] do_iter_readv_writev+0xf4/0x1e0
+      [<0>] vfs_writev+0x13c/0x2c8
+      [<0>] do_writev+0x88/0x178
+---
+   76     556   0 1/27/0    1    0 <FileNotFoundError>
+   77     415   0 1/26/0    3    0 <FileNotFoundError>
+   78     415   0 21/25/0    0    2 <FileNotFoundError>
+   79     428   0 1/26/0    0    1 <FileNotFoundError>
+   80     409   0 1/27/0    0    2 <FileNotFoundError>
+   81     418   0 1/26/0    0    2 <FileNotFoundError>
+   82     422   0 1/27/0    0    0 <FileNotFoundError>
+   83     415   0 2/25/0    0    0 <FileNotFoundError>
+   84     406   0 1/27/0    0    2 <FileNotFoundError>
+   85     423   0 1/26/0    0    0 <FileNotFoundError>
+   86     416   0 1/27/0    2    0 <FileNotFoundError>
+   87     415   0 1/26/0    2    0 <FileNotFoundError>
+   88     415   0 2/26/0    3    0 <FileNotFoundError>
+   89     419   0 2/25/0    0    2 <FileNotFoundError>
+   90     411   0 2/26/0    3    0 <FileNotFoundError>
+   91     417   0 2/25/0    0    3 <FileNotFoundError>
+   92     413   0 2/26/0    3    0 <FileNotFoundError>
+   93     431   0 1/26/0    0    0 <FileNotFoundError>
+   94     413   0 1/27/0    0    2 <FileNotFoundError>
+   95     404   0 0/25/2    0    3 <FileNotFoundError>
+   96     414   0 0/28/0    0    3 <FileNotFoundError>
+   97     412   0 1/25/1    0    0 <FileNotFoundError>
+   98     415   0 2/26/0    1    0 <FileNotFoundError>
+   99     415   0 2/25/0    3    0 <FileNotFoundError>
+  100     413   0 1/27/0    0    0 <FileNotFoundError>
+  101     417   0 2/25/0    2    1 <FileNotFoundError>
+  102     413   0 2/26/0    1    0 <FileNotFoundError>
+  103     418   0 2/25/0    2    1 <FileNotFoundError>
+  104     418   0 1/27/0    0    3 <FileNotFoundError>
+  105     423   0 1/26/0    0    2 <FileNotFoundError>
+  106     416   0 0/28/0    0    0 <FileNotFoundError>
+  107     403   0 1/26/0    3    0 <FileNotFoundError>
+  108     415   0 2/26/0    0    0 <FileNotFoundError>
+  109     409   0 1/26/0    0    2 <FileNotFoundError>
+  110     421   0 1/27/0    0    0 <FileNotFoundError>
+  111     404   0 3/24/0    0    3 <FileNotFoundError>
+  112     409   0 1/27/0    2    0 <FileNotFoundError>
+  113     415   0 1/26/0    2    0 <FileNotFoundError>
+  114     415   0 2/26/0    3    0 <FileNotFoundError>
+  115     415   0 2/25/0    3    0 <FileNotFoundError>
+  116     324   0 3/25/0    0   26 <FileNotFoundError>
+  117      75   0 1/25/1    0  107 <FileNotFoundError>
+  119      79   0 2/21/5    3  136 <FileNotFoundError>
+--- STALL DUMP #11 at t=119s: D-state tasks (pid tid comm wchan)
+  165422 165910 apertar-core wchan=exfat_write_inode
+      [<0>] exfat_write_inode+0x38/0xa0 [exfat]
+      [<0>] __writeback_single_inode+0x360/0x490
+      [<0>] writeback_single_inode+0xdc/0x1c0
+      [<0>] sync_inode_metadata+0x5c/0xa0
+      [<0>] __generic_file_fsync+0x88/0xf8
+      [<0>] exfat_file_fsync+0x34/0x98 [exfat]
+      [<0>] vfs_fsync_range+0x3c/0x90
+      [<0>] do_fsync+0x48/0xa0
+      [<0>] __arm64_sys_fsync+0x20/0x40
+      [<0>] invoke_syscall+0x50/0x120
+  165422 165913 apertar-core wchan=path_openat
+      [<0>] path_openat+0x54c/0x10a0
+      [<0>] do_filp_open+0xa8/0x168
+      [<0>] do_sys_openat2+0xd0/0x110
+      [<0>] __arm64_sys_openat+0x6c/0xc8
+      [<0>] invoke_syscall+0x50/0x120
+      [<0>] el0_svc_common.constprop.0+0x48/0xf0
+      [<0>] do_el0_svc+0x24/0x38
+      [<0>] el0_svc+0x30/0xf8
+      [<0>] el0t_64_sync_handler+0x120/0x130
+      [<0>] el0t_64_sync+0x190/0x198
+  165422 165914 apertar-core wchan=exfat_lookup
+      [<0>] exfat_lookup+0x58/0x218 [exfat]
+      [<0>] path_openat+0x7a8/0x10a0
+      [<0>] do_filp_open+0xa8/0x168
+      [<0>] do_sys_openat2+0xd0/0x110
+      [<0>] __arm64_sys_openat+0x6c/0xc8
+      [<0>] invoke_syscall+0x50/0x120
+      [<0>] el0_svc_common.constprop.0+0x48/0xf0
+      [<0>] do_el0_svc+0x24/0x38
+      [<0>] el0_svc+0x30/0xf8
+      [<0>] el0t_64_sync_handler+0x120/0x130
+  165422 165915 apertar-core wchan=exfat_get_block
+      [<0>] exfat_get_block+0x70/0x7d0 [exfat]
+      [<0>] __block_write_begin_int+0x13c/0x6e8
+      [<0>] block_write_begin+0x60/0x110
+      [<0>] exfat_write_begin+0x58/0xc0 [exfat]
+      [<0>] generic_perform_write+0xc8/0x248
+      [<0>] __generic_file_write_iter+0xb4/0xd8
+      [<0>] exfat_file_write_iter+0xb8/0x230 [exfat]
+      [<0>] vfs_write+0x24c/0x378
+      [<0>] ksys_write+0x7c/0x120
+      [<0>] __arm64_sys_write+0x24/0x40
+  165422 165916 apertar-core wchan=__bread_gfp
+      [<0>] __bread_gfp+0x160/0x188
+      [<0>] exfat_ent_set+0x5c/0x160 [exfat]
+      [<0>] exfat_alloc_cluster+0x1ec/0x350 [exfat]
+      [<0>] exfat_get_block+0x218/0x7d0 [exfat]
+      [<0>] __block_write_begin_int+0x13c/0x6e8
+      [<0>] block_write_begin+0x60/0x110
+      [<0>] exfat_write_begin+0x58/0xc0 [exfat]
+      [<0>] generic_perform_write+0xc8/0x248
+      [<0>] __generic_file_write_iter+0xb4/0xd8
+      [<0>] exfat_file_write_iter+0xb8/0x230 [exfat]
+  165422 167135 <FileNotFoundError> wchan=<FileNotFoundError>
+      <FileNotFoundError>
+---
+  120      85   0 0/22/5    3  118 <FileNotFoundError>
+--- STALL DUMP #12 at t=120s: D-state tasks (pid tid comm wchan)
+  59184 59184 kworker/u19:2+events_unbound wchan=drm_atomic_helper_wait_for_flip_done
+      [<0>] drm_atomic_helper_wait_for_flip_done+0x64/0xe0 [drm_kms_helper]
+      [<0>] vc4_atomic_commit_tail+0x1a8/0x960 [vc4]
+      [<0>] commit_tail+0xa8/0x1b0 [drm_kms_helper]
+      [<0>] commit_work+0x1c/0x30 [drm_kms_helper]
+      [<0>] process_one_work+0x158/0x3d0
+      [<0>] worker_thread+0x188/0x308
+      [<0>] kthread+0x118/0x128
+      [<0>] ret_from_fork+0x10/0x20
+  165422 165910 apertar-core wchan=exfat_write_inode
+      [<0>] exfat_write_inode+0x38/0xa0 [exfat]
+      [<0>] __writeback_single_inode+0x360/0x490
+      [<0>] writeback_single_inode+0xdc/0x1c0
+      [<0>] sync_inode_metadata+0x5c/0xa0
+      [<0>] __generic_file_fsync+0x88/0xf8
+      [<0>] exfat_file_fsync+0x34/0x98 [exfat]
+      [<0>] vfs_fsync_range+0x3c/0x90
+      [<0>] do_fsync+0x48/0xa0
+      [<0>] __arm64_sys_fsync+0x20/0x40
+      [<0>] invoke_syscall+0x50/0x120
+  165422 165913 apertar-core wchan=path_openat
+      [<0>] path_openat+0x54c/0x10a0
+      [<0>] do_filp_open+0xa8/0x168
+      [<0>] do_sys_openat2+0xd0/0x110
+      [<0>] __arm64_sys_openat+0x6c/0xc8
+      [<0>] invoke_syscall+0x50/0x120
+      [<0>] el0_svc_common.constprop.0+0x48/0xf0
+      [<0>] do_el0_svc+0x24/0x38
+      [<0>] el0_svc+0x30/0xf8
+      [<0>] el0t_64_sync_handler+0x120/0x130
+      [<0>] el0t_64_sync+0x190/0x198
+  165422 165914 apertar-core wchan=exfat_lookup
+      [<0>] exfat_lookup+0x58/0x218 [exfat]
+      [<0>] path_openat+0x7a8/0x10a0
+      [<0>] do_filp_open+0xa8/0x168
+      [<0>] do_sys_openat2+0xd0/0x110
+      [<0>] __arm64_sys_openat+0x6c/0xc8
+      [<0>] invoke_syscall+0x50/0x120
+      [<0>] el0_svc_common.constprop.0+0x48/0xf0
+      [<0>] do_el0_svc+0x24/0x38
+      [<0>] el0_svc+0x30/0xf8
+      [<0>] el0t_64_sync_handler+0x120/0x130
+  165422 165915 apertar-core wchan=exfat_get_block
+      [<0>] exfat_get_block+0x70/0x7d0 [exfat]
+      [<0>] __block_write_begin_int+0x13c/0x6e8
+      [<0>] block_write_begin+0x60/0x110
+      [<0>] exfat_write_begin+0x58/0xc0 [exfat]
+      [<0>] generic_perform_write+0xc8/0x248
+      [<0>] __generic_file_write_iter+0xb4/0xd8
+      [<0>] exfat_file_write_iter+0xb8/0x230 [exfat]
+      [<0>] vfs_write+0x24c/0x378
+      [<0>] ksys_write+0x7c/0x120
+      [<0>] __arm64_sys_write+0x24/0x40
+  165422 165916 apertar-core wchan=__bread_gfp
+      [<0>] __bread_gfp+0x160/0x188
+      [<0>] exfat_ent_set+0x5c/0x160 [exfat]
+      [<0>] exfat_alloc_cluster+0x1ec/0x350 [exfat]
+      [<0>] exfat_get_block+0x218/0x7d0 [exfat]
+      [<0>] __block_write_begin_int+0x13c/0x6e8
+      [<0>] block_write_begin+0x60/0x110
+      [<0>] exfat_write_begin+0x58/0xc0 [exfat]
+      [<0>] generic_perform_write+0xc8/0x248
+      [<0>] __generic_file_write_iter+0xb4/0xd8
+      [<0>] exfat_file_write_iter+0xb8/0x230 [exfat]
+---
+  121      91   0 1/21/5    3   96 <FileNotFoundError>
+--- STALL DUMP #13 at t=121s: D-state tasks (pid tid comm wchan)
+  64617 64617 kworker/u20:1+flush-179:0 wchan=mmc_blk_rw_wait
+      [<0>] mmc_blk_rw_wait+0x184/0x1b0
+      [<0>] mmc_blk_mq_issue_rq+0x3a4/0x8e0
+      [<0>] mmc_mq_queue_rq+0x12c/0x320
+      [<0>] blk_mq_dispatch_rq_list+0x10c/0x6f0
+      [<0>] __blk_mq_sched_dispatch_requests+0x4a0/0x580
+      [<0>] blk_mq_sched_dispatch_requests+0x38/0xa0
+      [<0>] blk_mq_run_hw_queue+0xd0/0x2e0
+      [<0>] blk_mq_flush_plug_list+0x134/0x620
+      [<0>] __blk_flush_plug+0xf8/0x160
+      [<0>] blk_finish_plug+0x40/0x60
+  165422 165910 apertar-core wchan=exfat_write_inode
+      [<0>] exfat_write_inode+0x38/0xa0 [exfat]
+      [<0>] __writeback_single_inode+0x360/0x490
+      [<0>] writeback_single_inode+0xdc/0x1c0
+      [<0>] sync_inode_metadata+0x5c/0xa0
+      [<0>] __generic_file_fsync+0x88/0xf8
+      [<0>] exfat_file_fsync+0x34/0x98 [exfat]
+      [<0>] vfs_fsync_range+0x3c/0x90
+      [<0>] do_fsync+0x48/0xa0
+      [<0>] __arm64_sys_fsync+0x20/0x40
+      [<0>] invoke_syscall+0x50/0x120
+  165422 165913 apertar-core wchan=path_openat
+      [<0>] path_openat+0x54c/0x10a0
+      [<0>] do_filp_open+0xa8/0x168
+      [<0>] do_sys_openat2+0xd0/0x110
+      [<0>] __arm64_sys_openat+0x6c/0xc8
+      [<0>] invoke_syscall+0x50/0x120
+      [<0>] el0_svc_common.constprop.0+0x48/0xf0
+      [<0>] do_el0_svc+0x24/0x38
+      [<0>] el0_svc+0x30/0xf8
+      [<0>] el0t_64_sync_handler+0x120/0x130
+      [<0>] el0t_64_sync+0x190/0x198
+  165422 165914 apertar-core wchan=exfat_lookup
+      [<0>] exfat_lookup+0x58/0x218 [exfat]
+      [<0>] path_openat+0x7a8/0x10a0
+      [<0>] do_filp_open+0xa8/0x168
+      [<0>] do_sys_openat2+0xd0/0x110
+      [<0>] __arm64_sys_openat+0x6c/0xc8
+      [<0>] invoke_syscall+0x50/0x120
+      [<0>] el0_svc_common.constprop.0+0x48/0xf0
+      [<0>] do_el0_svc+0x24/0x38
+      [<0>] el0_svc+0x30/0xf8
+      [<0>] el0t_64_sync_handler+0x120/0x130
+  165422 165915 apertar-core wchan=exfat_get_block
+      [<0>] exfat_get_block+0x70/0x7d0 [exfat]
+      [<0>] __block_write_begin_int+0x13c/0x6e8
+      [<0>] block_write_begin+0x60/0x110
+      [<0>] exfat_write_begin+0x58/0xc0 [exfat]
+      [<0>] generic_perform_write+0xc8/0x248
+      [<0>] __generic_file_write_iter+0xb4/0xd8
+      [<0>] exfat_file_write_iter+0xb8/0x230 [exfat]
+      [<0>] vfs_write+0x24c/0x378
+      [<0>] ksys_write+0x7c/0x120
+      [<0>] __arm64_sys_write+0x24/0x40
+  165422 165916 apertar-core wchan=__bread_gfp
+      [<0>] __bread_gfp+0x160/0x188
+      [<0>] exfat_ent_set+0x5c/0x160 [exfat]
+      [<0>] exfat_alloc_cluster+0x1ec/0x350 [exfat]
+      [<0>] exfat_get_block+0x218/0x7d0 [exfat]
+      [<0>] __block_write_begin_int+0x13c/0x6e8
+      [<0>] block_write_begin+0x60/0x110
+      [<0>] exfat_write_begin+0x58/0xc0 [exfat]
+      [<0>] generic_perform_write+0xc8/0x248
+      [<0>] __generic_file_write_iter+0xb4/0xd8
+      [<0>] exfat_file_write_iter+0xb8/0x230 [exfat]
+---
+  122     100   0 0/22/5    3   75 <FileNotFoundError>
+--- STALL DUMP #14 at t=122s: D-state tasks (pid tid comm wchan)
+  165422 165910 apertar-core wchan=exfat_write_inode
+      [<0>] exfat_write_inode+0x38/0xa0 [exfat]
+      [<0>] __writeback_single_inode+0x360/0x490
+      [<0>] writeback_single_inode+0xdc/0x1c0
+      [<0>] sync_inode_metadata+0x5c/0xa0
+      [<0>] __generic_file_fsync+0x88/0xf8
+      [<0>] exfat_file_fsync+0x34/0x98 [exfat]
+      [<0>] vfs_fsync_range+0x3c/0x90
+      [<0>] do_fsync+0x48/0xa0
+      [<0>] __arm64_sys_fsync+0x20/0x40
+      [<0>] invoke_syscall+0x50/0x120
+  165422 165913 apertar-core wchan=path_openat
+      [<0>] path_openat+0x54c/0x10a0
+      [<0>] do_filp_open+0xa8/0x168
+      [<0>] do_sys_openat2+0xd0/0x110
+      [<0>] __arm64_sys_openat+0x6c/0xc8
+      [<0>] invoke_syscall+0x50/0x120
+      [<0>] el0_svc_common.constprop.0+0x48/0xf0
+      [<0>] do_el0_svc+0x24/0x38
+      [<0>] el0_svc+0x30/0xf8
+      [<0>] el0t_64_sync_handler+0x120/0x130
+      [<0>] el0t_64_sync+0x190/0x198
+  165422 165914 apertar-core wchan=exfat_lookup
+      [<0>] exfat_lookup+0x58/0x218 [exfat]
+      [<0>] path_openat+0x7a8/0x10a0
+      [<0>] do_filp_open+0xa8/0x168
+      [<0>] do_sys_openat2+0xd0/0x110
+      [<0>] __arm64_sys_openat+0x6c/0xc8
+      [<0>] invoke_syscall+0x50/0x120
+      [<0>] el0_svc_common.constprop.0+0x48/0xf0
+      [<0>] do_el0_svc+0x24/0x38
+      [<0>] el0_svc+0x30/0xf8
+      [<0>] el0t_64_sync_handler+0x120/0x130
+  165422 165915 apertar-core wchan=exfat_get_block
+      [<0>] exfat_get_block+0x70/0x7d0 [exfat]
+      [<0>] __block_write_begin_int+0x13c/0x6e8
+      [<0>] block_write_begin+0x60/0x110
+      [<0>] exfat_write_begin+0x58/0xc0 [exfat]
+      [<0>] generic_perform_write+0xc8/0x248
+      [<0>] __generic_file_write_iter+0xb4/0xd8
+      [<0>] exfat_file_write_iter+0xb8/0x230 [exfat]
+      [<0>] vfs_write+0x24c/0x378
+      [<0>] ksys_write+0x7c/0x120
+      [<0>] __arm64_sys_write+0x24/0x40
+  165422 165916 apertar-core wchan=__bread_gfp
+      [<0>] __bread_gfp+0x160/0x188
+      [<0>] exfat_ent_set+0x5c/0x160 [exfat]
+      [<0>] exfat_alloc_cluster+0x1ec/0x350 [exfat]
+      [<0>] exfat_get_block+0x218/0x7d0 [exfat]
+      [<0>] __block_write_begin_int+0x13c/0x6e8
+      [<0>] block_write_begin+0x60/0x110
+      [<0>] exfat_write_begin+0x58/0xc0 [exfat]
+      [<0>] generic_perform_write+0xc8/0x248
+      [<0>] __generic_file_write_iter+0xb4/0xd8
+      [<0>] exfat_file_write_iter+0xb8/0x230 [exfat]
+---
+  123     107   0 0/22/5    3   46 <FileNotFoundError>
+--- STALL DUMP #15 at t=123s: D-state tasks (pid tid comm wchan)
+  165422 165910 apertar-core wchan=__wait_on_buffer
+      [<0>] __wait_on_buffer+0x34/0x48
+      [<0>] exfat_update_bhs+0x100/0x130 [exfat]
+      [<0>] exfat_put_dentry_set+0xc0/0xd0 [exfat]
+      [<0>] __exfat_write_inode+0x1d0/0x258 [exfat]
+      [<0>] exfat_write_inode+0x4c/0xa0 [exfat]
+      [<0>] __writeback_single_inode+0x360/0x490
+      [<0>] writeback_single_inode+0xdc/0x1c0
+      [<0>] sync_inode_metadata+0x5c/0xa0
+      [<0>] __generic_file_fsync+0x88/0xf8
+      [<0>] exfat_file_fsync+0x34/0x98 [exfat]
+  165422 165913 apertar-core wchan=exfat_lookup
+      [<0>] exfat_lookup+0x58/0x218 [exfat]
+      [<0>] path_openat+0x7a8/0x10a0
+      [<0>] do_filp_open+0xa8/0x168
+      [<0>] do_sys_openat2+0xd0/0x110
+      [<0>] __arm64_sys_openat+0x6c/0xc8
+      [<0>] invoke_syscall+0x50/0x120
+      [<0>] el0_svc_common.constprop.0+0x48/0xf0
+      [<0>] do_el0_svc+0x24/0x38
+      [<0>] el0_svc+0x30/0xf8
+      [<0>] el0t_64_sync_handler+0x120/0x130
+  165422 165914 apertar-core wchan=exfat_get_block
+      [<0>] exfat_get_block+0x70/0x7d0 [exfat]
+      [<0>] __block_write_begin_int+0x13c/0x6e8
+      [<0>] block_write_begin+0x60/0x110
+      [<0>] exfat_write_begin+0x58/0xc0 [exfat]
+      [<0>] generic_perform_write+0xc8/0x248
+      [<0>] __generic_file_write_iter+0xb4/0xd8
+      [<0>] exfat_file_write_iter+0xb8/0x230 [exfat]
+      [<0>] vfs_write+0x24c/0x378
+      [<0>] ksys_write+0x7c/0x120
+      [<0>] __arm64_sys_write+0x24/0x40
+  165422 165915 apertar-core wchan=exfat_get_block
+      [<0>] exfat_get_block+0x70/0x7d0 [exfat]
+      [<0>] __block_write_begin_int+0x13c/0x6e8
+      [<0>] block_write_begin+0x60/0x110
+      [<0>] exfat_write_begin+0x58/0xc0 [exfat]
+      [<0>] generic_perform_write+0xc8/0x248
+      [<0>] __generic_file_write_iter+0xb4/0xd8
+      [<0>] exfat_file_write_iter+0xb8/0x230 [exfat]
+      [<0>] vfs_write+0x24c/0x378
+      [<0>] ksys_write+0x7c/0x120
+      [<0>] __arm64_sys_write+0x24/0x40
+  165422 165916 apertar-core wchan=exfat_get_block
+      [<0>] exfat_get_block+0x70/0x7d0 [exfat]
+      [<0>] __block_write_begin_int+0x13c/0x6e8
+      [<0>] block_write_begin+0x60/0x110
+      [<0>] exfat_write_begin+0x58/0xc0 [exfat]
+      [<0>] generic_perform_write+0xc8/0x248
+      [<0>] __generic_file_write_iter+0xb4/0xd8
+      [<0>] exfat_file_write_iter+0xb8/0x230 [exfat]
+      [<0>] vfs_write+0x24c/0x378
+      [<0>] ksys_write+0x7c/0x120
+      [<0>] __arm64_sys_write+0x24/0x40
+  165777 165777 kworker/u19:0+events_unbound wchan=dma_fence_default_wait
+      [<0>] dma_fence_default_wait+0x1b8/0x1e8
+      [<0>] dma_fence_wait_timeout+0x1a0/0x1f0
+      [<0>] drm_atomic_helper_wait_for_fences+0x180/0x248 [drm_kms_helper]
+      [<0>] commit_tail+0x40/0x1b0 [drm_kms_helper]
+      [<0>] commit_work+0x1c/0x30 [drm_kms_helper]
+      [<0>] process_one_work+0x158/0x3d0
+      [<0>] worker_thread+0x188/0x308
+      [<0>] kthread+0x118/0x128
+      [<0>] ret_from_fork+0x10/0x20
+---
+  124     544   0 4/23/0    5    1 <FileNotFoundError>
+  125     440   0 2/25/0    2    0 <FileNotFoundError>
+  126     415   0 2/25/0    2    1 <FileNotFoundError>
+  127     420   0 2/25/0    0    2 <FileNotFoundError>
+  128     411   0 5/22/0    0    3 <FileNotFoundError>
+  129     415   0 2/25/0    3    0 <FileNotFoundError>
+  130     427   0 1/26/0    0    1 <FileNotFoundError>
+  131     403   0 1/26/0    0    0 <FileNotFoundError>
+  132     414   0 1/25/1    2    0 <FileNotFoundError>
+  133     414   0 2/25/0    0    0 <FileNotFoundError>
+  134     418   0 1/26/0    1    0 <FileNotFoundError>
+  135     399   0 1/26/0    2    0 <FileNotFoundError>
+  136     415   0 1/26/0    2    0 <FileNotFoundError>
+  137     415   0 1/26/0    3    0 <FileNotFoundError>
+  138     415   0 2/25/0    2    0 <FileNotFoundError>
+  139     415   0 3/12/0    0    0 <FileNotFoundError>
+  140     415   0 4/23/0    0    0 <FileNotFoundError>
+  141     407   0 1/26/0    0    2 <FileNotFoundError>
+  142     409   0 1/26/0    0    3 <FileNotFoundError>
+  143     413   0 2/25/0    2    1 <FileNotFoundError>
+  144     418   0 2/25/0    0    3 <FileNotFoundError>
+  145     412   0 2/25/0    1    0 <FileNotFoundError>
+  146     406   0 3/24/0    0    3 <FileNotFoundError>
+  147     418   0 1/26/0    0    1 <FileNotFoundError>
+  148     417   0 1/26/0    0    2 <FileNotFoundError>
+  149     420   0 1/26/0    1    0 <FileNotFoundError>
+  150     415   0 2/25/0    2    0 <FileNotFoundError>
+  151     398   0 2/25/0    3    0 <FileNotFoundError>
+  152     415   0 2/25/0    1    0 <FileNotFoundError>
+  153     425   0 1/26/0    0    1 <FileNotFoundError>
+  154     405   0 3/24/0    4    0 <FileNotFoundError>
+  155     427   0 1/26/0    0    1 <FileNotFoundError>
+  156     417   0 1/26/0    0    2 <FileNotFoundError>
+  157     397   0 1/26/0    0    2 <FileNotFoundError>
+  158     408   0 1/26/0    0    3 <FileNotFoundError>
+  159     424   0 2/25/0    1    0 <FileNotFoundError>
+  160     417   0 2/25/0    3    0 <FileNotFoundError>
+  161     398   0 2/25/0    2    2 <FileNotFoundError>
+  162     415   0 3/24/0    1    0 <FileNotFoundError>
+  163     406   0 1/26/0    0    2 <FileNotFoundError>
+  164     416   0 1/26/0    0    2 <FileNotFoundError>
+  165     412   0 1/26/0    0    3 <FileNotFoundError>
+  166     425   0 1/26/0    0    0 <FileNotFoundError>
+  167     403   0 1/26/0    0    3 <FileNotFoundError>
+  168     120   0 1/25/1    0   77 <FileNotFoundError>
+  169      79   0 0/22/5    2   82 <FileNotFoundError>
+--- STALL DUMP #16 at t=169s: D-state tasks (pid tid comm wchan)
+  165422 165910 apertar-core wchan=exfat_write_inode
+      [<0>] exfat_write_inode+0x38/0xa0 [exfat]
+      [<0>] __writeback_single_inode+0x360/0x490
+      [<0>] writeback_single_inode+0xdc/0x1c0
+      [<0>] sync_inode_metadata+0x5c/0xa0
+      [<0>] __generic_file_fsync+0x88/0xf8
+      [<0>] exfat_file_fsync+0x34/0x98 [exfat]
+      [<0>] vfs_fsync_range+0x3c/0x90
+      [<0>] do_fsync+0x48/0xa0
+      [<0>] __arm64_sys_fsync+0x20/0x40
+      [<0>] invoke_syscall+0x50/0x120
+  165422 165913 apertar-core wchan=path_openat
+      [<0>] path_openat+0x54c/0x10a0
+      [<0>] do_filp_open+0xa8/0x168
+      [<0>] do_sys_openat2+0xd0/0x110
+      [<0>] __arm64_sys_openat+0x6c/0xc8
+      [<0>] invoke_syscall+0x50/0x120
+      [<0>] el0_svc_common.constprop.0+0x48/0xf0
+      [<0>] do_el0_svc+0x24/0x38
+      [<0>] el0_svc+0x30/0xf8
+      [<0>] el0t_64_sync_handler+0x120/0x130
+      [<0>] el0t_64_sync+0x190/0x198
+  165422 165914 apertar-core wchan=exfat_lookup
+      [<0>] exfat_lookup+0x58/0x218 [exfat]
+      [<0>] path_openat+0x7a8/0x10a0
+      [<0>] do_filp_open+0xa8/0x168
+      [<0>] do_sys_openat2+0xd0/0x110
+      [<0>] __arm64_sys_openat+0x6c/0xc8
+      [<0>] invoke_syscall+0x50/0x120
+      [<0>] el0_svc_common.constprop.0+0x48/0xf0
+      [<0>] do_el0_svc+0x24/0x38
+      [<0>] el0_svc+0x30/0xf8
+      [<0>] el0t_64_sync_handler+0x120/0x130
+  165422 165915 apertar-core wchan=__bread_gfp
+      [<0>] __bread_gfp+0x160/0x188
+      [<0>] exfat_ent_set+0x5c/0x160 [exfat]
+      [<0>] exfat_alloc_cluster+0x1ec/0x350 [exfat]
+      [<0>] exfat_get_block+0x218/0x7d0 [exfat]
+      [<0>] __block_write_begin_int+0x13c/0x6e8
+      [<0>] block_write_begin+0x60/0x110
+      [<0>] exfat_write_begin+0x58/0xc0 [exfat]
+      [<0>] generic_perform_write+0xc8/0x248
+      [<0>] __generic_file_write_iter+0xb4/0xd8
+      [<0>] exfat_file_write_iter+0xb8/0x230 [exfat]
+  165422 165916 apertar-core wchan=exfat_get_block
+      [<0>] exfat_get_block+0x70/0x7d0 [exfat]
+      [<0>] __block_write_begin_int+0x13c/0x6e8
+      [<0>] block_write_begin+0x60/0x110
+      [<0>] exfat_write_begin+0x58/0xc0 [exfat]
+      [<0>] generic_perform_write+0xc8/0x248
+      [<0>] __generic_file_write_iter+0xb4/0xd8
+      [<0>] exfat_file_write_iter+0xb8/0x230 [exfat]
+      [<0>] vfs_write+0x24c/0x378
+      [<0>] ksys_write+0x7c/0x120
+      [<0>] __arm64_sys_write+0x24/0x40
+  165974 165974 kworker/u20:2+events_unbound wchan=dma_fence_default_wait
+      [<0>] dma_fence_default_wait+0x1b8/0x1e8
+      [<0>] dma_fence_wait_timeout+0x1a0/0x1f0
+      [<0>] drm_atomic_helper_wait_for_fences+0x180/0x248 [drm_kms_helper]
+      [<0>] commit_tail+0x40/0x1b0 [drm_kms_helper]
+      [<0>] commit_work+0x1c/0x30 [drm_kms_helper]
+      [<0>] process_one_work+0x158/0x3d0
+      [<0>] worker_thread+0x188/0x308
+      [<0>] kthread+0x118/0x128
+      [<0>] ret_from_fork+0x10/0x20
+---
+  170      85   0 1/21/5    2   63 <FileNotFoundError>
+--- STALL DUMP #17 at t=170s: D-state tasks (pid tid comm wchan)
+  165422 165910 apertar-core wchan=exfat_write_inode
+      [<0>] exfat_write_inode+0x38/0xa0 [exfat]
+      [<0>] __writeback_single_inode+0x360/0x490
+      [<0>] writeback_single_inode+0xdc/0x1c0
+      [<0>] sync_inode_metadata+0x5c/0xa0
+      [<0>] __generic_file_fsync+0x88/0xf8
+      [<0>] exfat_file_fsync+0x34/0x98 [exfat]
+      [<0>] vfs_fsync_range+0x3c/0x90
+      [<0>] do_fsync+0x48/0xa0
+      [<0>] __arm64_sys_fsync+0x20/0x40
+      [<0>] invoke_syscall+0x50/0x120
+  165422 165913 apertar-core wchan=path_openat
+      [<0>] path_openat+0x54c/0x10a0
+      [<0>] do_filp_open+0xa8/0x168
+      [<0>] do_sys_openat2+0xd0/0x110
+      [<0>] __arm64_sys_openat+0x6c/0xc8
+      [<0>] invoke_syscall+0x50/0x120
+      [<0>] el0_svc_common.constprop.0+0x48/0xf0
+      [<0>] do_el0_svc+0x24/0x38
+      [<0>] el0_svc+0x30/0xf8
+      [<0>] el0t_64_sync_handler+0x120/0x130
+      [<0>] el0t_64_sync+0x190/0x198
+  165422 165914 apertar-core wchan=exfat_lookup
+      [<0>] exfat_lookup+0x58/0x218 [exfat]
+      [<0>] path_openat+0x7a8/0x10a0
+      [<0>] do_filp_open+0xa8/0x168
+      [<0>] do_sys_openat2+0xd0/0x110
+      [<0>] __arm64_sys_openat+0x6c/0xc8
+      [<0>] invoke_syscall+0x50/0x120
+      [<0>] el0_svc_common.constprop.0+0x48/0xf0
+      [<0>] do_el0_svc+0x24/0x38
+      [<0>] el0_svc+0x30/0xf8
+      [<0>] el0t_64_sync_handler+0x120/0x130
+  165422 165915 apertar-core wchan=__bread_gfp
+      [<0>] __bread_gfp+0x160/0x188
+      [<0>] exfat_ent_set+0x5c/0x160 [exfat]
+      [<0>] exfat_alloc_cluster+0x1ec/0x350 [exfat]
+      [<0>] exfat_get_block+0x218/0x7d0 [exfat]
+      [<0>] __block_write_begin_int+0x13c/0x6e8
+      [<0>] block_write_begin+0x60/0x110
+      [<0>] exfat_write_begin+0x58/0xc0 [exfat]
+      [<0>] generic_perform_write+0xc8/0x248
+      [<0>] __generic_file_write_iter+0xb4/0xd8
+      [<0>] exfat_file_write_iter+0xb8/0x230 [exfat]
+  165422 165916 apertar-core wchan=exfat_get_block
+      [<0>] exfat_get_block+0x70/0x7d0 [exfat]
+      [<0>] __block_write_begin_int+0x13c/0x6e8
+      [<0>] block_write_begin+0x60/0x110
+      [<0>] exfat_write_begin+0x58/0xc0 [exfat]
+      [<0>] generic_perform_write+0xc8/0x248
+      [<0>] __generic_file_write_iter+0xb4/0xd8
+      [<0>] exfat_file_write_iter+0xb8/0x230 [exfat]
+      [<0>] vfs_write+0x24c/0x378
+      [<0>] ksys_write+0x7c/0x120
+      [<0>] __arm64_sys_write+0x24/0x40
+---
+  171      91   0 0/22/5    2   41 <FileNotFoundError>
+--- STALL DUMP #18 at t=171s: D-state tasks (pid tid comm wchan)
+  165422 165910 apertar-core wchan=exfat_write_inode
+      [<0>] exfat_write_inode+0x38/0xa0 [exfat]
+      [<0>] __writeback_single_inode+0x360/0x490
+      [<0>] writeback_single_inode+0xdc/0x1c0
+      [<0>] sync_inode_metadata+0x5c/0xa0
+      [<0>] __generic_file_fsync+0x88/0xf8
+      [<0>] exfat_file_fsync+0x34/0x98 [exfat]
+      [<0>] vfs_fsync_range+0x3c/0x90
+      [<0>] do_fsync+0x48/0xa0
+      [<0>] __arm64_sys_fsync+0x20/0x40
+      [<0>] invoke_syscall+0x50/0x120
+  165422 165913 apertar-core wchan=path_openat
+      [<0>] path_openat+0x54c/0x10a0
+      [<0>] do_filp_open+0xa8/0x168
+      [<0>] do_sys_openat2+0xd0/0x110
+      [<0>] __arm64_sys_openat+0x6c/0xc8
+      [<0>] invoke_syscall+0x50/0x120
+      [<0>] el0_svc_common.constprop.0+0x48/0xf0
+      [<0>] do_el0_svc+0x24/0x38
+      [<0>] el0_svc+0x30/0xf8
+      [<0>] el0t_64_sync_handler+0x120/0x130
+      [<0>] el0t_64_sync+0x190/0x198
+  165422 165914 apertar-core wchan=exfat_lookup
+      [<0>] exfat_lookup+0x58/0x218 [exfat]
+      [<0>] path_openat+0x7a8/0x10a0
+      [<0>] do_filp_open+0xa8/0x168
+      [<0>] do_sys_openat2+0xd0/0x110
+      [<0>] __arm64_sys_openat+0x6c/0xc8
+      [<0>] invoke_syscall+0x50/0x120
+      [<0>] el0_svc_common.constprop.0+0x48/0xf0
+      [<0>] do_el0_svc+0x24/0x38
+      [<0>] el0_svc+0x30/0xf8
+      [<0>] el0t_64_sync_handler+0x120/0x130
+  165422 165915 apertar-core wchan=__bread_gfp
+      [<0>] __bread_gfp+0x160/0x188
+      [<0>] exfat_ent_set+0x5c/0x160 [exfat]
+      [<0>] exfat_alloc_cluster+0x1ec/0x350 [exfat]
+      [<0>] exfat_get_block+0x218/0x7d0 [exfat]
+      [<0>] __block_write_begin_int+0x13c/0x6e8
+      [<0>] block_write_begin+0x60/0x110
+      [<0>] exfat_write_begin+0x58/0xc0 [exfat]
+      [<0>] generic_perform_write+0xc8/0x248
+      [<0>] __generic_file_write_iter+0xb4/0xd8
+      [<0>] exfat_file_write_iter+0xb8/0x230 [exfat]
+  165422 165916 apertar-core wchan=exfat_get_block
+      [<0>] exfat_get_block+0x70/0x7d0 [exfat]
+      [<0>] __block_write_begin_int+0x13c/0x6e8
+      [<0>] block_write_begin+0x60/0x110
+      [<0>] exfat_write_begin+0x58/0xc0 [exfat]
+      [<0>] generic_perform_write+0xc8/0x248
+      [<0>] __generic_file_write_iter+0xb4/0xd8
+      [<0>] exfat_file_write_iter+0xb8/0x230 [exfat]
+      [<0>] vfs_write+0x24c/0x378
+      [<0>] ksys_write+0x7c/0x120
+      [<0>] __arm64_sys_write+0x24/0x40
+---
+  172      96   0 0/22/5    3   17 <FileNotFoundError>
+--- STALL DUMP #19 at t=172s: D-state tasks (pid tid comm wchan)
+  59184 59184 kworker/u19:2+events_unbound wchan=dma_fence_default_wait
+      [<0>] dma_fence_default_wait+0x1b8/0x1e8
+      [<0>] dma_fence_wait_timeout+0x1a0/0x1f0
+      [<0>] drm_atomic_helper_wait_for_fences+0x180/0x248 [drm_kms_helper]
+      [<0>] commit_tail+0x40/0x1b0 [drm_kms_helper]
+      [<0>] commit_work+0x1c/0x30 [drm_kms_helper]
+      [<0>] process_one_work+0x158/0x3d0
+      [<0>] worker_thread+0x188/0x308
+      [<0>] kthread+0x118/0x128
+      [<0>] ret_from_fork+0x10/0x20
+  165422 165910 apertar-core wchan=__wait_on_buffer
+      [<0>] __wait_on_buffer+0x34/0x48
+      [<0>] exfat_update_bhs+0x100/0x130 [exfat]
+      [<0>] exfat_put_dentry_set+0xc0/0xd0 [exfat]
+      [<0>] __exfat_write_inode+0x1d0/0x258 [exfat]
+      [<0>] exfat_write_inode+0x4c/0xa0 [exfat]
+      [<0>] __writeback_single_inode+0x360/0x490
+      [<0>] writeback_single_inode+0xdc/0x1c0
+      [<0>] sync_inode_metadata+0x5c/0xa0
+      [<0>] __generic_file_fsync+0x88/0xf8
+      [<0>] exfat_file_fsync+0x34/0x98 [exfat]
+  165422 165913 apertar-core wchan=exfat_lookup
+      [<0>] exfat_lookup+0x58/0x218 [exfat]
+      [<0>] path_openat+0x7a8/0x10a0
+      [<0>] do_filp_open+0xa8/0x168
+      [<0>] do_sys_openat2+0xd0/0x110
+      [<0>] __arm64_sys_openat+0x6c/0xc8
+      [<0>] invoke_syscall+0x50/0x120
+      [<0>] el0_svc_common.constprop.0+0x48/0xf0
+      [<0>] do_el0_svc+0x24/0x38
+      [<0>] el0_svc+0x30/0xf8
+      [<0>] el0t_64_sync_handler+0x120/0x130
+  165422 165914 apertar-core wchan=exfat_get_block
+      [<0>] exfat_get_block+0x70/0x7d0 [exfat]
+      [<0>] __block_write_begin_int+0x13c/0x6e8
+      [<0>] block_write_begin+0x60/0x110
+      [<0>] exfat_write_begin+0x58/0xc0 [exfat]
+      [<0>] generic_perform_write+0xc8/0x248
+      [<0>] __generic_file_write_iter+0xb4/0xd8
+      [<0>] exfat_file_write_iter+0xb8/0x230 [exfat]
+      [<0>] vfs_write+0x24c/0x378
+      [<0>] ksys_write+0x7c/0x120
+      [<0>] __arm64_sys_write+0x24/0x40
+  165422 165915 apertar-core wchan=exfat_get_block
+      [<0>] exfat_get_block+0x70/0x7d0 [exfat]
+      [<0>] __block_write_begin_int+0x13c/0x6e8
+      [<0>] block_write_begin+0x60/0x110
+      [<0>] exfat_write_begin+0x58/0xc0 [exfat]
+      [<0>] generic_perform_write+0xc8/0x248
+      [<0>] __generic_file_write_iter+0xb4/0xd8
+      [<0>] exfat_file_write_iter+0xb8/0x230 [exfat]
+      [<0>] vfs_write+0x24c/0x378
+      [<0>] ksys_write+0x7c/0x120
+      [<0>] __arm64_sys_write+0x24/0x40
+  165422 165916 apertar-core wchan=exfat_get_block
+      [<0>] exfat_get_block+0x70/0x7d0 [exfat]
+      [<0>] __block_write_begin_int+0x13c/0x6e8
+      [<0>] block_write_begin+0x60/0x110
+      [<0>] exfat_write_begin+0x58/0xc0 [exfat]
+      [<0>] generic_perform_write+0xc8/0x248
+      [<0>] __generic_file_write_iter+0xb4/0xd8
+      [<0>] exfat_file_write_iter+0xb8/0x230 [exfat]
+      [<0>] vfs_write+0x24c/0x378
+      [<0>] ksys_write+0x7c/0x120
+      [<0>] __arm64_sys_write+0x24/0x40
+---
+  173      96   0 5/22/0   10   18 <FileNotFoundError>
+  174     276   0 7/20/0    7    0 <FileNotFoundError>
+  175     510   0 3/23/1    0    2 <FileNotFoundError>
+  176     395   0 1/26/0    0    2 <FileNotFoundError>
+  177     406   0 1/26/0    3    0 <FileNotFoundError>
+  178     413   0 2/25/0    0    0 <FileNotFoundError>
+  179     401   0 2/25/0    3    0 <FileNotFoundError>
+  180     420   0 2/26/0    0    2 <FileNotFoundError>
+  181     427   0 1/26/0    2    0 <FileNotFoundError>
+  182     415   0 2/26/0    2    0 <FileNotFoundError>
+  183     398   0 2/25/0    3    1 <FileNotFoundError>
+  184     415   0 3/25/0    3    0 <FileNotFoundError>
+  185     417   0 2/25/0    1    2 <FileNotFoundError>
+  186     414   0 2/25/0    1    3 <FileNotFoundError>
+  187     426   0 2/25/0    0    2 <FileNotFoundError>
+  188     416   0 2/11/0    0    0 <FileNotFoundError>
+  189     419   0 1/26/0    1    0 <FileNotFoundError>
+  190     404   0 1/26/0    0    2 <FileNotFoundError>
+  191     410   0 3/24/0    3    0 <FileNotFoundError>
+  192     415   0 2/25/0    3    0 <FileNotFoundError>
+  193     415   0 2/25/0    1    0 <FileNotFoundError>
+  194     415   0 2/25/0    3    0 <FileNotFoundError>
+  195     415   0 3/24/0    3    0 <FileNotFoundError>
+  196     415   0 1/26/0    2    0 <FileNotFoundError>
+  197     415   0 2/25/0    1    0 <FileNotFoundError>
+  198     407   0 1/26/0    0    2 <FileNotFoundError>
+  199     407   0 1/26/0    0    0 <FileNotFoundError>
+  200     399   0 2/25/0    1    2 <FileNotFoundError>
+  201     412   0 1/26/0    0    1 <FileNotFoundError>
+  202     417   0 1/26/0    1    0 <FileNotFoundError>
+  203     410   0 2/25/0    0    1 <FileNotFoundError>
+  204     420   0 2/25/0    0    0 <FileNotFoundError>
+  205     399   0 5/22/0    3    0 <FileNotFoundError>
+  206     415   0 2/25/0    0    0 <FileNotFoundError>
+  207     415   0 2/25/0    3    0 <FileNotFoundError>
+  208     415   0 6/21/0    3    0 <FileNotFoundError>
+  209     415   0 3/24/0    1    0 <FileNotFoundError>
+  210     415   0 1/26/0    3    0 <FileNotFoundError>
+  211     416   0 1/26/0    0    3 <FileNotFoundError>
+  212     414   0 2/25/0    0    0 <FileNotFoundError>
+  213     412   0 2/25/0    0    1 <FileNotFoundError>
+  214     403   0 2/25/0    0    4 <FileNotFoundError>
+  215     413   0 1/26/0    1    0 <FileNotFoundError>
+  216     398   0 2/25/0    1    0 <FileNotFoundError>
+  217     400   0 2/25/0    2    1 <FileNotFoundError>
+  218     359   0 1/21/5    1    9 <FileNotFoundError>
+  219      67   0 2/20/5    4   21 <FileNotFoundError>
+--- STALL DUMP #20 at t=219s: D-state tasks (pid tid comm wchan)
+  165422 165910 apertar-core wchan=exfat_get_block
+      [<0>] exfat_get_block+0x70/0x7d0 [exfat]
+      [<0>] __block_write_begin_int+0x13c/0x6e8
+      [<0>] block_write_begin+0x60/0x110
+      [<0>] exfat_write_begin+0x58/0xc0 [exfat]
+      [<0>] generic_perform_write+0xc8/0x248
+      [<0>] __generic_file_write_iter+0xb4/0xd8
+      [<0>] exfat_file_write_iter+0xb8/0x230 [exfat]
+      [<0>] vfs_write+0x24c/0x378
+      [<0>] ksys_write+0x7c/0x120
+      [<0>] __arm64_sys_write+0x24/0x40
+  165422 165913 apertar-core wchan=exfat_get_block
+      [<0>] exfat_get_block+0x70/0x7d0 [exfat]
+      [<0>] __block_write_begin_int+0x13c/0x6e8
+      [<0>] block_write_begin+0x60/0x110
+      [<0>] exfat_write_begin+0x58/0xc0 [exfat]
+      [<0>] generic_perform_write+0xc8/0x248
+      [<0>] __generic_file_write_iter+0xb4/0xd8
+      [<0>] exfat_file_write_iter+0xb8/0x230 [exfat]
+      [<0>] vfs_write+0x24c/0x378
+      [<0>] ksys_write+0x7c/0x120
+      [<0>] __arm64_sys_write+0x24/0x40
+  165422 165914 apertar-core wchan=exfat_get_block
+      [<0>] exfat_get_block+0x70/0x7d0 [exfat]
+      [<0>] __block_write_begin_int+0x13c/0x6e8
+      [<0>] block_write_begin+0x60/0x110
+      [<0>] exfat_write_begin+0x58/0xc0 [exfat]
+      [<0>] generic_perform_write+0xc8/0x248
+      [<0>] __generic_file_write_iter+0xb4/0xd8
+      [<0>] exfat_file_write_iter+0xb8/0x230 [exfat]
+      [<0>] vfs_write+0x24c/0x378
+      [<0>] ksys_write+0x7c/0x120
+      [<0>] __arm64_sys_write+0x24/0x40
+  165422 165915 apertar-core wchan=exfat_get_block
+      [<0>] exfat_get_block+0x70/0x7d0 [exfat]
+      [<0>] __block_write_begin_int+0x13c/0x6e8
+      [<0>] block_write_begin+0x60/0x110
+      [<0>] exfat_write_begin+0x58/0xc0 [exfat]
+      [<0>] generic_perform_write+0xc8/0x248
+      [<0>] __generic_file_write_iter+0xb4/0xd8
+      [<0>] exfat_file_write_iter+0xb8/0x230 [exfat]
+      [<0>] vfs_write+0x24c/0x378
+      [<0>] ksys_write+0x7c/0x120
+      [<0>] __arm64_sys_write+0x24/0x40
+  165422 165916 apertar-core wchan=__bread_gfp
+      [<0>] __bread_gfp+0x160/0x188
+      [<0>] exfat_ent_set+0x5c/0x160 [exfat]
+      [<0>] exfat_alloc_cluster+0x1ec/0x350 [exfat]
+      [<0>] exfat_get_block+0x218/0x7d0 [exfat]
+      [<0>] __block_write_begin_int+0x13c/0x6e8
+      [<0>] block_write_begin+0x60/0x110
+      [<0>] exfat_write_begin+0x58/0xc0 [exfat]
+      [<0>] generic_perform_write+0xc8/0x248
+      [<0>] __generic_file_write_iter+0xb4/0xd8
+      [<0>] exfat_file_write_iter+0xb8/0x230 [exfat]
+---
+  220      78   0 4/21/2    8   22 <FileNotFoundError>
+  221      82   0 0/22/5    5   14 <FileNotFoundError>
+--- STALL DUMP #21 at t=221s: D-state tasks (pid tid comm wchan)
+  165422 165910 apertar-core wchan=__wait_on_buffer
+      [<0>] __wait_on_buffer+0x34/0x48
+      [<0>] exfat_update_bhs+0x100/0x130 [exfat]
+      [<0>] exfat_put_dentry_set+0xc0/0xd0 [exfat]
+      [<0>] __exfat_write_inode+0x1d0/0x258 [exfat]
+      [<0>] exfat_write_inode+0x4c/0xa0 [exfat]
+      [<0>] __writeback_single_inode+0x360/0x490
+      [<0>] writeback_single_inode+0xdc/0x1c0
+      [<0>] sync_inode_metadata+0x5c/0xa0
+      [<0>] __generic_file_fsync+0x88/0xf8
+      [<0>] exfat_file_fsync+0x34/0x98 [exfat]
+  165422 165913 apertar-core wchan=exfat_get_block
+      [<0>] exfat_get_block+0x70/0x7d0 [exfat]
+      [<0>] __block_write_begin_int+0x13c/0x6e8
+      [<0>] block_write_begin+0x60/0x110
+      [<0>] exfat_write_begin+0x58/0xc0 [exfat]
+      [<0>] generic_perform_write+0xc8/0x248
+      [<0>] __generic_file_write_iter+0xb4/0xd8
+      [<0>] exfat_file_write_iter+0xb8/0x230 [exfat]
+      [<0>] vfs_write+0x24c/0x378
+      [<0>] ksys_write+0x7c/0x120
+      [<0>] __arm64_sys_write+0x24/0x40
+  165422 165914 apertar-core wchan=exfat_get_block
+      [<0>] exfat_get_block+0x70/0x7d0 [exfat]
+      [<0>] __block_write_begin_int+0x13c/0x6e8
+      [<0>] block_write_begin+0x60/0x110
+      [<0>] exfat_write_begin+0x58/0xc0 [exfat]
+      [<0>] generic_perform_write+0xc8/0x248
+      [<0>] __generic_file_write_iter+0xb4/0xd8
+      [<0>] exfat_file_write_iter+0xb8/0x230 [exfat]
+      [<0>] vfs_write+0x24c/0x378
+      [<0>] ksys_write+0x7c/0x120
+      [<0>] __arm64_sys_write+0x24/0x40
+  165422 165915 apertar-core wchan=exfat_get_block
+      [<0>] exfat_get_block+0x70/0x7d0 [exfat]
+      [<0>] __block_write_begin_int+0x13c/0x6e8
+      [<0>] block_write_begin+0x60/0x110
+      [<0>] exfat_write_begin+0x58/0xc0 [exfat]
+      [<0>] generic_perform_write+0xc8/0x248
+      [<0>] __generic_file_write_iter+0xb4/0xd8
+      [<0>] exfat_file_write_iter+0xb8/0x230 [exfat]
+      [<0>] vfs_write+0x24c/0x378
+      [<0>] ksys_write+0x7c/0x120
+      [<0>] __arm64_sys_write+0x24/0x40
+  165422 165916 apertar-core wchan=exfat_create
+      [<0>] exfat_create+0x78/0x1c0 [exfat]
+      [<0>] path_openat+0xec4/0x10a0
+      [<0>] do_filp_open+0xa8/0x168
+      [<0>] do_sys_openat2+0xd0/0x110
+      [<0>] __arm64_sys_openat+0x6c/0xc8
+      [<0>] invoke_syscall+0x50/0x120
+      [<0>] el0_svc_common.constprop.0+0x48/0xf0
+      [<0>] do_el0_svc+0x24/0x38
+      [<0>] el0_svc+0x30/0xf8
+      [<0>] el0t_64_sync_handler+0x120/0x130
+---
+  222      86   0 3/22/2    7   22 <FileNotFoundError>
+  223      97   0 0/22/5    5   22 <FileNotFoundError>
+--- STALL DUMP #22 at t=223s: D-state tasks (pid tid comm wchan)
+  165422 165910 apertar-core wchan=folio_wait_bit_common
+      [<0>] folio_wait_bit_common+0x170/0x3b8
+      [<0>] folio_wait_bit+0x20/0x38
+      [<0>] folio_wait_writeback+0x50/0xd0
+      [<0>] __filemap_fdatawait_range+0x98/0x100
+      [<0>] file_write_and_wait_range+0xb0/0xe8
+      [<0>] __generic_file_fsync+0x30/0xf8
+      [<0>] exfat_file_fsync+0x34/0x98 [exfat]
+      [<0>] vfs_fsync_range+0x3c/0x90
+      [<0>] do_fsync+0x48/0xa0
+      [<0>] __arm64_sys_fsync+0x20/0x40
+  165422 165913 apertar-core wchan=exfat_get_block
+      [<0>] exfat_get_block+0x70/0x7d0 [exfat]
+      [<0>] __block_write_begin_int+0x13c/0x6e8
+      [<0>] block_write_begin+0x60/0x110
+      [<0>] exfat_write_begin+0x58/0xc0 [exfat]
+      [<0>] generic_perform_write+0xc8/0x248
+      [<0>] __generic_file_write_iter+0xb4/0xd8
+      [<0>] exfat_file_write_iter+0xb8/0x230 [exfat]
+      [<0>] vfs_write+0x24c/0x378
+      [<0>] ksys_write+0x7c/0x120
+      [<0>] __arm64_sys_write+0x24/0x40
+  165422 165914 apertar-core wchan=__bread_gfp
+      [<0>] __bread_gfp+0x160/0x188
+      [<0>] exfat_ent_set+0x5c/0x160 [exfat]
+      [<0>] exfat_alloc_cluster+0x1ec/0x350 [exfat]
+      [<0>] exfat_get_block+0x218/0x7d0 [exfat]
+      [<0>] __block_write_begin_int+0x13c/0x6e8
+      [<0>] block_write_begin+0x60/0x110
+      [<0>] exfat_write_begin+0x58/0xc0 [exfat]
+      [<0>] generic_perform_write+0xc8/0x248
+      [<0>] __generic_file_write_iter+0xb4/0xd8
+      [<0>] exfat_file_write_iter+0xb8/0x230 [exfat]
+  165422 165915 apertar-core wchan=exfat_get_block
+      [<0>] exfat_get_block+0x70/0x7d0 [exfat]
+      [<0>] __block_write_begin_int+0x13c/0x6e8
+      [<0>] block_write_begin+0x60/0x110
+      [<0>] exfat_write_begin+0x58/0xc0 [exfat]
+      [<0>] generic_perform_write+0xc8/0x248
+      [<0>] __generic_file_write_iter+0xb4/0xd8
+      [<0>] exfat_file_write_iter+0xb8/0x230 [exfat]
+      [<0>] vfs_write+0x24c/0x378
+      [<0>] ksys_write+0x7c/0x120
+      [<0>] __arm64_sys_write+0x24/0x40
+  165422 165916 apertar-core wchan=exfat_get_block
+      [<0>] exfat_get_block+0x70/0x7d0 [exfat]
+      [<0>] __block_write_begin_int+0x13c/0x6e8
+      [<0>] block_write_begin+0x60/0x110
+      [<0>] exfat_write_begin+0x58/0xc0 [exfat]
+      [<0>] generic_perform_write+0xc8/0x248
+      [<0>] __generic_file_write_iter+0xb4/0xd8
+      [<0>] exfat_file_write_iter+0xb8/0x230 [exfat]
+      [<0>] vfs_write+0x24c/0x378
+      [<0>] ksys_write+0x7c/0x120
+      [<0>] __arm64_sys_write+0x24/0x40
+  165777 165777 kworker/u19:0+events_unbound wchan=dma_fence_default_wait
+      [<0>] dma_fence_default_wait+0x1b8/0x1e8
+      [<0>] dma_fence_wait_timeout+0x1a0/0x1f0
+      [<0>] drm_atomic_helper_wait_for_fences+0x180/0x248 [drm_kms_helper]
+      [<0>] commit_tail+0x40/0x1b0 [drm_kms_helper]
+      [<0>] commit_work+0x1c/0x30 [drm_kms_helper]
+      [<0>] process_one_work+0x158/0x3d0
+      [<0>] worker_thread+0x188/0x308
+      [<0>] kthread+0x118/0x128
+      [<0>] ret_from_fork+0x10/0x20
+---
+  224     103   0 0/22/5    5   17 <FileNotFoundError>
+--- STALL DUMP #23 at t=224s: D-state tasks (pid tid comm wchan)
+  165422 165910 apertar-core wchan=__wait_on_buffer
+      [<0>] __wait_on_buffer+0x34/0x48
+      [<0>] exfat_update_bhs+0x100/0x130 [exfat]
+      [<0>] exfat_put_dentry_set+0xc0/0xd0 [exfat]
+      [<0>] __exfat_write_inode+0x1d0/0x258 [exfat]
+      [<0>] exfat_write_inode+0x4c/0xa0 [exfat]
+      [<0>] __writeback_single_inode+0x360/0x490
+      [<0>] writeback_single_inode+0xdc/0x1c0
+      [<0>] sync_inode_metadata+0x5c/0xa0
+      [<0>] __generic_file_fsync+0x88/0xf8
+      [<0>] exfat_file_fsync+0x34/0x98 [exfat]
+  165422 165913 apertar-core wchan=exfat_get_block
+      [<0>] exfat_get_block+0x70/0x7d0 [exfat]
+      [<0>] __block_write_begin_int+0x13c/0x6e8
+      [<0>] block_write_begin+0x60/0x110
+      [<0>] exfat_write_begin+0x58/0xc0 [exfat]
+      [<0>] generic_perform_write+0xc8/0x248
+      [<0>] __generic_file_write_iter+0xb4/0xd8
+      [<0>] exfat_file_write_iter+0xb8/0x230 [exfat]
+      [<0>] vfs_write+0x24c/0x378
+      [<0>] ksys_write+0x7c/0x120
+      [<0>] __arm64_sys_write+0x24/0x40
+  165422 165914 apertar-core wchan=exfat_get_block
+      [<0>] exfat_get_block+0x70/0x7d0 [exfat]
+      [<0>] __block_write_begin_int+0x13c/0x6e8
+      [<0>] block_write_begin+0x60/0x110
+      [<0>] exfat_write_begin+0x58/0xc0 [exfat]
+      [<0>] generic_perform_write+0xc8/0x248
+      [<0>] __generic_file_write_iter+0xb4/0xd8
+      [<0>] exfat_file_write_iter+0xb8/0x230 [exfat]
+      [<0>] vfs_write+0x24c/0x378
+      [<0>] ksys_write+0x7c/0x120
+      [<0>] __arm64_sys_write+0x24/0x40
+  165422 165915 apertar-core wchan=exfat_get_block
+      [<0>] exfat_get_block+0x70/0x7d0 [exfat]
+      [<0>] __block_write_begin_int+0x13c/0x6e8
+      [<0>] block_write_begin+0x60/0x110
+      [<0>] exfat_write_begin+0x58/0xc0 [exfat]
+      [<0>] generic_perform_write+0xc8/0x248
+      [<0>] __generic_file_write_iter+0xb4/0xd8
+      [<0>] exfat_file_write_iter+0xb8/0x230 [exfat]
+      [<0>] vfs_write+0x24c/0x378
+      [<0>] ksys_write+0x7c/0x120
+      [<0>] __arm64_sys_write+0x24/0x40
+  165422 165916 apertar-core wchan=exfat_get_block
+      [<0>] exfat_get_block+0x70/0x7d0 [exfat]
+      [<0>] __block_write_begin_int+0x13c/0x6e8
+      [<0>] block_write_begin+0x60/0x110
+      [<0>] exfat_write_begin+0x58/0xc0 [exfat]
+      [<0>] generic_perform_write+0xc8/0x248
+      [<0>] __generic_file_write_iter+0xb4/0xd8
+      [<0>] exfat_file_write_iter+0xb8/0x230 [exfat]
+      [<0>] vfs_write+0x24c/0x378
+      [<0>] ksys_write+0x7c/0x120
+      [<0>] __arm64_sys_write+0x24/0x40
+  165777 165777 kworker/u19:0+events_unbound wchan=drm_atomic_helper_wait_for_flip_done
+      [<0>] drm_atomic_helper_wait_for_flip_done+0x64/0xe0 [drm_kms_helper]
+      [<0>] vc4_atomic_commit_tail+0x1a8/0x960 [vc4]
+      [<0>] commit_tail+0xa8/0x1b0 [drm_kms_helper]
+      [<0>] commit_work+0x1c/0x30 [drm_kms_helper]
+      [<0>] process_one_work+0x158/0x3d0
+      [<0>] worker_thread+0x188/0x308
+      [<0>] kthread+0x118/0x128
+      [<0>] ret_from_fork+0x10/0x20
+---
+  225     324   0 2/21/4    9    0 <FileNotFoundError>
+  226     465   0 3/24/0    3    0 <FileNotFoundError>
+  227     402   0 2/25/0    0    2 <FileNotFoundError>
+  228     423   0 2/25/0    0    1 <FileNotFoundError>
+  229     420   0 1/26/0    0    0 <FileNotFoundError>
+  230     398   0 1/26/0    1    0 <FileNotFoundError>
+  231     416   0 1/26/0    1    0 <FileNotFoundError>
+  232     398   0 1/26/0    1    0 <FileNotFoundError>
+  233     413   0 2/25/0    2    1 <FileNotFoundError>
+  234     420   0 1/26/0    0    3 <FileNotFoundError>
+  235     396   0 1/26/0    3    0 <FileNotFoundError>
+  236     415   0 2/25/0    2    0 <FileNotFoundError>
+  237     398   0 3/24/0    2    1 <FileNotFoundError>
+  238     415   0 2/25/0    0    0 <FileNotFoundError>
+  239     402   0 4/23/0    1    2 <FileNotFoundError>
+  240     405   0 1/26/0    0    2 <FileNotFoundError>
+  241     409   0 2/25/0    0    2 <FileNotFoundError>
+  242     423   0 1/26/0    0    1 <FileNotFoundError>
+  243     403   0 1/26/0    3    0 <FileNotFoundError>
+  244     415   0 1/26/0    2    0 <FileNotFoundError>
+  245     398   0 1/26/0    2    0 <FileNotFoundError>
+  246     399   0 3/24/0    3    0 <FileNotFoundError>
+  247     402   0 3/24/0    0    2 <FileNotFoundError>
+  248     423   0 2/26/0    0    1 <FileNotFoundError>
+  249     404   0 3/24/0    2    0 <FileNotFoundError>
+  250     415   0 2/26/0    2    0 <FileNotFoundError>
+  251     405   0 1/26/0    0    2 <FileNotFoundError>
+  252     346   0 0/21/0    0    0 <FileNotFoundError>
+  253       0   0 0/20/0    0    0 <FileNotFoundError>
+  254       0   0 0/21/0    0    0 <FileNotFoundError>
+  255       0   0 0/20/0    0    0 <FileNotFoundError>
+  256       0   0 0/21/0    0    0 <FileNotFoundError>
+  257       0   0 0/19/1    0    0 <FileNotFoundError>
+  258       0   0 1/20/0    0    0 <FileNotFoundError>

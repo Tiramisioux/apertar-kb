@@ -1,0 +1,52 @@
+From 4e3ee22748308865d9cd042002ba1079a4829d92 Mon Sep 17 00:00:00 2001
+From: Patrik Eriksson <74836180+Tiramisioux@users.noreply.github.com>
+Date: Wed, 11 Nov 2026 22:58:28 +0100
+Subject: [PATCH] web: the Both views fill the stage with the two panes, no
+ empty band
+
+Why: with the card's timecode gone from the Both views, the band below
+the panes stood empty; the User asked to remove it. The stage is now
+32:9, the two 16:9 panes at full height. The VU meter then lies on the
+left pane's corner, so that pane's timecode moves right of it while the
+meter shows. Narrow screens keep the stacked layout.
+
+Tested: desk only (sizes measured on the live page)
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ src/web/WebControlPage.cpp | 17 +++++++++++++----
+ 1 file changed, 13 insertions(+), 4 deletions(-)
+
+diff --git a/src/web/WebControlPage.cpp b/src/web/WebControlPage.cpp
+index a31b256..7729d2b 100644
+--- a/src/web/WebControlPage.cpp
++++ b/src/web/WebControlPage.cpp
+@@ -445,12 +445,21 @@ std::string_view webControlPageHtml()
+       --p0-l: 50%; --p1-l: 0%;
+     }
+ 
+-    /* Both views: the panes carry their own pills, so no band above them. The stage is two 16:9 panes high plus the
+-       band below for the timecode and REC (9/13 of the height is the panes). Below 700 px the stacked rule wins. */
++    /* Both views: the panes carry their own pills, timecodes and REC, so the stage is exactly the two 16:9 panes, with
++       no band above or below. Below 700 px the stacked rule wins. */
+     .preview-stage.dual.view-both,
+     .preview-stage.dual.view-bothleft {
+-      aspect-ratio: 32 / 13;
+-      --p0-t: 0%; --p1-t: 0%; --p0-h: 69.23%; --p1-h: 69.23%;
++      aspect-ratio: 32 / 9;
++      --p0-t: 0%; --p1-t: 0%; --p0-h: 100%; --p1-h: 100%;
++    }
++
++    /* The VU meter (16 px in from the stage's bottom-left, 34 px wide) now lies on the left pane: that pane's timecode
++       moves to its right. */
++    @media (min-width: 701px) {
++      .preview-card:has(#vuMeter:not(.hidden)) .preview-stage.dual.view-both .pane-tc.p0,
++      .preview-card:has(#vuMeter:not(.hidden)) .preview-stage.dual.view-bothleft .pane-tc.p1 {
++        left: 58px;
++      }
+     }
+ 
+     .preview-stage.dual.view-cam0 {
+-- 
+2.50.1 (Apple Git-155)
+

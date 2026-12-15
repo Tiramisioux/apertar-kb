@@ -1,0 +1,70 @@
+[  5%] Building CXX object CMakeFiles/apertar-core.dir/src/main.cpp.o
+[  5%] Building CXX object CMakeFiles/apertar-core.dir/src/ApertarCoreApp.cpp.o
+[  8%] Building CXX object CMakeFiles/apertar-core.dir/src/audio/AudioRecordingSession.cpp.o
+/home/pi/dynres-check/src/src/ApertarCoreApp.cpp:4876:6: warning: ‘bool apertar::{anonymous}::convertPlanarYuv420ToRgb(const uint8_t*, uint32_t, const uint8_t*, uint32_t, const uint8_t*, uint32_t, uint32_t, uint32_t, std::vector<unsigned char>*)’ defined but not used [-Wunused-function]
+ 4876 | bool convertPlanarYuv420ToRgb(const uint8_t *yPlane,
+      |      ^~~~~~~~~~~~~~~~~~~~~~~~
+[ 11%] Building CXX object CMakeFiles/apertar-core.dir/src/audio/TimestampedAudioCapture.cpp.o
+[ 14%] Building CXX object CMakeFiles/apertar-core.dir/src/camera/CameraController.cpp.o
+/home/pi/dynres-check/src/src/camera/CameraController.cpp: In member function ‘bool apertar::CameraController::applyFpsStepLocked(double, bool, bool, const apertar::CaptureSettings*)’:
+/home/pi/dynres-check/src/src/camera/CameraController.cpp:11791:66: warning: missing initializer for member ‘apertar::ladder::Rung::compressionSet’ [-Wmissing-field-initializers]
+11791 |         std::cerr << "ApertarCore mode ladder: " << ladder::label({rung->resolution.width, rung->resolution.height,
+      |                                                     ~~~~~~~~~~~~~^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+11792 |                                                                     rung->rawBitDepth, rung->clearHdr, ""})
+      |                                                                     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/pi/dynres-check/src/src/camera/CameraController.cpp: In member function ‘bool apertar::CameraController::ladderReapplyLocked()’:
+/home/pi/dynres-check/src/src/camera/CameraController.cpp:12087:62: warning: missing initializer for member ‘apertar::ladder::Rung::compressionSet’ [-Wmissing-field-initializers]
+12087 |     std::cerr << "ApertarCore mode ladder: " << ladder::label({ next.resolution.width, next.resolution.height, next.rawBitDepth,
+      |                                                 ~~~~~~~~~~~~~^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+12088 |                                                                 next.clearHdr, "" })
+      |                                                                 ~~~~~~~~~~~~~~~~~~~~
+/home/pi/dynres-check/src/src/camera/CameraController.cpp: In lambda function:
+/home/pi/dynres-check/src/src/camera/CameraController.cpp:12560:29: warning: missing initializer for member ‘apertar::ladder::Rung::compressionSet’ [-Wmissing-field-initializers]
+12560 |         return ladder::label({ s.resolution.width, s.resolution.height, s.rawBitDepth, s.clearHdr, "" });
+      |                ~~~~~~~~~~~~~^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+[ 17%] Building CXX object CMakeFiles/apertar-core.dir/src/cdng/CdngEncoder.cpp.o
+In file included from /home/pi/dynres-check/src/src/cdng/CdngEncoder.cpp:35:
+In function ‘uint16x8_t vld1q_u16(const uint16_t*)’,
+    inlined from ‘void apertar::{anonymous}::pack16ToDng12Row(const uint16_t*, uint8_t*, uint32_t)’ at /home/pi/dynres-check/src/src/cdng/CdngEncoder.cpp:593:40,
+    inlined from ‘void apertar::{anonymous}::unpackPispCompressedRowToPacked12(const uint8_t*, uint8_t*, uint32_t)’ at /home/pi/dynres-check/src/src/cdng/CdngEncoder.cpp:1017:25,
+    inlined from ‘void apertar::{anonymous}::writeDngRowBytes(const apertar::RawFrameView&, const apertar::CdngEncoder::EncodedRawLayout&, const uint8_t*, uint8_t*)’ at /home/pi/dynres-check/src/src/cdng/CdngEncoder.cpp:1160:46,
+    inlined from ‘bool apertar::CdngEncoder::writeRawPayload(int, const apertar::RawFrameView&, const EncodedRawLayout&) const’ at /home/pi/dynres-check/src/src/cdng/CdngEncoder.cpp:2076:29:
+/usr/lib/gcc/aarch64-linux-gnu/14/include/arm_neon.h:12816:39: warning: array subscript 1 is outside array bounds of ‘uint16_t [8]’ {aka ‘short unsigned int [8]’} [-Warray-bounds=]
+12816 |   return __builtin_aarch64_ld1v8hi_us (
+      |          ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+12817 |                                 (const __builtin_aarch64_simd_hi *) __a);
+      |                                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/pi/dynres-check/src/src/cdng/CdngEncoder.cpp: In member function ‘bool apertar::CdngEncoder::writeRawPayload(int, const apertar::RawFrameView&, const EncodedRawLayout&) const’:
+/home/pi/dynres-check/src/src/cdng/CdngEncoder.cpp:1007:18: note: at offset 16 into object ‘working’ of size 16
+ 1007 |         uint16_t working[8]{};
+      |                  ^~~~~~~
+[ 20%] Building CXX object CMakeFiles/apertar-core.dir/src/cdng/LosslessJpegEncoder.cpp.o
+[ 22%] Building CXX object CMakeFiles/apertar-core.dir/src/playback/PlaybackFrames.cpp.o
+[ 25%] Building C object CMakeFiles/apertar-core.dir/third_party/liblj92/lj92.c.o
+[ 28%] Building CXX object CMakeFiles/apertar-core.dir/src/color/ColorProfileConfig.cpp.o
+[ 31%] Building CXX object CMakeFiles/apertar-core.dir/src/color/ProresIspProfile.cpp.o
+[ 34%] Building CXX object CMakeFiles/apertar-core.dir/src/lossydng/LossyDngEncoder.cpp.o
+[ 37%] Building CXX object CMakeFiles/apertar-core.dir/src/prores/ProresRecorder.cpp.o
+[ 40%] Building CXX object CMakeFiles/apertar-core.dir/src/mlv/MlvEncoder.cpp.o
+[ 42%] Building CXX object CMakeFiles/apertar-core.dir/src/video/LibavH264EncoderClient.cpp.o
+[ 45%] Building CXX object CMakeFiles/apertar-core.dir/src/hardware/GpioInput.cpp.o
+[ 48%] Building CXX object CMakeFiles/apertar-core.dir/src/hardware/StandbyPowerButtonInput.cpp.o
+[ 51%] Building CXX object CMakeFiles/apertar-core.dir/src/hardware/HardwareScriptRunner.cpp.o
+[ 54%] Building CXX object CMakeFiles/apertar-core.dir/src/hardware/GroveAnalogInput.cpp.o
+[ 57%] Building CXX object CMakeFiles/apertar-core.dir/src/hardware/Mpu6050RecordingSession.cpp.o
+[ 60%] Building CXX object CMakeFiles/apertar-core.dir/src/hardware/NeoRotary4Input.cpp.o
+[ 62%] Building CXX object CMakeFiles/apertar-core.dir/src/hardware/Pcf8574Input.cpp.o
+[ 65%] Building CXX object CMakeFiles/apertar-core.dir/src/hardware/RecordingIndicatorOutput.cpp.o
+[ 68%] Building CXX object CMakeFiles/apertar-core.dir/src/hardware/TriggerOutput.cpp.o
+[ 71%] Building CXX object CMakeFiles/apertar-core.dir/src/hardware/HardwareConfigStore.cpp.o
+[ 74%] Building CXX object CMakeFiles/apertar-core.dir/src/hardware/GpioChipInfo.cpp.o
+[ 77%] Building CXX object CMakeFiles/apertar-core.dir/src/hardware/I2cProbe.cpp.o
+[ 80%] Building CXX object CMakeFiles/apertar-core.dir/src/hardware/Cef168Lens.cpp.o
+[ 82%] Building CXX object CMakeFiles/apertar-core.dir/src/hardware/Cef168Serial.cpp.o
+[ 85%] Building CXX object CMakeFiles/apertar-core.dir/src/ipc/ControlProtocol.cpp.o
+[ 88%] Building CXX object CMakeFiles/apertar-core.dir/src/ipc/ControlClient.cpp.o
+[ 91%] Building CXX object CMakeFiles/apertar-core.dir/src/ipc/ControlServer.cpp.o
+[ 94%] Building CXX object CMakeFiles/apertar-core.dir/src/web/WebControlPage.cpp.o
+[ 97%] Building CXX object CMakeFiles/apertar-core.dir/src/web/WebServer.cpp.o
+[100%] Linking CXX executable apertar-core
+[100%] Built target apertar-core

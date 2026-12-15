@@ -1,0 +1,13 @@
+1794262483.559025 apertar start-apertar-core.sh[4766]: ApertarCore gyro recording disabled for this clip: MPU6050 not found. Configured i2c-10 address=0x68 returned chip_id=0x47, and auto-probe did not find it at 0x68/0x69.
+1794262483.582174 apertar start-apertar-core.sh[4766]: ApertarCore audio capture: buffer_frames=4800 period_frames=480 requested_ms=100/10
+1794262483.584692 apertar start-apertar-core.sh[4766]: ApertarCore audio capture: format=s24 rate=48000 channels=2 first_channel=1
+1794262483.584692 apertar start-apertar-core.sh[4766]: ApertarCore buffer: ram budget 1444 MiB (MemAvailable 3261 MiB, fraction 0.60, floor 512 MiB, cap 2022 MiB, frame 2.0 MiB = 730 frames) source=conf
+1794262483.588164 apertar start-apertar-core.sh[4766]: ApertarCore recording clip: /media/RAW/cDNG_26-11-09_C0001 format=cdng compression=lossless_jpeg media_class=usb-storage media_fs=exfat dontneed=sync writeback=on sync_ms=1000 tune_override=no frames_per_folder=5000 worker_nice=0 workers=5 queue=24 tile_rows=128 encoder=quad_single_pass build=release
+1794262483.613236 apertar start-apertar-core.sh[4766]: ApertarCore gyro timeline anchored: frame=0 sensor_timestamp_us=10483403595
+1794264283.940974 apertar start-apertar-core.sh[4766]: ApertarCore recording stats: enqueued=86415 written=86415 dropped_queue_full=0 discarded_on_stop=0 write_failures=0 discarded_on_failure=0 skipped_after_failure=0 dropped_copy_slot=0 fault= peak_queue=28/24 queue_bytes_peak=58060800 queue_budget=1514802380
+1794264283.944718 apertar start-apertar-core.sh[4766]: ApertarCore lossless timing: jobs=86415 avg_wall_ms=19.61 avg_thread_cpu_ms=17.83 avg_wait_or_preempt_ms=1.79 max_wall_ms=596.86 estimated_capacity_fps=254.94
+1794264283.944718 apertar start-apertar-core.sh[4766]: ApertarCore lossless phases: jobs=86415 avg_encode_ms=15.46 avg_payload_write_ms=1.90 avg_container_ms=1.73 avg_payload_mib=1.34 tile_writes_per_frame=9.00
+1794264283.972608 apertar start-apertar-core.sh[4766]: ApertarCore audio writer: peak_backlog_kb=154
+1794264283.972608 apertar start-apertar-core.sh[4766]: ApertarCore audio clock: measured_drift_ppm=-13 points=178441 endpoint_ppm=-13 correction=none
+1794264283.972608 apertar start-apertar-core.sh[4766]: ApertarCore audio sync: video_boot_us=10483403595 audio_boot_us=10483394546 trim_samples=434 pad_samples=0 output_samples=86414000 sample_rate=48000
+1794264287.661396 apertar start-apertar-core.sh[4766]: ApertarCore recording stop: synced to the medium in 2933 ms

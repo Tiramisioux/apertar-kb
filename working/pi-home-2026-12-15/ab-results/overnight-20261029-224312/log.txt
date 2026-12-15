@@ -1,0 +1,118 @@
+driver start 2026-10-29 22:43:12 SECS=240 MAX_RUNS=48 DEADLINE_S=28800 COOL_C=55
+1 single r1: VARIANT single writers=4 per_dir=-: workers=4 secs=240 offered=6001 written=4923 dropped=1078 (18.0%)
+  per-file latency: median 12 ms  p99 1457 ms  max 6766 ms
+  seconds with <15 files done: 20 of 211; worst file >1s in 21 seconds; first slow: [(144, 2, 3.57), (148, 1, 1.16), (154, 4, 6.77), (162, 3, 3.08), (163, 4, 4.51), (165, 11, 1.47), (167, 2, 1.94), (180, 9, 0.05)]
+2 subdirs500 r1: VARIANT subdirs writers=4 per_dir=500: workers=4 secs=242 offered=6001 written=2410 dropped=3579 (59.6%)
+  per-file latency: median 12 ms  p99 4895 ms  max 8250 ms
+  seconds with <15 files done: 73 of 150; worst file >1s in 61 seconds; first slow: [(11, 8, 0.82), (29, 12, 8.25), (33, 12, 3.87), (34, 1, 0.14), (37, 8, 4.02), (40, 4, 2.08), (41, 1, 2.6), (42, 8, 1.47)]
+3 createahead r1: VARIANT createahead writers=4 per_dir=-: workers=4 secs=240 offered=6001 written=2636 dropped=3353 (55.9%)
+  per-file latency: median 12 ms  p99 4372 ms  max 8137 ms
+  seconds with <15 files done: 76 of 161; worst file >1s in 65 seconds; first slow: [(4, 1, 0.01), (8, 8, 3.98), (9, 2, 0.95), (11, 2, 3.77), (12, 4, 3.01), (16, 12, 4.08), (18, 4, 2.63), (20, 12, 1.68)]
+4 subdirs500 r2: VARIANT subdirs writers=4 per_dir=500: workers=4 secs=240 offered=6001 written=4696 dropped=1305 (21.7%)
+  per-file latency: median 11 ms  p99 2307 ms  max 7173 ms
+  seconds with <15 files done: 29 of 210; worst file >1s in 25 seconds; first slow: [(136, 8, 0.02), (137, 1, 1.39), (139, 6, 3.54), (140, 6, 0.11), (150, 12, 0.02), (154, 1, 4.54), (156, 5, 1.05), (157, 2, 1.29)]
+NOTE 2026-10-29 23:10:00: operator ran: sudo fstrim -v /media/RAW (917.4 GiB trimmed) while the driver was running; the run in progress at this moment may be affected, later runs are post-trim
+5 createahead r2: VARIANT createahead writers=4 per_dir=-: workers=4 secs=240 offered=6001 written=6001 dropped=0 (0.0%)
+  per-file latency: median 11 ms  p99 22 ms  max 77 ms
+  seconds with <15 files done: 1 of 241; worst file >1s in 0 seconds; first slow: [(240, 2, 0.02)]
+6 single r2: VARIANT single writers=4 per_dir=-: workers=4 secs=240 offered=6001 written=6001 dropped=0 (0.0%)
+  per-file latency: median 12 ms  p99 22 ms  max 242 ms
+  seconds with <15 files done: 1 of 241; worst file >1s in 0 seconds; first slow: [(240, 2, 0.02)]
+7 createahead r3: VARIANT createahead writers=4 per_dir=-: workers=4 secs=240 offered=6001 written=6001 dropped=0 (0.0%)
+  per-file latency: median 11 ms  p99 22 ms  max 201 ms
+  seconds with <15 files done: 1 of 241; worst file >1s in 0 seconds; first slow: [(240, 2, 0.01)]
+8 single r3: VARIANT single writers=4 per_dir=-: workers=4 secs=240 offered=6001 written=6001 dropped=0 (0.0%)
+  per-file latency: median 12 ms  p99 22 ms  max 41 ms
+  seconds with <15 files done: 1 of 241; worst file >1s in 0 seconds; first slow: [(240, 2, 0.02)]
+9 subdirs500 r3: VARIANT subdirs writers=4 per_dir=500: workers=4 secs=240 offered=6001 written=6001 dropped=0 (0.0%)
+  per-file latency: median 11 ms  p99 22 ms  max 84 ms
+  seconds with <15 files done: 1 of 241; worst file >1s in 0 seconds; first slow: [(240, 2, 0.02)]
+10 single r4: VARIANT single writers=4 per_dir=-: workers=4 secs=240 offered=6001 written=6001 dropped=0 (0.0%)
+  per-file latency: median 12 ms  p99 22 ms  max 47 ms
+  seconds with <15 files done: 1 of 241; worst file >1s in 0 seconds; first slow: [(240, 2, 0.02)]
+11 subdirs500 r4: VARIANT subdirs writers=4 per_dir=500: workers=4 secs=240 offered=6001 written=6001 dropped=0 (0.0%)
+  per-file latency: median 11 ms  p99 22 ms  max 38 ms
+  seconds with <15 files done: 1 of 241; worst file >1s in 0 seconds; first slow: [(240, 2, 0.01)]
+12 createahead r4: VARIANT createahead writers=4 per_dir=-: workers=4 secs=240 offered=6001 written=6001 dropped=0 (0.0%)
+  per-file latency: median 12 ms  p99 22 ms  max 168 ms
+  seconds with <15 files done: 1 of 241; worst file >1s in 0 seconds; first slow: [(240, 2, 0.01)]
+13 subdirs500 r5: VARIANT subdirs writers=4 per_dir=500: workers=4 secs=240 offered=6001 written=6001 dropped=0 (0.0%)
+  per-file latency: median 11 ms  p99 21 ms  max 68 ms
+  seconds with <15 files done: 1 of 241; worst file >1s in 0 seconds; first slow: [(240, 2, 0.02)]
+14 createahead r5: VARIANT createahead writers=4 per_dir=-: workers=4 secs=242 offered=6001 written=4250 dropped=1739 (29.0%)
+  per-file latency: median 11 ms  p99 2393 ms  max 8920 ms
+  seconds with <15 files done: 45 of 206; worst file >1s in 44 seconds; first slow: [(129, 13, 0.48), (130, 2, 1.37), (131, 2, 1.63), (132, 2, 1.91), (133, 2, 1.86), (134, 4, 1.97), (135, 3, 1.6), (136, 1, 1.72)]
+15 single r5: VARIANT single writers=4 per_dir=-: workers=4 secs=242 offered=6001 written=3896 dropped=2093 (34.9%)
+  per-file latency: median 12 ms  p99 2706 ms  max 5744 ms
+  seconds with <15 files done: 56 of 198; worst file >1s in 47 seconds; first slow: [(8, 14, 0.01), (9, 2, 1.26), (11, 8, 3.01), (14, 2, 2.39), (29, 6, 4.75), (33, 8, 1.37), (34, 2, 0.52), (36, 5, 2.6)]
+16 createahead r6: VARIANT createahead writers=4 per_dir=-: workers=4 secs=240 offered=6000 written=1901 dropped=4087 (68.1%)
+  per-file latency: median 13 ms  p99 6103 ms  max 9219 ms
+  seconds with <15 files done: 73 of 134; worst file >1s in 71 seconds; first slow: [(21, 4, 1.78), (23, 6, 2.47), (25, 6, 1.46), (27, 1, 2.47), (29, 14, 4.48), (30, 7, 0.98), (36, 1, 4.1), (41, 14, 3.71)]
+17 single r6: VARIANT single writers=4 per_dir=-: workers=4 secs=240 offered=6001 written=1576 dropped=4413 (73.5%)
+  per-file latency: median 17 ms  p99 6102 ms  max 7698 ms
+  seconds with <15 files done: 88 of 132; worst file >1s in 78 seconds; first slow: [(5, 1, 0.16), (8, 8, 3.33), (11, 7, 3.44), (12, 2, 0.29), (18, 6, 6.15), (29, 1, 0.17), (38, 5, 2.24), (43, 8, 4.38)]
+18 subdirs500 r6: VARIANT subdirs writers=4 per_dir=500: workers=4 secs=242 offered=6001 written=3440 dropped=2549 (42.5%)
+  per-file latency: median 11 ms  p99 4010 ms  max 7569 ms
+  seconds with <15 files done: 54 of 180; worst file >1s in 43 seconds; first slow: [(101, 6, 0.02), (106, 13, 5.25), (111, 8, 4.71), (112, 1, 1.15), (113, 1, 1.9), (114, 5, 3.01), (126, 5, 2.87), (127, 1, 3.02)]
+19 single r7: VARIANT single writers=4 per_dir=-: workers=4 secs=246 offered=6001 written=1542 dropped=4447 (74.1%)
+  per-file latency: median 24 ms  p99 6546 ms  max 7915 ms
+  seconds with <15 files done: 91 of 131; worst file >1s in 82 seconds; first slow: [(8, 10, 0.57), (9, 3, 0.7), (16, 4, 7.92), (22, 5, 5.51), (26, 1, 2.13), (27, 1, 2.02), (29, 3, 4.23), (30, 3, 3.83)]
+20 subdirs500 r7: VARIANT subdirs writers=4 per_dir=500: workers=4 secs=240 offered=6001 written=1406 dropped=4583 (76.4%)
+  per-file latency: median 38 ms  p99 6322 ms  max 6818 ms
+  seconds with <15 files done: 81 of 115; worst file >1s in 71 seconds; first slow: [(7, 11, 0.03), (20, 11, 6.55), (21, 3, 0.78), (24, 9, 3.85), (27, 6, 3.11), (31, 4, 4.17), (32, 4, 0.75), (33, 11, 1.72)]
+21 createahead r7: VARIANT createahead writers=4 per_dir=-: workers=4 secs=241 offered=6001 written=1761 dropped=4228 (70.5%)
+  per-file latency: median 14 ms  p99 6078 ms  max 7357 ms
+  seconds with <15 files done: 75 of 128; worst file >1s in 67 seconds; first slow: [(8, 11, 0.45), (13, 1, 4.41), (15, 4, 6.44), (18, 11, 5.25), (21, 3, 3.17), (32, 4, 1.25), (36, 1, 5.01), (43, 12, 3.03)]
+22 subdirs500 r8: VARIANT subdirs writers=4 per_dir=500: workers=4 secs=243 offered=6001 written=3902 dropped=2087 (34.8%)
+  per-file latency: median 11 ms  p99 3241 ms  max 6684 ms
+  seconds with <15 files done: 46 of 191; worst file >1s in 41 seconds; first slow: [(98, 8, 0.04), (99, 2, 1.55), (118, 13, 0.02), (125, 14, 6.68), (128, 9, 3.25), (131, 6, 3.2), (140, 6, 1.57), (141, 7, 1.39)]
+23 createahead r8: VARIANT createahead writers=4 per_dir=-: workers=4 secs=240 offered=6001 written=1392 dropped=4609 (76.8%)
+  per-file latency: median 45 ms  p99 7919 ms  max 10221 ms
+  seconds with <15 files done: 77 of 114; worst file >1s in 67 seconds; first slow: [(3, 5, 0.04), (9, 1, 6.79), (19, 13, 0.48), (23, 7, 3.67), (26, 4, 2.69), (30, 4, 4.64), (32, 9, 1.67), (34, 4, 1.57)]
+24 single r8: VARIANT single writers=4 per_dir=-: workers=4 secs=240 offered=6001 written=1497 dropped=4504 (75.1%)
+  per-file latency: median 24 ms  p99 6285 ms  max 7986 ms
+  seconds with <15 files done: 81 of 121; worst file >1s in 73 seconds; first slow: [(2, 10, 0.4), (15, 5, 2.97), (16, 1, 0.96), (17, 4, 2.04), (18, 4, 0.94), (23, 7, 5.21), (25, 6, 1.82), (27, 8, 1.58)]
+25 createahead r9: VARIANT createahead writers=4 per_dir=-: workers=4 secs=241 offered=6001 written=3488 dropped=2501 (41.7%)
+  per-file latency: median 11 ms  p99 3991 ms  max 7652 ms
+  seconds with <15 files done: 49 of 174; worst file >1s in 40 seconds; first slow: [(87, 4, 0.56), (92, 1, 5.17), (93, 10, 6.43), (101, 2, 0.24), (106, 8, 5.75), (107, 2, 0.42), (108, 2, 1.49), (109, 5, 2.38)]
+26 single r9: VARIANT single writers=4 per_dir=-: workers=4 secs=244 offered=6001 written=1507 dropped=4484 (74.7%)
+  per-file latency: median 36 ms  p99 5620 ms  max 8545 ms
+  seconds with <15 files done: 80 of 125; worst file >1s in 73 seconds; first slow: [(3, 5, 0.01), (21, 2, 8.0), (25, 9, 3.1), (28, 5, 2.94), (31, 2, 2.73), (34, 9, 0.03), (37, 5, 3.19), (38, 3, 0.95)]
+27 subdirs500 r9: VARIANT subdirs writers=4 per_dir=500: workers=4 secs=245 offered=6001 written=3865 dropped=2124 (35.4%)
+  per-file latency: median 11 ms  p99 3316 ms  max 5503 ms
+  seconds with <15 files done: 51 of 191; worst file >1s in 42 seconds; first slow: [(101, 14, 0.55), (102, 1, 0.29), (105, 3, 3.39), (109, 8, 0.19), (110, 4, 1.59), (116, 11, 0.04), (120, 10, 3.65), (122, 4, 2.1)]
+28 single r10: VARIANT single writers=4 per_dir=-: workers=4 secs=242 offered=6001 written=3721 dropped=2268 (37.8%)
+  per-file latency: median 11 ms  p99 3873 ms  max 8232 ms
+  seconds with <15 files done: 45 of 184; worst file >1s in 39 seconds; first slow: [(113, 4, 4.22), (114, 3, 0.24), (115, 5, 1.39), (117, 7, 2.24), (121, 4, 4.3), (122, 1, 0.24), (124, 8, 2.23), (135, 8, 3.92)]
+29 subdirs500 r10: VARIANT subdirs writers=4 per_dir=500: workers=4 secs=241 offered=6001 written=1411 dropped=4578 (76.3%)
+  per-file latency: median 42 ms  p99 6118 ms  max 8412 ms
+  seconds with <15 files done: 86 of 124; worst file >1s in 77 seconds; first slow: [(4, 4, 0.39), (11, 4, 7.66), (12, 2, 0.99), (13, 1, 1.95), (21, 2, 0.02), (32, 6, 3.2), (34, 3, 2.08), (35, 4, 2.83)]
+30 createahead r10: VARIANT createahead writers=4 per_dir=-: workers=4 secs=242 offered=6001 written=1336 dropped=4653 (77.5%)
+  per-file latency: median 37 ms  p99 6410 ms  max 8356 ms
+  seconds with <15 files done: 85 of 117; worst file >1s in 78 seconds; first slow: [(8, 8, 0.04), (23, 14, 7.27), (26, 2, 2.98), (27, 11, 3.7), (31, 4, 4.32), (33, 13, 1.82), (38, 9, 0.16), (44, 11, 5.96)]
+31 subdirs500 r11: VARIANT subdirs writers=4 per_dir=500: workers=4 secs=242 offered=6001 written=3406 dropped=2583 (43.0%)
+  per-file latency: median 11 ms  p99 4169 ms  max 8013 ms
+  seconds with <15 files done: 47 of 172; worst file >1s in 45 seconds; first slow: [(95, 8, 6.57), (96, 7, 0.75), (97, 3, 1.75), (119, 6, 1.32), (124, 2, 3.24), (125, 4, 3.46), (127, 8, 2.24), (128, 4, 1.08)]
+32 createahead r11: VARIANT createahead writers=4 per_dir=-: workers=4 secs=240 offered=6001 written=1839 dropped=4150 (69.2%)
+  per-file latency: median 14 ms  p99 6462 ms  max 9180 ms
+  seconds with <15 files done: 75 of 134; worst file >1s in 69 seconds; first slow: [(13, 4, 2.6), (16, 8, 3.17), (17, 8, 0.36), (20, 2, 3.27), (24, 4, 6.64), (25, 7, 4.97), (28, 3, 0.65), (29, 14, 1.9)]
+33 single r11: VARIANT single writers=4 per_dir=-: workers=4 secs=240 offered=6001 written=64 dropped=5921 (98.7%)
+  per-file latency: median 9 ms  p99 83765 ms  max 83765 ms
+  seconds with <15 files done: 2 of 4; worst file >1s in 1 seconds; first slow: [(2, 14, 0.02), (86, 1, 83.77)]
+34 createahead r12: 
+35 single r12: 
+36 subdirs500 r12: 
+37 single r13: 
+38 subdirs500 r13: 
+39 createahead r13: 
+40 subdirs500 r14: 
+41 createahead r14: 
+42 single r14: 
+43 createahead r15: 
+44 single r15: 
+45 subdirs500 r15: 
+46 single r16: 
+47 subdirs500 r16: 
+48 createahead r16: 
+MAX_RUNS reached
+overnight done 2026-10-30 01:49:20 runs=48

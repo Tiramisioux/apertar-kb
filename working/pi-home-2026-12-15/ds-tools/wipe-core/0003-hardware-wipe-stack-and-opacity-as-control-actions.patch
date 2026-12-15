@@ -1,0 +1,137 @@
+From 2dd07830f68b9298ed25714787ab6ce2850f3487 Mon Sep 17 00:00:00 2001
+From: Patrik Eriksson <74836180+Tiramisioux@users.noreply.github.com>
+Date: Wed, 11 Nov 2026 22:01:52 +0100
+Subject: [PATCH 3/4] hardware: wipe, stack and opacity as control actions
+
+Why: wipe, stack and opacity of the single-camera views should be
+mappable to buttons, rotaries and pots, and settable through the
+controls file (design v2.5 A5).
+What: ActionCatalog group "Dual view": preview_wipe_up/down and
+preview_opacity_up/down (+-5, stepping), preview_stack,
+preview_wipe_direction, preview_view (next of the six, wraps) and
+preview_swap; analog targets preview_wipe and preview_opacity (0..100).
+Core runs all of them through set_preview_source. "opacity" stays the
+camera controls opacity.
+Tested: host tests t63-host/action_catalog_test.cpp and
+dual_settings_test.cpp pass; ApertarCoreApp.cpp not compiled here.
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+---
+ src/ApertarCoreApp.cpp         | 45 ++++++++++++++++++++++++++++++++++
+ src/hardware/ActionCatalog.hpp | 16 ++++++++++--
+ 2 files changed, 59 insertions(+), 2 deletions(-)
+
+diff --git a/src/ApertarCoreApp.cpp b/src/ApertarCoreApp.cpp
+index bb42822..c42a876 100644
+--- a/src/ApertarCoreApp.cpp
++++ b/src/ApertarCoreApp.cpp
+@@ -10489,6 +10489,16 @@ void ApertarCoreApp::handleHardwareAnalogInput(const GroveAnalogInput::AnalogEve
+         return;
+     }
+ 
++    if (target == "preview_wipe" || target == "preview_opacity") {
++        // Wipe and stack opacity of the single-camera views (design v2.5 A5), 0..100.
++        const int percent = static_cast<int>(std::llround(analogMappedValue(event, 0.0, 100.0, 1.0)));
++        const bool wipe = target == "preview_wipe";
++        if ((wipe ? uiSettings.previewWipe : uiSettings.previewOpacity) == percent)
++            return;
++        dispatch("set_preview_source", { { wipe ? "wipe" : "opacity", std::to_string(percent) } });
++        return;
++    }
++
+     if (target == "camera_controls_opacity") {
+         const double opacity = analogMappedValue(event, 0.15, 1.0, 0.01);
+         if (std::abs(uiSettings.cameraControlsOpacity - opacity) < 0.005)
+@@ -10579,6 +10589,41 @@ void ApertarCoreApp::handleSingleHardwareInputAction(const std::string &action)
+     const SharedUiSettingsSnapshot uiSettings = readSharedUiSettings();
+     const CaptureSettings cameraSettings = camera_.settings();
+ 
++    // Dual view (design v2.5 A5): everything goes through set_preview_source, so the HDMI and the WebUI follow.
++    if (action == "preview_wipe_up" || action == "preview_wipe_down") {
++        const int wipe = std::clamp(uiSettings.previewWipe + (action == "preview_wipe_up" ? 5 : -5), 0, 100);
++        if (wipe != uiSettings.previewWipe)
++            dispatch("set_preview_source", { { "wipe", std::to_string(wipe) } });
++        return;
++    }
++    if (action == "preview_opacity_up" || action == "preview_opacity_down") {
++        const int opacity = std::clamp(uiSettings.previewOpacity + (action == "preview_opacity_up" ? 5 : -5), 0, 100);
++        if (opacity != uiSettings.previewOpacity)
++            dispatch("set_preview_source", { { "opacity", std::to_string(opacity) } });
++        return;
++    }
++    if (action == "preview_stack") {
++        dispatch("set_preview_source", { { "stack", uiSettings.previewStack ? "false" : "true" } });
++        return;
++    }
++    if (action == "preview_wipe_direction") {
++        dispatch("set_preview_source", { { "wipe_direction", uiSettings.previewWipeDirection == "Vertical" ? "horizontal" : "vertical" } });
++        return;
++    }
++    if (action == "preview_view") {
++        const auto &labels = apertar::dualsettings::kPreviewSources;
++        size_t next = 0;
++        for (size_t i = 0; i < labels.size(); ++i)
++            if (uiSettings.previewSource == labels[i])
++                next = (i + 1) % labels.size();
++        dispatch("set_preview_source", { { "value", labels[next] } });
++        return;
++    }
++    if (action == "preview_swap") {
++        dispatch("set_preview_source", { { "swap", "true" } });
++        return;
++    }
++
+     if (action == "ev_up" || action == "ev_down") {
+         const double ev = std::clamp(cameraSettings.exposureCompensation +
+             (action == "ev_up" ? 1.0 / 3.0 : -1.0 / 3.0), -3.0, 3.0);
+diff --git a/src/hardware/ActionCatalog.hpp b/src/hardware/ActionCatalog.hpp
+index f8593b9..ab370d6 100644
+--- a/src/hardware/ActionCatalog.hpp
++++ b/src/hardware/ActionCatalog.hpp
+@@ -72,6 +72,15 @@ inline constexpr Spec kSpecs[] = {
+     {"external_monitor", "Monitoring", "External monitor on / off", "external_monitor,external_monitoring,hdmi"},
+     {"date_time_overlay", "Monitoring", "Date and time overlay on / off", "date_time,date_time_overlay"},
+     {"audio_meter", "Monitoring", "Audio meter on / off", "audio_meter,vu_meter,vumeter"},
++    {"preview_wipe_up", "Dual view", "Wipe up (+5, other camera shows over more of the picture)", "preview_wipe_up,wipe_up,wipe_next,wipe_plus,wipe+"},
++    // Typed "wipe-" or "opacity-", normalizeToken reads it as "wipe_" / "opacity_".
++    {"preview_wipe_down", "Dual view", "Wipe down (-5)", "preview_wipe_down,wipe_down,wipe_prev,wipe_previous,wipe_minus,wipe_"},
++    {"preview_opacity_up", "Dual view", "Stack opacity up (+5)", "preview_opacity_up,opacity_up,opacity_plus,opacity+,stack_opacity_up"},
++    {"preview_opacity_down", "Dual view", "Stack opacity down (-5)", "preview_opacity_down,opacity_down,opacity_minus,opacity_,stack_opacity_down"},
++    {"preview_stack", "Dual view", "Stack the two cameras on / off", "preview_stack,stack,stack_toggle,stack_cameras"},
++    {"preview_wipe_direction", "Dual view", "Wipe direction: horizontal / vertical", "preview_wipe_direction,wipe_direction,wipe_dir,wipe_vertical,wipe_horizontal"},
++    {"preview_view", "Dual view", "HDMI 0 view: next, wraps", "preview_view,view_cycle,hdmi_view,preview_source"},
++    {"preview_swap", "Dual view", "Swap the two cameras on HDMI 0", "preview_swap,swap,swap_cameras,swap_view"},
+     {"zoom_toggle", "Screens", "Preview zoom", "zoom,zoom_toggle,preview_zoom", Both, true},
+     {"settings", "Screens", "Open settings", "settings,settings_page", Both, true},
+     {"clip_browser", "Screens", "Open clip browser", "clip_browser,browser,playback", Both, true},
+@@ -280,7 +289,7 @@ inline std::string suggestion(std::string_view token)
+ // the "turn" ones start or stop something on every detent, which is almost never meant.
+ inline bool isStepping(std::string_view id)
+ {
+-    for (const std::string_view family : {"iso", "shutter", "fps", "wb", "ev", "resolution"})
++    for (const std::string_view family : {"iso", "shutter", "fps", "wb", "ev", "resolution", "preview_wipe", "preview_opacity"})
+         for (const std::string_view dir : {"_up", "_down"})
+             if (id.size() == family.size() + dir.size() && id.substr(0, family.size()) == family &&
+                 id.substr(family.size()) == dir)
+@@ -296,7 +305,8 @@ inline bool warnOnTurn(std::string_view id)
+ 
+ // The analog targets (Grove's normalizer also maps none/off/disabled to "no target"; App only sees its result).
+ inline constexpr std::string_view kAnalogTargets[] = {"iso", "fps", "resolution", "wb", "shutter",
+-    "focus_peaking_threshold", "zebra_threshold", "input_volume", "headphone_volume", "camera_controls_opacity"};
++    "focus_peaking_threshold", "zebra_threshold", "input_volume", "headphone_volume", "camera_controls_opacity",
++    "preview_wipe", "preview_opacity"};
+ 
+ inline std::string canonicalAnalogTarget(std::string_view text)
+ {
+@@ -308,6 +318,8 @@ inline std::string canonicalAnalogTarget(std::string_view text)
+     if (target == "volume" || target == "input_gain") return "input_volume";
+     if (target == "headphone" || target == "headphones") return "headphone_volume";
+     if (target == "opacity" || target == "controls_opacity") return "camera_controls_opacity";
++    if (target == "wipe" || target == "wipe_preview" || target == "preview_wipe_percent") return "preview_wipe";
++    if (target == "opacity_preview" || target == "stack_opacity" || target == "preview_opacity_percent") return "preview_opacity";
+     if (target == "res") return "resolution";
+     return target;
+ }
+-- 
+2.50.1 (Apple Git-155)
+

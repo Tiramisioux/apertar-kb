@@ -1,0 +1,29 @@
+From 88cac5d479949094993b661abbfb2601fec9c99e Mon Sep 17 00:00:00 2001
+From: Patrik Eriksson <74836180+Tiramisioux@users.noreply.github.com>
+Date: Wed, 11 Nov 2026 21:22:38 +0100
+Subject: [PATCH] web: drop the CAM0-is-main line from the Dual Sensor card
+
+Why: the User asked for the line to go; the card's own rows say what CAM1 shares.
+
+Tested: desk only
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ src/web/WebControlPage.cpp | 1 -
+ 1 file changed, 1 deletion(-)
+
+diff --git a/src/web/WebControlPage.cpp b/src/web/WebControlPage.cpp
+index 4b758ca..61ba1a6 100644
+--- a/src/web/WebControlPage.cpp
++++ b/src/web/WebControlPage.cpp
+@@ -6219,7 +6219,6 @@ std::string_view webControlPageHtml()
+               <div class="settings-card-head wrap-head">
+                 <div>
+                   <h3 class="settings-card-title">Dual Sensor</h3>
+-                  <p class="settings-card-copy">CAM0 is the main camera: CAM1 follows its controls where they are tied, and records with it as set below.</p>
+                   <p class="settings-card-copy" id="dualSensorNote"></p>
+                 </div>
+                 <div class="switch-field">
+-- 
+2.50.1 (Apple Git-155)
+

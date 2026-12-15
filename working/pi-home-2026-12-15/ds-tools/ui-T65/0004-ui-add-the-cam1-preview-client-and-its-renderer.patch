@@ -1,0 +1,129 @@
+From 1c3f1c988f75e57b452d24eea231b807f8eb000d Mon Sep 17 00:00:00 2001
+From: Patrik Eriksson <74836180+Tiramisioux@users.noreply.github.com>
+Date: Wed, 11 Nov 2026 21:27:36 +0100
+Subject: [PATCH 4/5] ui: add the cam1 preview client and its renderer
+
+Why: T65 puts a second picture on the HDMI window.
+What: main.cpp makes a second ApertarPreviewSocketClient on
+/tmp/apertar-core-cam1.sock, connected only while CB reports cam1 (or
+APERTAR_UI_CAM1_INSET=1), dropped in standby, fed recordingChanged, and
+exposed as apertarPreviewBridge1 plus the bool cam1InsetTest (false in
+the monitor-only process). ExternalMonitorManager::ensureWindow builds
+its renderer after the first one's.
+
+Tested: desk only
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+---
+ src/ExternalMonitorManager.cpp | 12 ++++++++++++
+ src/ExternalMonitorManager.hpp |  2 ++
+ src/main.cpp                   | 22 ++++++++++++++++++++++
+ 3 files changed, 36 insertions(+)
+
+diff --git a/src/ExternalMonitorManager.cpp b/src/ExternalMonitorManager.cpp
+index 51e05d2..61b7692 100644
+--- a/src/ExternalMonitorManager.cpp
++++ b/src/ExternalMonitorManager.cpp
+@@ -223,6 +223,8 @@ void ExternalMonitorManager::ensureWindow(QScreen *screen)
+                     m_externalWindow = nullptr;
+                     m_externalPreviewItem = nullptr;
+                     m_renderer = nullptr;
++                    m_externalPreviewItem1 = nullptr;
++                    m_renderer1 = nullptr;
+                 });
+ 
+         connect(m_externalWindow, &QQuickWindow::screenChanged,
+@@ -236,6 +238,14 @@ void ExternalMonitorManager::ensureWindow(QScreen *screen)
+         } else {
+             qWarning() << "Could not find external preview item in external monitor window.";
+         }
++
++        // The cam1 pane's renderer comes second, so it draws on top and is rebuilt with the window on wake.
++        m_externalPreviewItem1 = m_externalWindow->findChild<CameraPreviewItem *>(QStringLiteral("externalPreviewItem1"));
++        if (m_externalPreviewItem1) {
++            m_renderer1 = new PreviewWindowRenderer(m_externalWindow);
++            m_renderer1->setDirectWindowRendering(true);
++            m_renderer1->setPreviewItem(m_externalPreviewItem1);
++        }
+     }
+ 
+     if (!m_externalWindow)
+@@ -272,6 +282,8 @@ void ExternalMonitorManager::destroyWindow()
+     m_externalWindow = nullptr;
+     m_externalPreviewItem = nullptr;
+     m_renderer = nullptr;
++    m_externalPreviewItem1 = nullptr;
++    m_renderer1 = nullptr;
+ 
+     window->close();
+     window->deleteLater();
+diff --git a/src/ExternalMonitorManager.hpp b/src/ExternalMonitorManager.hpp
+index e06dac5..78c5956 100644
+--- a/src/ExternalMonitorManager.hpp
++++ b/src/ExternalMonitorManager.hpp
+@@ -40,6 +40,8 @@ private:
+     QPointer<QQuickWindow> m_externalWindow;
+     QPointer<CameraPreviewItem> m_externalPreviewItem;
+     PreviewWindowRenderer *m_renderer = nullptr;
++    QPointer<CameraPreviewItem> m_externalPreviewItem1;   // the cam1 pane (T65)
++    PreviewWindowRenderer *m_renderer1 = nullptr;
+     QTimer m_shutdownPopupTimer;
+     bool m_hdmiExternalOnly = false;
+     QPointer<DisplayCalibrationBridge> m_displayCalibration;
+diff --git a/src/main.cpp b/src/main.cpp
+index 581fef3..71b0862 100644
+--- a/src/main.cpp
++++ b/src/main.cpp
+@@ -145,6 +145,7 @@ int runMonitorOnly(QGuiApplication &app)
+ 
+     QQmlApplicationEngine engine;
+     engine.rootContext()->setContextProperty("apertarPreviewBridge", &apertarPreviewBridge);
++    engine.rootContext()->setContextProperty("cam1InsetTest", false);   // v1: cam0 only here; no apertarPreviewBridge1
+     engine.rootContext()->setContextProperty("apertarControlBridge", &apertarControlBridge);
+     engine.rootContext()->setContextProperty("settingsBridge", &settings);
+     engine.rootContext()->setContextProperty("mediaBridge", &monitorRuntimeBridge);
+@@ -289,6 +290,9 @@ int main(int argc, char *argv[])
+                .arg(displayConfig.hdmiExternalOnly() ? QStringLiteral("true") : QStringLiteral("false"));
+ 
+     ApertarPreviewSocketClient apertarPreviewBridge;
++    // T65: the second sensor's preview, on its own socket (the symlink test points it at cam0's).
++    ApertarPreviewSocketClient apertarPreviewBridge1;
++    const bool cam1InsetTest = environmentFlagEnabled("APERTAR_UI_CAM1_INSET");
+     SystemStatsBridge statsBridge;
+     DeviceInfoBridge deviceInfoBridge;
+     SystemActionBridge systemActionBridge;
+@@ -350,6 +354,22 @@ int main(int argc, char *argv[])
+     });
+     QObject::connect(&apertarControlBridge, &ApertarControlBridge::recordingChanged, &apertarPreviewBridge,
+                      [&]() { apertarPreviewBridge.setRecording(apertarControlBridge.recording()); });
++    QObject::connect(&apertarControlBridge, &ApertarControlBridge::recordingChanged, &apertarPreviewBridge1,
++                     [&]() { apertarPreviewBridge1.setRecording(apertarControlBridge.recording()); });
++    // The cam1 preview connects only while Core's state has a cam1 (or in the inset test), and not in standby.
++    auto syncCam1Preview = [&]() {
++        const bool wanted = !apertarControlBridge.standby()
++            && (apertarControlBridge.cam1Present() || cam1InsetTest);
++        if (wanted)
++            apertarPreviewBridge1.connectToCore(QStringLiteral("/tmp/apertar-core-cam1.sock"));
++        else
++            apertarPreviewBridge1.disconnectFromCore();
++    };
++    QObject::connect(&apertarControlBridge, &ApertarControlBridge::cam1PresentChanged, &apertarPreviewBridge1,
++                     syncCam1Preview);
++    QObject::connect(&apertarControlBridge, &ApertarControlBridge::standbyChanged, &apertarPreviewBridge1,
++                     syncCam1Preview);
++    syncCam1Preview();
+ 
+     QQmlApplicationEngine engine;
+     auto *cdngProvider = new CdngImageProvider(false, false, false);
+@@ -376,6 +396,8 @@ int main(int argc, char *argv[])
+         }
+     });
+     engine.rootContext()->setContextProperty("apertarPreviewBridge", &apertarPreviewBridge);
++    engine.rootContext()->setContextProperty("apertarPreviewBridge1", &apertarPreviewBridge1);
++    engine.rootContext()->setContextProperty("cam1InsetTest", cam1InsetTest);
+     engine.rootContext()->setContextProperty("statsBridge", &statsBridge);
+     engine.rootContext()->setContextProperty("deviceInfoBridge", &deviceInfoBridge);
+     engine.rootContext()->setContextProperty("displayConfigBridge", &displayConfig);
+-- 
+2.50.1 (Apple Git-155)
+

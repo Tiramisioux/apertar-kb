@@ -1,0 +1,2 @@
+not enough lines
+cDNG_26-10-30_C0001 files=4828 last=5645 missing=818 | media_class=pi-nvme media_fs=exfat dropped_gap_estimate=349 enqueued=4828 dropped_queue_full=818 write_failures=0 discarded_on_failure=0 skipped_after_failure=0 fault= peak_queue=12/12 peak_backlog_kb=2812 | ipa 

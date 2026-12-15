@@ -1,0 +1,40 @@
+From 6f52d50b773ab5ed970670bbceaed3ffc9fbe183 Mon Sep 17 00:00:00 2001
+From: Patrik Eriksson <74836180+Tiramisioux@users.noreply.github.com>
+Date: Wed, 11 Nov 2026 22:19:53 +0100
+Subject: [PATCH 1/2] core: put cam1 beside ui in the web state, as in
+ get_state
+
+Why: the web state wrote the cam1 object and record_cameras inside ui, so
+the WebUI never saw snapshot.cam1 (CAM1's readouts stayed empty) and ui
+carried record_cameras twice. The socket's get_state was already right.
+
+Tested: desk only
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ src/ApertarCoreApp.cpp | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/src/ApertarCoreApp.cpp b/src/ApertarCoreApp.cpp
+index 4b189e0..6f461a2 100644
+--- a/src/ApertarCoreApp.cpp
++++ b/src/ApertarCoreApp.cpp
+@@ -10014,7 +10014,6 @@ std::string ApertarCoreApp::buildWebStateJson() const
+         << ",\"external_monitor_enabled\":" << (uiSettings.externalMonitorEnabled ? "true" : "false")
+         << ",\"external_monitor_mode\":\"" << escapeJson(uiSettings.externalMonitorMode) << "\""
+         << "," << dualSensorUiStateJson(uiSettings)
+-        << cam1StateMembers(cam1Client_, uiSettings, camera_.isRecording())
+         << ",\"external_monitor_info_overlay\":\"" << escapeJson(uiSettings.externalMonitorInfoOverlay) << "\""
+         << ",\"external_monitor_orientation\":\"" << escapeJson(uiSettings.externalMonitorOrientation) << "\""
+         << ",\"ui_orientation\":\"" << escapeJson(uiSettings.uiOrientation) << "\""
+@@ -10054,6 +10053,7 @@ std::string ApertarCoreApp::buildWebStateJson() const
+         << ",\"favorites_order\":" << jsonStringArray(uiSettings.favoritesOrder)
+         << "," << valueStepsJson(uiSettings, camera_.sensorName())
+         << "}"
++        << cam1StateMembers(cam1Client_, uiSettings, camera_.isRecording())   // beside ui, as in get_state (design 4.5)
+         << ",\"audio\":{"
+         << "\"input_devices\":" << jsonAudioDeviceOptions(audioDevices.inputOptions)
+         << ",\"output_devices\":" << jsonAudioDeviceOptions(audioDevices.outputOptions)
+-- 
+2.50.1 (Apple Git-155)
+

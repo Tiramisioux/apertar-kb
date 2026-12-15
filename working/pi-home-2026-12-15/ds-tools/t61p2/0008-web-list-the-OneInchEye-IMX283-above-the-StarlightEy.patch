@@ -1,0 +1,38 @@
+From 513b0ba643e3e29026355abca7f0d06ad91d24e8 Mon Sep 17 00:00:00 2001
+From: Patrik Eriksson <74836180+Tiramisioux@users.noreply.github.com>
+Date: Wed, 11 Nov 2026 22:38:39 +0100
+Subject: [PATCH 8/8] web: list the OneInchEye (IMX283) above the StarlightEye
+ in Boot Config
+
+Why: the User wants the IMX283 next to the other camera boards in the
+card's sensor list, not last. Order only: the overlays differ, so reading
+config.txt is unchanged.
+
+Tested: desk only (tools/boot_config_test.cpp passes)
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ src/hardware/BootConfigText.hpp | 4 ++--
+ 1 file changed, 2 insertions(+), 2 deletions(-)
+
+diff --git a/src/hardware/BootConfigText.hpp b/src/hardware/BootConfigText.hpp
+index 0bfc811..018a566 100644
+--- a/src/hardware/BootConfigText.hpp
++++ b/src/hardware/BootConfigText.hpp
+@@ -167,11 +167,11 @@ inline const std::vector<Sensor> &sensors()
+             {891000000, 1782, 0, true, true},  {909000000, 1818, 0, true, true},  {918000000, 1836, 0, true, true},
+             {945000000, 1890, 0, true, true},  {972000000, 1944, 0, true, true}}},
+         {"imx577", "imx577", "IMX577", false, 0, 0, {}},
++        {"imx283", "imx283", "OneInchEye (IMX283)", false, 720000000, 0, {
++            {360000000, 720, 0, false, false}, {720000000, 1440, 0, false, false}}},
+         {"imx585", "imx585", "StarlightEye (IMX585, colour)", false, 720000000, 891000000, imx585Options},
+         {"imx585_mono", "imx585", "StarlightEye (IMX585, mono)", true, 720000000, 891000000, imx585Options},
+         {"imx294", "imx294", "IMX294", false, 0, 0, {}},
+-        {"imx283", "imx283", "OneInchEye (IMX283)", false, 720000000, 0, {
+-            {360000000, 720, 0, false, false}, {720000000, 1440, 0, false, false}}},
+     };
+     return list;
+ }
+-- 
+2.50.1 (Apple Git-155)
+

@@ -1,0 +1,52 @@
+From ca1b30e95679bc9d7bad6d1f2ae765f55d85dd38 Mon Sep 17 00:00:00 2001
+From: Patrik Eriksson <74836180+Tiramisioux@users.noreply.github.com>
+Date: Wed, 11 Nov 2026 20:45:38 +0100
+Subject: [PATCH] web: never refuse a Deactivate in Activated sensor modes
+
+Why: every ladder edit was checked as a whole, so a saved ladder that
+already broke the page's never-used rule (Core keeps one: Full HD rungs
+after a 4K rung reaching 60 fps) refused each Deactivate with "Resolution
+N ... would never be used", and the list could not shrink.
+What: a removal skips the check; it makes no rung unreachable. Adding and
+editing are checked as before.
+
+Tested: desk only (node --check)
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ src/web/WebControlPage.cpp | 10 ++++++----
+ 1 file changed, 6 insertions(+), 4 deletions(-)
+
+diff --git a/src/web/WebControlPage.cpp b/src/web/WebControlPage.cpp
+index 940b377..8694256 100644
+--- a/src/web/WebControlPage.cpp
++++ b/src/web/WebControlPage.cpp
+@@ -8273,11 +8273,13 @@ std::string_view webControlPageHtml()
+     }
+ 
+     // Every local edit goes through here: refused (with the reason) when the result is illegal, else
+-    // saved on the camera a moment later. The ladder on screen is always the saved one.
+-    function commitLadderDraft(next, notice) {
++    // saved on the camera a moment later. The ladder on screen is always the saved one. A removal is never
++    // refused: it makes no rung unreachable, and a saved ladder that already breaks a rule (Core keeps one
++    // the page would refuse, e.g. Full HD rungs after a 4K one that reaches 60 fps) must be able to shrink.
++    function commitLadderDraft(next, notice, removal) {
+       const arranged = ladderArranged(next);
+       const normalized = normalizeLadderDraft(arranged);
+-      const problem = ladderOrderProblem(arranged) || ladderDraftProblem(normalized);
++      const problem = removal ? "" : (ladderOrderProblem(arranged) || ladderDraftProblem(normalized));
+       if (problem) {
+         showToast(problem, true);
+       } else {
+@@ -8571,7 +8573,7 @@ std::string_view webControlPageHtml()
+         remove.type = "button";
+         remove.disabled = locked;
+         remove.setAttribute("aria-label", "Deactivate " + name);
+-        remove.addEventListener("click", () => commitLadderDraft(draft.filter((other, i) => i !== index), ""));
++        remove.addEventListener("click", () => commitLadderDraft(draft.filter((other, i) => i !== index), "", true));
+         actions.appendChild(remove);
+         item.appendChild(actions);
+         return item;
+-- 
+2.50.1 (Apple Git-155)
+

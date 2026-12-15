@@ -1,0 +1,37 @@
+From 750c1c2f1b5ad59fbef2ad36279fdd48f4e8fb66 Mon Sep 17 00:00:00 2001
+From: Patrik Eriksson <74836180+Tiramisioux@users.noreply.github.com>
+Date: Wed, 11 Nov 2026 23:00:33 +0100
+Subject: [PATCH] web: line the VU meter up with the pane timecodes in the Both
+ views
+
+Why: the VU meter sat 16 px above the stage's bottom edge and the pane
+timecode beside it 8 px, so their bottoms did not line up; the User asked
+to align them. In the Both views the footer now sits 8 px up.
+
+Tested: desk only
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ src/web/WebControlPage.cpp | 6 ++++++
+ 1 file changed, 6 insertions(+)
+
+diff --git a/src/web/WebControlPage.cpp b/src/web/WebControlPage.cpp
+index 869974a..6f09e4f 100644
+--- a/src/web/WebControlPage.cpp
++++ b/src/web/WebControlPage.cpp
+@@ -453,6 +453,12 @@ std::string_view webControlPageHtml()
+       --p0-t: 0%; --p1-t: 0%; --p0-h: 100%; --p1-h: 100%;
+     }
+ 
++    /* In the Both views the footer (the VU meter) sits 8 px up, the same as the pane timecodes, so their bottoms line up. */
++    .preview-card:has(.preview-stage.dual.view-both) .preview-footer,
++    .preview-card:has(.preview-stage.dual.view-bothleft) .preview-footer {
++      bottom: 8px;
++    }
++
+     /* The VU meter (16 px in from the stage's bottom-left, 34 px wide) now lies on the left pane: that pane's timecode
+        moves to its right. */
+     @media (min-width: 701px) {
+-- 
+2.50.1 (Apple Git-155)
+

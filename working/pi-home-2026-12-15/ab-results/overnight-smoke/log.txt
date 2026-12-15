@@ -1,0 +1,12 @@
+driver start 2026-10-29 22:39:08 SECS=15 MAX_RUNS=3 DEADLINE_S=23400 COOL_C=80
+1 single r1: VARIANT single writers=4 per_dir=-: workers=4 secs=15 offered=375 written=375 dropped=0 (0.0%)
+  per-file latency: median 9 ms  p99 16 ms  max 25 ms
+  seconds with <15 files done: 1 of 16; worst file >1s in 0 seconds; first slow: [(15, 1, 0.01)]
+2 subdirs500 r1: VARIANT subdirs writers=4 per_dir=500: workers=4 secs=15 offered=375 written=375 dropped=0 (0.0%)
+  per-file latency: median 10 ms  p99 28 ms  max 32 ms
+  seconds with <15 files done: 1 of 16; worst file >1s in 0 seconds; first slow: [(15, 1, 0.01)]
+3 createahead r1: VARIANT createahead writers=4 per_dir=-: workers=4 secs=15 offered=375 written=375 dropped=0 (0.0%)
+  per-file latency: median 9 ms  p99 21 ms  max 32 ms
+  seconds with <15 files done: 1 of 16; worst file >1s in 0 seconds; first slow: [(15, 1, 0.01)]
+MAX_RUNS reached
+overnight done 2026-10-29 22:40:26 runs=3

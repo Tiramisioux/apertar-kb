@@ -1,0 +1,70 @@
+Oct 30 04:42:49 apertar kernel: imx585 10-001a: power_off
+Oct 30 04:42:49 apertar kernel: imx585 10-001a: Update minimum HMAX: base=550 lane_scale=1 hdr_scale=2
+Oct 30 04:42:49 apertar kernel: imx585 10-001a:  mode 1920x1080 -> VMAX=4500 HMAX=550
+Oct 30 04:42:49 apertar kernel: imx585 10-001a:  mode 1920x1038 -> VMAX=4296 HMAX=550
+Oct 30 04:42:49 apertar kernel: imx585 10-001a:  mode 1920x1012 -> VMAX=4192 HMAX=550
+Oct 30 04:42:49 apertar kernel: imx585 10-001a:  mode 1920x960 -> VMAX=3984 HMAX=550
+Oct 30 04:42:49 apertar kernel: imx585 10-001a:  mode 1920x872 -> VMAX=3632 HMAX=550
+Oct 30 04:42:49 apertar kernel: imx585 10-001a:  mode 1920x864 -> VMAX=3600 HMAX=550
+Oct 30 04:42:49 apertar kernel: imx585 10-001a:  mode 1920x816 -> VMAX=3408 HMAX=550
+Oct 30 04:42:49 apertar kernel: imx585 10-001a:  mode 1920x804 -> VMAX=3360 HMAX=550
+Oct 30 04:42:49 apertar kernel: imx585 10-001a:  mode 1920x768 -> VMAX=3216 HMAX=550
+Oct 30 04:42:49 apertar kernel: imx585 10-001a:  mode 1920x752 -> VMAX=3152 HMAX=550
+Oct 30 04:42:49 apertar kernel: imx585 10-001a:  mode 3840x2160 -> VMAX=4500 HMAX=550
+Oct 30 04:42:49 apertar kernel: imx585 10-001a:  mode 3840x2076 -> VMAX=4296 HMAX=550
+Oct 30 04:42:49 apertar kernel: imx585 10-001a:  mode 3840x2024 -> VMAX=4192 HMAX=550
+Oct 30 04:42:49 apertar kernel: imx585 10-001a:  mode 3840x1920 -> VMAX=3984 HMAX=550
+Oct 30 04:42:49 apertar kernel: imx585 10-001a:  mode 3840x1744 -> VMAX=3632 HMAX=550
+Oct 30 04:42:49 apertar kernel: imx585 10-001a:  mode 3840x1728 -> VMAX=3600 HMAX=550
+Oct 30 04:42:49 apertar kernel: imx585 10-001a:  mode 3840x1632 -> VMAX=3408 HMAX=550
+Oct 30 04:42:49 apertar kernel: imx585 10-001a:  mode 3840x1608 -> VMAX=3360 HMAX=550
+Oct 30 04:42:49 apertar kernel: imx585 10-001a:  mode 3840x1536 -> VMAX=3216 HMAX=550
+Oct 30 04:42:49 apertar kernel: imx585 10-001a:  mode 3840x1504 -> VMAX=3152 HMAX=550
+Oct 30 04:42:49 apertar kernel: imx585 10-001a:  mode 3840x2200 -> VMAX=4500 HMAX=550
+Oct 30 04:42:49 apertar kernel: imx585 10-001a: Framing: VMAX=4500 HMAX=550 pixel_rate=518400000
+Oct 30 04:42:49 apertar kernel: rp1-cfe 1f00110000.csi: Using a link rate of 1782 Mbps
+Oct 30 04:42:49 apertar kernel: rp1-cfe 1f00110000.csi: DPHY: Datarate 1782 Mbps out of range
+Oct 30 04:42:49 apertar kernel: imx585 10-001a: power_on
+Oct 30 04:42:50 apertar kernel: imx585 10-001a: Internal sync leader: XVS/XHS output
+Oct 30 04:42:50 apertar kernel: imx585 10-001a: VBLANK=3240 -> VMAX=5400
+Oct 30 04:42:50 apertar kernel: imx585 10-001a: HBLANK=0 -> HMAX=550 (min_hmax=550, width=3840)
+Oct 30 04:42:50 apertar kernel: imx585 10-001a: ANALOG_GAIN=57 (LCG)
+Oct 30 04:42:50 apertar kernel: imx585 10-001a: VMAX=0
+Oct 30 04:42:50 apertar kernel: imx585 10-001a: HMAX=0
+Oct 30 04:42:50 apertar kernel: imx585 10-001a: SHR=0
+Oct 30 04:42:50 apertar kernel: imx585 10-001a: Streaming started
+Oct 30 04:42:55 apertar kernel: imx585 10-001a: power_off
+Oct 30 04:42:55 apertar kernel: imx585 10-001a: Update minimum HMAX: base=550 lane_scale=1 hdr_scale=2
+Oct 30 04:42:55 apertar kernel: imx585 10-001a:  mode 1920x1080 -> VMAX=4500 HMAX=550
+Oct 30 04:42:55 apertar kernel: imx585 10-001a:  mode 1920x1038 -> VMAX=4296 HMAX=550
+Oct 30 04:42:55 apertar kernel: imx585 10-001a:  mode 1920x1012 -> VMAX=4192 HMAX=550
+Oct 30 04:42:55 apertar kernel: imx585 10-001a:  mode 1920x960 -> VMAX=3984 HMAX=550
+Oct 30 04:42:55 apertar kernel: imx585 10-001a:  mode 1920x872 -> VMAX=3632 HMAX=550
+Oct 30 04:42:55 apertar kernel: imx585 10-001a:  mode 1920x864 -> VMAX=3600 HMAX=550
+Oct 30 04:42:55 apertar kernel: imx585 10-001a:  mode 1920x816 -> VMAX=3408 HMAX=550
+Oct 30 04:42:55 apertar kernel: imx585 10-001a:  mode 1920x804 -> VMAX=3360 HMAX=550
+Oct 30 04:42:55 apertar kernel: imx585 10-001a:  mode 1920x768 -> VMAX=3216 HMAX=550
+Oct 30 04:42:55 apertar kernel: imx585 10-001a:  mode 1920x752 -> VMAX=3152 HMAX=550
+Oct 30 04:42:55 apertar kernel: imx585 10-001a:  mode 3840x2160 -> VMAX=4500 HMAX=550
+Oct 30 04:42:55 apertar kernel: imx585 10-001a:  mode 3840x2076 -> VMAX=4296 HMAX=550
+Oct 30 04:42:55 apertar kernel: imx585 10-001a:  mode 3840x2024 -> VMAX=4192 HMAX=550
+Oct 30 04:42:55 apertar kernel: imx585 10-001a:  mode 3840x1920 -> VMAX=3984 HMAX=550
+Oct 30 04:42:55 apertar kernel: imx585 10-001a:  mode 3840x1744 -> VMAX=3632 HMAX=550
+Oct 30 04:42:55 apertar kernel: imx585 10-001a:  mode 3840x1728 -> VMAX=3600 HMAX=550
+Oct 30 04:42:55 apertar kernel: imx585 10-001a:  mode 3840x1632 -> VMAX=3408 HMAX=550
+Oct 30 04:42:55 apertar kernel: imx585 10-001a:  mode 3840x1608 -> VMAX=3360 HMAX=550
+Oct 30 04:42:55 apertar kernel: imx585 10-001a:  mode 3840x1536 -> VMAX=3216 HMAX=550
+Oct 30 04:42:55 apertar kernel: imx585 10-001a:  mode 3840x1504 -> VMAX=3152 HMAX=550
+Oct 30 04:42:55 apertar kernel: imx585 10-001a:  mode 3840x2200 -> VMAX=4500 HMAX=550
+Oct 30 04:42:55 apertar kernel: imx585 10-001a: Framing: VMAX=4500 HMAX=550 pixel_rate=518400000
+Oct 30 04:42:55 apertar kernel: rp1-cfe 1f00110000.csi: Using a link rate of 1782 Mbps
+Oct 30 04:42:55 apertar kernel: rp1-cfe 1f00110000.csi: DPHY: Datarate 1782 Mbps out of range
+Oct 30 04:42:55 apertar kernel: imx585 10-001a: power_on
+Oct 30 04:42:56 apertar kernel: imx585 10-001a: Internal sync leader: XVS/XHS output
+Oct 30 04:42:56 apertar kernel: imx585 10-001a: VBLANK=3200 -> VMAX=5400
+Oct 30 04:42:56 apertar kernel: imx585 10-001a: HBLANK=0 -> HMAX=550 (min_hmax=550, width=3840)
+Oct 30 04:42:56 apertar kernel: imx585 10-001a: ANALOG_GAIN=57 (LCG)
+Oct 30 04:42:56 apertar kernel: imx585 10-001a: VMAX=0
+Oct 30 04:42:56 apertar kernel: imx585 10-001a: HMAX=0
+Oct 30 04:42:56 apertar kernel: imx585 10-001a: SHR=0
+Oct 30 04:42:56 apertar kernel: imx585 10-001a: Streaming started

@@ -1,0 +1,60 @@
+commit on the Pi: a40112a web: the clip browser says Loading while the list and thumbnails load
+binary: 2026-10-30_01:05:57
+/dev/nvme0n1p2  932G   15G  918G   2% /media/RAW
+=== A0: APERTAR_MEDIA_SYNC_MS=1000 APERTAR_DNG_WRITEBACK=1 APERTAR_CDNG_QUEUE_FRAMES=12 APERTAR_RAW_CAMERA_BUFFERS=8
+/media/RAW: 917.1 GiB (984728076288 bytes) trimmed
+67108864 bytes (67 MB, 64 MiB) copied, 0.144567 s, 464 MB/s
+APERTAR_RAW_CAMERA_BUFFERS=8 APERTAR_MEDIA_SYNC_MS=1000 APERTAR_DNG_WRITEBACK=1 APERTAR_CDNG_QUEUE_FRAMES=12 
+start temp 34 C (waited 0s)
+not enough lines
+cDNG_26-10-30_C0001 files=15001 last=15000 missing=0 | media_class=pi-nvme media_fs=exfat enqueued=15001 dropped_queue_full=0 write_failures=0 discarded_on_failure=0 skipped_after_failure=0 fault= peak_queue=2/12 peak_backlog_kb=16 | ipa 
+end temp 54 C, nvme live
+journal counters:
+ApertarCore recording stats: enqueued=15001 written=15001 dropped_queue_full=0 discarded_on_stop=0 write_failures=0 discarded_on_failure=0 skipped_after_failure=0 fault= peak_queue=2/12
+ApertarCore recording stop: synced to the medium in 214 ms
+writeback_watch: peak dirty 11 MB, peak writeback 8 MB
+deleted /media/RAW/cDNG_26-10-30_C0001
+/dev/nvme0n1p2  932G   15G  918G   2% /media/RAW
+=== A1: APERTAR_MEDIA_SYNC_MS=0 APERTAR_DNG_WRITEBACK=1 APERTAR_CDNG_QUEUE_FRAMES=12 APERTAR_RAW_CAMERA_BUFFERS=8
+/media/RAW: 917.1 GiB (984728076288 bytes) trimmed
+67108864 bytes (67 MB, 64 MiB) copied, 0.154363 s, 435 MB/s
+APERTAR_RAW_CAMERA_BUFFERS=8 APERTAR_MEDIA_SYNC_MS=0 APERTAR_DNG_WRITEBACK=1 APERTAR_CDNG_QUEUE_FRAMES=12 
+start temp 53 C (waited 0s)
+not enough lines
+cDNG_26-10-30_C0001 files=15000 last=14999 missing=0 | media_class=pi-nvme media_fs=exfat enqueued=15000 dropped_queue_full=0 write_failures=0 discarded_on_failure=0 skipped_after_failure=0 fault= peak_queue=1/12 peak_backlog_kb=11 | ipa 
+end temp 57 C, nvme live
+journal counters:
+ApertarCore recording stats: enqueued=15000 written=15000 dropped_queue_full=0 discarded_on_stop=0 write_failures=0 discarded_on_failure=0 skipped_after_failure=0 fault= peak_queue=1/12
+ApertarCore recording stop: synced to the medium in 236 ms
+writeback_watch: peak dirty 3 MB, peak writeback 4 MB
+deleted /media/RAW/cDNG_26-10-30_C0001
+/dev/nvme0n1p2  932G   15G  918G   2% /media/RAW
+=== A2: APERTAR_MEDIA_SYNC_MS=0 APERTAR_DNG_WRITEBACK=0 APERTAR_CDNG_QUEUE_FRAMES=12 APERTAR_RAW_CAMERA_BUFFERS=8
+/media/RAW: 917.1 GiB (984728076288 bytes) trimmed
+67108864 bytes (67 MB, 64 MiB) copied, 0.157526 s, 426 MB/s
+APERTAR_RAW_CAMERA_BUFFERS=8 APERTAR_MEDIA_SYNC_MS=0 APERTAR_DNG_WRITEBACK=0 APERTAR_CDNG_QUEUE_FRAMES=12 
+start temp 54 C (waited 15s)
+not enough lines
+cDNG_26-10-30_C0001 files=13503 last=13502 missing=0 | media_class=pi-nvme media_fs=exfat dropped_gap_estimate=1491 enqueued=13503 dropped_queue_full=0 write_failures=0 discarded_on_failure=0 skipped_after_failure=0 fault= peak_queue=1/12 peak_backlog_kb=8 | ipa 
+end temp 59 C, nvme live
+journal counters:
+ApertarCore drop[capture-gap]: +1 frame(s) estimate dt_us=79996 nominal_us=40000 total_estimate=1200
+ApertarCore drop[capture-gap]: +1 frame(s) estimate dt_us=80102 nominal_us=40000 total_estimate=1230
+ApertarCore drop[capture-gap]: +1 frame(s) estimate dt_us=79989 nominal_us=40000 total_estimate=1260
+ApertarCore drop[capture-gap]: +1 frame(s) estimate dt_us=79991 nominal_us=40000 total_estimate=1290
+ApertarCore drop[capture-gap]: +1 frame(s) estimate dt_us=79991 nominal_us=40000 total_estimate=1320
+ApertarCore drop[capture-gap]: +1 frame(s) estimate dt_us=79989 nominal_us=40000 total_estimate=1350
+ApertarCore drop[capture-gap]: +1 frame(s) estimate dt_us=80000 nominal_us=40000 total_estimate=1380
+ApertarCore drop[capture-gap]: +1 frame(s) estimate dt_us=79987 nominal_us=40000 total_estimate=1410
+ApertarCore drop[capture-gap]: +1 frame(s) estimate dt_us=79816 nominal_us=40000 total_estimate=1440
+ApertarCore drop[capture-gap]: +1 frame(s) estimate dt_us=79996 nominal_us=40000 total_estimate=1470
+ApertarCore recording stats: enqueued=13503 written=13503 dropped_queue_full=0 discarded_on_stop=0 write_failures=0 discarded_on_failure=0 skipped_after_failure=0 fault= peak_queue=1/12
+ApertarCore recording stop: synced to the medium in 232 ms
+writeback_watch: peak dirty 5 MB, peak writeback 4 MB
+deleted /media/RAW/cDNG_26-10-30_C0001
+/dev/nvme0n1p2  932G   15G  918G   2% /media/RAW
+=== A3: APERTAR_MEDIA_SYNC_MS=0 APERTAR_DNG_WRITEBACK=0 APERTAR_CDNG_QUEUE_FRAMES=64 APERTAR_RAW_CAMERA_BUFFERS=8
+/media/RAW: 917.1 GiB (984728076288 bytes) trimmed
+67108864 bytes (67 MB, 64 MiB) copied, 0.158902 s, 422 MB/s
+APERTAR_RAW_CAMERA_BUFFERS=8 APERTAR_MEDIA_SYNC_MS=0 APERTAR_DNG_WRITEBACK=0 APERTAR_CDNG_QUEUE_FRAMES=64 
+start temp 56 C (waited 0s)

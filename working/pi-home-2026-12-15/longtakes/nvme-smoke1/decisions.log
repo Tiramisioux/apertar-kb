@@ -1,0 +1,11 @@
+2026-11-10 03:22:02 [SMOKE] night SMOKE start: card Corsair MP600 MINI A936B442006AC2 fw ERFM11.1, free 996 GB; Core pid 817; drop-in checked; timers-mask rc=127; smart helper not installed (/usr/local/libexec/apertar-campaign-helper)
+2026-11-10 03:22:02 [SMOKE] fixed state: ladder False, merge False, frames_per_folder 5000, speed ramp False, pre-roll True (ok: 2.0 s at 30 fps (measured 30.0), 59 frames, 1.0 GB written and deleted)
+2026-11-10 03:22:04 watcher: watching (pid 21086)
+2026-11-10 03:22:58 [SMOKE] merge of cDNG_26-11-10_03222607-C0001: 559 frames, 3 parts, 0 s (0.18 ms per frame), first ETA error None %, intact; merge off again: True
+2026-11-10 03:22:58 [SMOKE] SMOKE smoke 4kHDR16_unc_log0_tdn0_lock0_trim1_web1_fpf200 at 28 fps, 20 s: pass_capped_20s (20.0 s, dropped 0, first drop , gap 0, boundary 0)
+2026-11-10 03:22:58 [SMOKE] SMOKE: pass_capped_20s, 559 frames, buffer peak 2.4 %, index_jumps 0, boundaries 2, merge 0.1 s ok=1
+2026-11-10 03:22:58 [SMOKE] deleted cDNG_26-11-10_03222607-C0001: 559 frames in 0.1 s (warm, budget 0 s)
+2026-11-10 03:22:58 [SMOKE] SMOKE: delete of its clip: ok
+2026-11-10 03:22:58 [SMOKE] stage SMOKE done
+2026-11-10 03:23:18 [SMOKE] RESTORE OK
+2026-11-10 03:23:34 watcher: ACTIVE gone: exiting

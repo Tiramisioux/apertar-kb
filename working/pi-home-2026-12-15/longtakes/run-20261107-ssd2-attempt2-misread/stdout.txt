@@ -1,0 +1,9 @@
+2026-11-07 03:12:39 preserving 0 pre-existing clip folder(s)
+2026-11-07 03:12:39 campaign start: modes ['4kSDR12', '4kSDR10', '2kSDR12', '2kSDR10', '2kHDR16', '2kHDR12', '4kHDR12']; excluded (storage too slow at 25 fps): ['4kHDR16']; 448 configs; drive 354 MB/s; out=/home/pi/longtakes/run-20261107-ssd2
+2026-11-07 03:12:58 == config 4kSDR12_unc_log0_tdn0_lock0_trim1_web0: stepping down from 27.0 fps (storage cap 27, mode max 60)
+2026-11-07 03:13:41 4kSDR12_unc_log0_tdn0_lock0_trim1_web0 fps=27.0 -> stopped_externally after 17s dropped=0 kinds= pi=52C nvme=None
+2026-11-07 03:13:41 take stopped by someone else with no drop (16s): not a result; retrying 27.0 fps (1/2)
+2026-11-07 03:14:20 4kSDR12_unc_log0_tdn0_lock0_trim1_web0 fps=27.0 -> stopped_externally after 13s dropped=0 kinds= pi=52C nvme=None
+2026-11-07 03:14:20 take stopped by someone else with no drop (12s): not a result; retrying 27.0 fps (2/2)
+2026-11-07 03:15:00 4kSDR12_unc_log0_tdn0_lock0_trim1_web0 fps=27.0 -> stopped_externally after 13s dropped=0 kinds= pi=51C nvme=None
+2026-11-07 03:15:01 campaign ended (settings restored except Log, which stays as last set)

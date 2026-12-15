@@ -1,0 +1,127 @@
+From 9b6fd131a0611b418be4360d7890890b5ccdeb4b Mon Sep 17 00:00:00 2001
+From: Patrik Eriksson <74836180+Tiramisioux@users.noreply.github.com>
+Date: Wed, 11 Nov 2026 21:24:55 +0100
+Subject: [PATCH 1/5] ui: count received preview frames and name the cam0
+ socket at every connect
+
+Why: T65 adds a second preview client, so a bare connectToCore() is
+ambiguous, and the cam1 pane needs a liveness signal that a recording
+fps cap cannot freeze.
+What: framesReceived (Q_PROPERTY, bumped after frame_id parses and before
+the cap); every connectToCore call (main.cpp, Main.qml, EMW) passes
+/tmp/apertar-core.sock.
+
+Tested: desk only
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+---
+ qml/ExternalMonitorWindow.qml      | 2 +-
+ qml/Main.qml                       | 2 +-
+ src/ApertarPreviewSocketClient.cpp | 4 ++++
+ src/ApertarPreviewSocketClient.hpp | 5 +++++
+ src/main.cpp                       | 4 ++--
+ 5 files changed, 13 insertions(+), 4 deletions(-)
+
+diff --git a/qml/ExternalMonitorWindow.qml b/qml/ExternalMonitorWindow.qml
+index 0e89b41..060b4b1 100644
+--- a/qml/ExternalMonitorWindow.qml
++++ b/qml/ExternalMonitorWindow.qml
+@@ -325,7 +325,7 @@ Window {
+             if (apertarControlBridge.standby)
+                 apertarPreviewBridge.disconnectFromCore()
+             else
+-                apertarPreviewBridge.connectToCore()
++                apertarPreviewBridge.connectToCore("/tmp/apertar-core.sock")
+         }
+     }
+ 
+diff --git a/qml/Main.qml b/qml/Main.qml
+index e8e352c..095758a 100644
+--- a/qml/Main.qml
++++ b/qml/Main.qml
+@@ -204,7 +204,7 @@ Window {
+     Component.onCompleted: {
+         sleepManager.sleepMode = settingsBridge.sleepMode
+         clipModel.stillMode = settingsBridge.photoModeEnabled
+-        apertarPreviewBridge.connectToCore()
++        apertarPreviewBridge.connectToCore("/tmp/apertar-core.sock")
+         startupServicesTimer.start()
+         if (apertarPreviewBridge.frameCounter > 0)
+             root.handleFirstPreviewFrame()
+diff --git a/src/ApertarPreviewSocketClient.cpp b/src/ApertarPreviewSocketClient.cpp
+index 7352cdf..66d8f9b 100644
+--- a/src/ApertarPreviewSocketClient.cpp
++++ b/src/ApertarPreviewSocketClient.cpp
+@@ -485,6 +485,10 @@ void ApertarPreviewSocketClient::handlePreviewFrame(const QByteArray &message, Q
+         return;
+     }
+ 
++    // Counted before the recording cap below, so it keeps moving during a take.
++    ++m_framesReceived;
++    emit framesReceivedChanged();
++
+     // APERTAR_UI_PREVIEW_RECORDING_FPS: a frame over the cap is dropped here, before the renderer imports or draws it.
+     if (m_recording && m_recordingFpsCap >= 0) {
+         const qint64 nowNs = m_throttleClock.nsecsElapsed();
+diff --git a/src/ApertarPreviewSocketClient.hpp b/src/ApertarPreviewSocketClient.hpp
+index f253ed1..ab1ba21 100644
+--- a/src/ApertarPreviewSocketClient.hpp
++++ b/src/ApertarPreviewSocketClient.hpp
+@@ -19,6 +19,8 @@ class ApertarPreviewSocketClient : public QObject
+     Q_PROPERTY(bool connected READ connected NOTIFY connectedChanged)
+     Q_PROPERTY(QString statusText READ statusText NOTIFY statusTextChanged)
+     Q_PROPERTY(qulonglong frameCounter READ frameCounter NOTIFY frameArrived)
++    // Frames received from Core, counted before the recording fps cap; liveness for the cam1 pane (T65).
++    Q_PROPERTY(qulonglong framesReceived READ framesReceived NOTIFY framesReceivedChanged)
+ 
+ public:
+     explicit ApertarPreviewSocketClient(QObject *parent = nullptr);
+@@ -27,6 +29,7 @@ public:
+     bool connected() const { return m_connected; }
+     QString statusText() const { return m_statusText; }
+     qulonglong frameCounter() const { return m_lastFrame; }
++    qulonglong framesReceived() const { return m_framesReceived; }
+ 
+     Q_INVOKABLE bool connectToCore(const QString &socketPath = QStringLiteral("/tmp/apertar-core.sock"));
+     Q_INVOKABLE void disconnectFromCore();
+@@ -40,6 +43,7 @@ signals:
+     void connectedChanged();
+     void statusTextChanged();
+     void frameArrived();
++    void framesReceivedChanged();
+     void previewFrameReady();
+ 
+ private slots:
+@@ -88,6 +92,7 @@ private:
+ 
+     int m_previewFd = -1;
+     uint64_t m_lastFrame = 0;
++    uint64_t m_framesReceived = 0;
+     PreviewFrameInfo m_latestFrame;
+     std::unordered_map<unsigned int, RegisteredPreviewBuffer> m_registeredPreviewBuffers;
+     bool m_loggedPreviewBuffer = false;
+diff --git a/src/main.cpp b/src/main.cpp
+index 3684716..581fef3 100644
+--- a/src/main.cpp
++++ b/src/main.cpp
+@@ -225,7 +225,7 @@ int runMonitorOnly(QGuiApplication &app)
+                          QTimer::singleShot(0, window, syncVisibility);
+                      });
+ 
+-    apertarPreviewBridge.connectToCore();
++    apertarPreviewBridge.connectToCore(QStringLiteral("/tmp/apertar-core.sock"));
+     syncVisibility();
+     qInfo().noquote()
+         << QStringLiteral("Apertar compositor-free monitor process: screen=%1 geometry=%2x%3")
+@@ -345,7 +345,7 @@ int main(int argc, char *argv[])
+             audioMeterBridge.suspendMonitoring();
+             apertarPreviewBridge.disconnectFromCore();
+         } else {
+-            apertarPreviewBridge.connectToCore();
++            apertarPreviewBridge.connectToCore(QStringLiteral("/tmp/apertar-core.sock"));
+         }
+     });
+     QObject::connect(&apertarControlBridge, &ApertarControlBridge::recordingChanged, &apertarPreviewBridge,
+-- 
+2.50.1 (Apple Git-155)
+

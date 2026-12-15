@@ -1,0 +1,4 @@
+Oct 30 00:38:34 apertar start-apertar-core.sh[63692]: ApertarCore drop[queue-full]: frame=2679 dropped_total=1 queue=64/64
+Oct 30 00:38:35 apertar start-apertar-core.sh[63692]: ApertarCore drop[queue-full]: frame=2708 dropped_total=30 queue=64/64
+Oct 30 00:38:36 apertar start-apertar-core.sh[63692]: ApertarCore drop[queue-full]: frame=2738 dropped_total=60 queue=64/64
+Oct 30 00:38:40 apertar start-apertar-core.sh[63692]: ApertarCore recording stats: enqueued=2679 written=2611 dropped_queue_full=84 discarded_on_stop=0 write_failures=0 discarded_on_failure=64 skipped_after_failure=0 fault=media_removed peak_queue=64/64

@@ -1,0 +1,53 @@
+From d4d2081e217176e7a42898ed18aebad7a5688208 Mon Sep 17 00:00:00 2001
+From: Patrik Eriksson <74836180+Tiramisioux@users.noreply.github.com>
+Date: Wed, 11 Nov 2026 22:58:55 +0100
+Subject: [PATCH] web: stacked Both views on narrow screens without the empty
+ bands
+
+Why: below 700 px the two panes stood in a 7:10 stage with a band above
+and below them; the User asked to remove the empty space there too. The
+stage is now 8:9, the two 16:9 panes stacked at full width, and the
+lower pane's timecode moves right of the VU meter while it shows.
+
+Tested: desk only
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ src/web/WebControlPage.cpp | 15 +++++++++++----
+ 1 file changed, 11 insertions(+), 4 deletions(-)
+
+diff --git a/src/web/WebControlPage.cpp b/src/web/WebControlPage.cpp
+index 7729d2b..869974a 100644
+--- a/src/web/WebControlPage.cpp
++++ b/src/web/WebControlPage.cpp
+@@ -628,16 +628,23 @@ std::string_view webControlPageHtml()
+       display: none;
+     }
+ 
++    /* Narrow screens: the two panes stacked, exactly two 16:9 pictures (8:9), no band above or below. The VU meter (12 px
++       in) then lies on the lower pane's corner, so that pane's timecode moves right of it while the meter shows. */
+     @media (max-width: 700px) {
+       .preview-stage.dual.view-both,
+       .preview-stage.dual.view-bothleft {
+-        aspect-ratio: 7 / 10;
+-        --p0-l: 0%; --p0-t: 10.5%; --p0-w: 100%; --p0-h: 39.5%;
+-        --p1-l: 0%; --p1-t: 50%; --p1-w: 100%; --p1-h: 39.5%;
++        aspect-ratio: 8 / 9;
++        --p0-l: 0%; --p0-t: 0%; --p0-w: 100%; --p0-h: 50%;
++        --p1-l: 0%; --p1-t: 50%; --p1-w: 100%; --p1-h: 50%;
+       }
+ 
+       .preview-stage.dual.view-bothleft {
+-        --p0-t: 50%; --p1-t: 10.5%;
++        --p0-t: 50%; --p1-t: 0%;
++      }
++
++      .preview-card:has(#vuMeter:not(.hidden)) .preview-stage.dual.view-both .pane-tc.p1,
++      .preview-card:has(#vuMeter:not(.hidden)) .preview-stage.dual.view-bothleft .pane-tc.p0 {
++        left: 54px;
+       }
+     }
+ 
+-- 
+2.50.1 (Apple Git-155)
+

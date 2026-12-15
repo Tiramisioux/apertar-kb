@@ -1,0 +1,55 @@
+From 4d91aa70565dfba06f89a7c0287511d05b69f13e Mon Sep 17 00:00:00 2001
+From: Patrik Eriksson <74836180+Tiramisioux@users.noreply.github.com>
+Date: Wed, 11 Nov 2026 23:04:18 +0100
+Subject: [PATCH] web: round the pane recording frames where they meet the
+ card's corners
+
+Why: since the panes fill the stage, a pane's red recording frame reaches
+the card's rounded top corner, and its square corner was clipped by the
+rounding (the User asked for the frame to follow it). Each pane frame now
+takes the card frame's radius on the top corners its pane shares with
+the card: the outer ones side by side, both on the upper pane stacked,
+both on the main pane in the single and PiP views.
+
+Tested: desk only
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ src/web/WebControlPage.cpp | 21 +++++++++++++++++++++
+ 1 file changed, 21 insertions(+)
+
+diff --git a/src/web/WebControlPage.cpp b/src/web/WebControlPage.cpp
+index 6f09e4f..88e339e 100644
+--- a/src/web/WebControlPage.cpp
++++ b/src/web/WebControlPage.cpp
+@@ -760,6 +760,27 @@ std::string_view webControlPageHtml()
+     .preview-stage.dual .pane-frame.p0 { left: var(--p0-l); top: var(--p0-t); width: var(--p0-w); height: var(--p0-h); }
+     .preview-stage.dual .pane-frame.p1 { left: var(--p1-l); top: var(--p1-t); width: var(--p1-w); height: var(--p1-h); }
+ 
++    /* A pane frame follows the card's rounded top corners where its pane meets them (the card frame's radius). */
++    .preview-stage.dual .pane-frame { --frame-r: calc(var(--radius-xl) - 1px); }
++    .preview-stage.dual.view-both .pane-frame.p0,
++    .preview-stage.dual.view-bothleft .pane-frame.p1 { border-top-left-radius: var(--frame-r); }
++    .preview-stage.dual.view-both .pane-frame.p1,
++    .preview-stage.dual.view-bothleft .pane-frame.p0 { border-top-right-radius: var(--frame-r); }
++    .preview-stage.dual.view-cam0 .pane-frame.p0, .preview-stage.dual.view-pip0 .pane-frame.p0,
++    .preview-stage.dual.view-cam1 .pane-frame.p1, .preview-stage.dual.view-pip1 .pane-frame.p1 {
++      border-top-left-radius: var(--frame-r);
++      border-top-right-radius: var(--frame-r);
++    }
++    @media (max-width: 700px) {
++      .preview-stage.dual.view-both .pane-frame.p0,
++      .preview-stage.dual.view-bothleft .pane-frame.p1 {
++        border-top-left-radius: var(--frame-r);
++        border-top-right-radius: var(--frame-r);
++      }
++      .preview-stage.dual.view-both .pane-frame.p1,
++      .preview-stage.dual.view-bothleft .pane-frame.p0 { border-radius: 0; }
++    }
++
+     .preview-stage.dual.rec0 .pane-rec.p0,
+     .preview-stage.dual.rec1 .pane-rec.p1 {
+       display: block;
+-- 
+2.50.1 (Apple Git-155)
+

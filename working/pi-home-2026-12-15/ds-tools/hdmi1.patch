@@ -1,0 +1,217 @@
+From ac1188aaae653a8091cb280c722f88c5888549fd Mon Sep 17 00:00:00 2001
+From: Patrik Eriksson <74836180+Tiramisioux@users.noreply.github.com>
+Date: Wed, 11 Nov 2026 21:15:00 +0100
+Subject: [PATCH] settings, web: per-port HDMI views in the Dual Sensor card;
+ both ports show CAM0 otherwise
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+Why: User: with one sensor the preview always goes out on both HDMI ports;
+with Dual sensor on, each port's view is set in the Dual Sensor card. The
+HDMI 0 view sat greyed in Monitoring.
+What: hdmi1Source (design §5.4's name; UI.conf, default Cam 1, the six
+labels strict), set_hdmi1_source, ui.hdmi1_source. The card gains Output:
+HDMI 0 view (previewSource) and HDMI 1 view, usable while dual sensor is
+on. Monitoring's External monitor card says where the preview goes. Host
+checks for hdmi1Source.
+
+Tested: desk only (host checks pass; node --check; headless render of the card)
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ src/ApertarCoreApp.cpp          | 20 +++++++++++-
+ src/util/DualSensorSettings.hpp | 11 +++++++
+ src/web/WebControlPage.cpp      | 54 ++++++++++++++++++++++-----------
+ 3 files changed, 66 insertions(+), 19 deletions(-)
+
+diff --git a/src/ApertarCoreApp.cpp b/src/ApertarCoreApp.cpp
+index 452e41c..ede0892 100644
+--- a/src/ApertarCoreApp.cpp
++++ b/src/ApertarCoreApp.cpp
+@@ -1892,6 +1892,7 @@ struct SharedUiSettingsSnapshot
+     std::string externalMonitorMode = "Clean Feed";
+     bool dualSensorEnabled = false;   // the Dual Sensor card's switch: off = CAM0 only, two cameras configured or not
+     std::string previewSource = "Both";
++    std::string hdmi1Source = apertar::dualsettings::kHdmi1SourceDefault;   // HDMI 1's view while dual sensor is on
+     std::string recordCameras = "Both";
+     std::string cam1Settings = apertar::dualsettings::kCam1SettingsDefault;
+     std::string cam1Mode = "Closest to Cam 0";
+@@ -2071,6 +2072,8 @@ SharedUiSettingsSnapshot readSharedUiSettings()
+             snapshot.dualSensorEnabled = parseUiSettingsBool(value, snapshot.dualSensorEnabled);
+         else if (key == "previewSource")
+             snapshot.previewSource = apertar::dualsettings::normalizePreviewSource(value);
++        else if (key == "hdmi1Source")
++            snapshot.hdmi1Source = apertar::dualsettings::normalizeHdmi1Source(value);
+         else if (key == "recordCameras")
+             snapshot.recordCameras = apertar::dualsettings::normalizeRecordCameras(value);
+         else if (key == "cam1Settings")
+@@ -2220,6 +2223,7 @@ std::string dualSensorUiStateJson(const SharedUiSettingsSnapshot &ui)
+ {
+     return std::string("\"dual_sensor_enabled\":") + (ui.dualSensorEnabled ? "true" : "false")
+            + ",\"preview_source\":\"" + escapeJson(ui.previewSource) + "\""
++           + ",\"hdmi1_source\":\"" + escapeJson(ui.hdmi1Source) + "\""
+            + ",\"record_cameras\":\"" + escapeJson(ui.recordCameras) + "\""
+            + ",\"cam1_settings\":\"" + escapeJson(ui.cam1Settings) + "\""
+            + ",\"cam1_mode\":\"" + escapeJson(ui.cam1Mode) + "\"";
+@@ -13288,7 +13292,7 @@ std::string ApertarCoreApp::handleCommand(const ControlCommand &command)
+     }
+ 
+     if (command.name == "help")
+-        return okReply(command.id, "\"commands\":[\"get_state\",\"list_sensor_modes\",\"list_actions\",\"get_controls\",\"set_controls\",\"set_buffer_mode\",\"set_frames_per_folder\",\"set_clip_merge\",\"set_storage_preroll\",\"storage_preroll\",\"controls_history\",\"controls_last_input\",\"scan_i2c\",\"test_output\",\"set_iso\",\"set_iso_auto\",\"set_exposure_compensation\",\"set_exposure_metering\",\"set_fps\",\"set_shutter_us\",\"set_shutter_auto\",\"set_wb\",\"set_wb_auto\",\"set_resolution\",\"set_record_format\",\"set_cdng_compression\",\"set_cdng_log\",\"set_lossy_dng_ratio\",\"set_prores_profile\",\"set_prores_color_profile\",\"set_cdng_preview_color_profile\",\"set_tuning_file\",\"set_raw_bit_depth\",\"set_clear_hdr\",\"set_hdr_threshold_high\",\"set_hdr_threshold_low\",\"set_hdr_blend\",\"set_hdr_gain_adder\",\"set_h264_resolution\",\"set_timecode_mode\",\"set_conform_fps\",\"set_clip_name_template\",\"preview_clip_name\",\"set_fps_phase_lock\",\"set_media_trim\",\"set_preview_tdn\",\"set_fps_speed_ramp\",\"set_af_mode\",\"set_af_range\",\"set_af_speed\",\"set_af_window\",\"set_photo_mode_enabled\",\"set_photo_long_exposure_enabled\",\"set_photo_bracketing_enabled\",\"set_photo_bracketing_ev\",\"set_photo_timer\",\"set_photo_burst\",\"set_photo_format\",\"set_photo_timelapse\",\"timelapse_start\",\"timelapse_stop\",\"set_focus_peaking_enabled\",\"set_focus_peaking_threshold\",\"set_focus_peaking_color\",\"set_zebra_enabled\",\"set_zebra_threshold\",\"set_false_color_enabled\",\"set_false_color_mode\",\"set_lut_preview_enabled\",\"set_lut_preview_file\",\"set_guides_enabled\",\"set_guides_type\",\"set_guides_thickness\",\"set_center_marker_enabled\",\"set_center_marker_type\",\"set_grayscale_enabled\",\"set_smpte_enabled\",\"set_anamorphic_desqueeze_enabled\",\"set_anamorphic_ratio\",\"set_external_monitor_enabled\",\"set_external_monitor_mode\",\"set_dual_sensor_enabled\",\"set_preview_source\",\"set_record_cameras\",\"set_cam1_settings\",\"set_cam1_mode\",\"set_external_monitor_info_overlay\",\"set_external_monitor_orientation\",\"set_ui_orientation\",\"set_camera_controls_opacity\",\"set_camera_controls_mode\",\"set_date_time_overlay_enabled\",\"set_recording_frame_enabled\",\"set_frame_buffer_bar_enabled\",\"set_recording_red_timecode_enabled\",\"set_audio_recorded_outline_enabled\",\"set_sound_recorder_enabled\",\"set_record_audio_enabled\",\"set_record_gyro_enabled\",\"set_imu_driver\",\"set_imu_orientation\",\"set_imu_sync_offset\",\"adjust_imu_sync_offset\",\"reset_imu_sync_offset\",\"set_imu_level_reference\",\"clear_imu_level_reference\",\"calibrate_gyro\",\"set_live_audio_monitoring_enabled\",\"set_audio_meter_enabled\",\"set_audio_input_device\",\"set_audio_output_device\",\"set_input_volume\",\"set_headphone_volume\",\"set_battery_type\",\"set_battery_capacity\",\"set_custom_battery_wh\",\"set_custom_battery_voltage\",\"set_sleep_mode\",\"set_favorites_order\",\"set_value_steps\",\"get_mode_ladder\",\"set_mode_ladder\",\"apply_time_zone\",\"apply_date_time\",\"set_fan_mode\",\"get_boot_config\",\"set_boot_config\",\"format_media\",\"eject_media\",\"mount_media\",\"run_media_speed_test\",\"capture_photo\",\"record_start\",\"record_stop\",\"preview_subscribe\",\"restart_system\",\"power_off_system\",\"shutdown\"]");
++        return okReply(command.id, "\"commands\":[\"get_state\",\"list_sensor_modes\",\"list_actions\",\"get_controls\",\"set_controls\",\"set_buffer_mode\",\"set_frames_per_folder\",\"set_clip_merge\",\"set_storage_preroll\",\"storage_preroll\",\"controls_history\",\"controls_last_input\",\"scan_i2c\",\"test_output\",\"set_iso\",\"set_iso_auto\",\"set_exposure_compensation\",\"set_exposure_metering\",\"set_fps\",\"set_shutter_us\",\"set_shutter_auto\",\"set_wb\",\"set_wb_auto\",\"set_resolution\",\"set_record_format\",\"set_cdng_compression\",\"set_cdng_log\",\"set_lossy_dng_ratio\",\"set_prores_profile\",\"set_prores_color_profile\",\"set_cdng_preview_color_profile\",\"set_tuning_file\",\"set_raw_bit_depth\",\"set_clear_hdr\",\"set_hdr_threshold_high\",\"set_hdr_threshold_low\",\"set_hdr_blend\",\"set_hdr_gain_adder\",\"set_h264_resolution\",\"set_timecode_mode\",\"set_conform_fps\",\"set_clip_name_template\",\"preview_clip_name\",\"set_fps_phase_lock\",\"set_media_trim\",\"set_preview_tdn\",\"set_fps_speed_ramp\",\"set_af_mode\",\"set_af_range\",\"set_af_speed\",\"set_af_window\",\"set_photo_mode_enabled\",\"set_photo_long_exposure_enabled\",\"set_photo_bracketing_enabled\",\"set_photo_bracketing_ev\",\"set_photo_timer\",\"set_photo_burst\",\"set_photo_format\",\"set_photo_timelapse\",\"timelapse_start\",\"timelapse_stop\",\"set_focus_peaking_enabled\",\"set_focus_peaking_threshold\",\"set_focus_peaking_color\",\"set_zebra_enabled\",\"set_zebra_threshold\",\"set_false_color_enabled\",\"set_false_color_mode\",\"set_lut_preview_enabled\",\"set_lut_preview_file\",\"set_guides_enabled\",\"set_guides_type\",\"set_guides_thickness\",\"set_center_marker_enabled\",\"set_center_marker_type\",\"set_grayscale_enabled\",\"set_smpte_enabled\",\"set_anamorphic_desqueeze_enabled\",\"set_anamorphic_ratio\",\"set_external_monitor_enabled\",\"set_external_monitor_mode\",\"set_dual_sensor_enabled\",\"set_preview_source\",\"set_hdmi1_source\",\"set_record_cameras\",\"set_cam1_settings\",\"set_cam1_mode\",\"set_external_monitor_info_overlay\",\"set_external_monitor_orientation\",\"set_ui_orientation\",\"set_camera_controls_opacity\",\"set_camera_controls_mode\",\"set_date_time_overlay_enabled\",\"set_recording_frame_enabled\",\"set_frame_buffer_bar_enabled\",\"set_recording_red_timecode_enabled\",\"set_audio_recorded_outline_enabled\",\"set_sound_recorder_enabled\",\"set_record_audio_enabled\",\"set_record_gyro_enabled\",\"set_imu_driver\",\"set_imu_orientation\",\"set_imu_sync_offset\",\"adjust_imu_sync_offset\",\"reset_imu_sync_offset\",\"set_imu_level_reference\",\"clear_imu_level_reference\",\"calibrate_gyro\",\"set_live_audio_monitoring_enabled\",\"set_audio_meter_enabled\",\"set_audio_input_device\",\"set_audio_output_device\",\"set_input_volume\",\"set_headphone_volume\",\"set_battery_type\",\"set_battery_capacity\",\"set_custom_battery_wh\",\"set_custom_battery_voltage\",\"set_sleep_mode\",\"set_favorites_order\",\"set_value_steps\",\"get_mode_ladder\",\"set_mode_ladder\",\"apply_time_zone\",\"apply_date_time\",\"set_fan_mode\",\"get_boot_config\",\"set_boot_config\",\"format_media\",\"eject_media\",\"mount_media\",\"run_media_speed_test\",\"capture_photo\",\"record_start\",\"record_stop\",\"preview_subscribe\",\"restart_system\",\"power_off_system\",\"shutdown\"]");
+ 
+     if (command.name == "get_state") {
+         const auto mediaWrite = camera_.mediaWriteStatus();
+@@ -14125,6 +14129,20 @@ std::string ApertarCoreApp::handleCommand(const ControlCommand &command)
+         return okReply(command.id, "\"preview_source\":\"" + escapeJson(normalized) + "\"");
+     }
+ 
++    if (command.name == "set_hdmi1_source") {
++        // HDMI 1's view while dual sensor is on (design §5.4); the six labels of set_preview_source, strict.
++        const auto value = command.string("value");
++        if (!value)
++            return errorReply(command.id, "set_hdmi1_source requires value.");
++
++        const std::string normalized = apertar::dualsettings::normalizePreviewSource(*value);
++        if (trimAscii(*value) != normalized)
++            return errorReply(command.id, "Unsupported HDMI 1 view.");
++        if (!updateSharedUiGeneralSettings({ { "hdmi1Source", normalized } }))
++            return errorReply(command.id, "Could not update shared UI settings.");
++        return okReply(command.id, "\"hdmi1_source\":\"" + escapeJson(normalized) + "\"");
++    }
++
+     if (command.name == "set_record_cameras") {
+         const auto value = command.string("value");
+         if (!value)
+diff --git a/src/util/DualSensorSettings.hpp b/src/util/DualSensorSettings.hpp
+index 5c48138..af378ce 100644
+--- a/src/util/DualSensorSettings.hpp
++++ b/src/util/DualSensorSettings.hpp
+@@ -57,6 +57,17 @@ inline std::string normalizePreviewSource(std::string_view value)
+     return detail::normalizeLabel(value, kPreviewSources);
+ }
+ 
++// HDMI 1's view while dual sensor is on (design §5.4's hdmi1Source): the same six labels; its default is Cam 1.
++// With one sensor, or dual sensor off, both ports show CAM0's preview and this is kept for later.
++inline constexpr const char *kHdmi1SourceDefault = "Cam 1";
++
++inline std::string normalizeHdmi1Source(std::string_view value)
++{
++    const std::string label = normalizePreviewSource(value);
++    return detail::trim(value).empty() || (label == kPreviewSources[0] && detail::lower(detail::trim(value)) != "both")
++        ? std::string(kHdmi1SourceDefault) : label;
++}
++
+ inline std::string normalizeRecordCameras(std::string_view value)
+ {
+     return detail::normalizeLabel(value, kRecordCameras);
+diff --git a/src/web/WebControlPage.cpp b/src/web/WebControlPage.cpp
+index 584ab50..c034798 100644
+--- a/src/web/WebControlPage.cpp
++++ b/src/web/WebControlPage.cpp
+@@ -5476,11 +5476,9 @@ std::string_view webControlPageHtml()
+                   <select class="settings-select" id="settingsExternalMonitorModeSelect"></select>
+                 </div>
+                 <!-- Hidden until a cam1 is configured (design 5.1); T63 has no way to know, so it stays hidden. -->
+-                <!-- Shown when config.txt names a Camera 1 sensor (renderDualSensorCard). -->
+-                <div class="field-stack" id="settingsPreviewSourceField" style="display: none">
+-                  <label class="input-label" for="settingsPreviewSourceSelect">HDMI 0 view</label>
+-                  <select class="settings-select" id="settingsPreviewSourceSelect"></select>
+-                  <span class="subtle-note" id="settingsPreviewSourceNote">Which camera the HDMI monitor shows: one, both side by side, or one inside the other (PiP).</span>
++                <div class="field-stack">
++                  <span class="input-label">Outputs</span>
++                  <span class="subtle-note" id="settingsHdmiOutputsNote">The preview goes out on both HDMI ports. With Dual sensor on, each port's view is set in System &gt; Dual Sensor.</span>
+                 </div>
+                 <div class="field-stack">
+                   <label class="input-label" for="settingsExternalMonitorInfoOverlaySelect">Info Overlay</label>
+@@ -6167,12 +6165,28 @@ std::string_view webControlPageHtml()
+                 <span class="subtle-note">On: CAM1 follows CAM0 in every control. Off: tie each control below; an untied one is set on CAM1.</span>
+                 <div class="dual-ties" id="dualSensorTies"></div>
+               </section>
++              <section class="select-block">
++                <div class="select-topline">
++                  <span>Output</span>
++                </div>
++                <div class="settings-field-grid">
++                  <div class="field-stack">
++                    <label class="input-label" for="settingsPreviewSourceSelect">HDMI 0 view</label>
++                    <select class="settings-select" id="settingsPreviewSourceSelect"></select>
++                  </div>
++                  <div class="field-stack">
++                    <label class="input-label" for="settingsHdmi1SourceSelect">HDMI 1 view</label>
++                    <select class="settings-select" id="settingsHdmi1SourceSelect"></select>
++                  </div>
++                </div>
++                <span class="subtle-note">Each port: one camera, both side by side, or one inside the other (PiP). HDMI 1 is the board's FFC connector. Saved now; the monitors follow it once the dual HDMI view is built (until then both show CAM0).</span>
++              </section>
+               <section class="select-block">
+                 <div class="select-topline">
+                   <span>Record</span>
+                 </div>
+                 <div class="pill-grid" id="dualSensorRecordOptions"></div>
+-                <span class="subtle-note">Follow preview records the cameras the HDMI view shows.</span>
++                <span class="subtle-note">Follow preview records the cameras the HDMI views show.</span>
+               </section>
+             </div>
+ 
+@@ -10518,8 +10532,6 @@ std::string_view webControlPageHtml()
+         fetchPresetLibrary(true);
+       if (normalized === "system" && !bootConfigDirty() && !bootConfigBusy())
+         void loadBootConfig(true);
+-      if (normalized === "monitoring" && !bootConfig.payload && !bootConfigBusy())
+-        void loadBootConfig(true);   // the HDMI view shows when config.txt names a Camera 1 sensor
+       if (normalized === "controls" && !controlsDirty())
+         void loadControls(true);
+       if (normalized === "config" && !state.configDirty)
+@@ -14606,6 +14618,9 @@ std::string_view webControlPageHtml()
+         case "set_dual_sensor_enabled":
+           uiState.dual_sensor_enabled = boolValue;
+           break;
++        case "set_hdmi1_source":
++          uiState.hdmi1_source = String(payload.value || "Cam 1");
++          break;
+         case "set_cam1_settings":
+           uiState.cam1_settings = String(payload.value || "");
+           break;
+@@ -20780,17 +20795,17 @@ std::string_view webControlPageHtml()
+           showToast(error.message, true);
+         }
+       }, 2);
+-      // Monitoring > External monitor: the HDMI view, while dual sensor is on. Saved now; the HDMI shows it once the
+-      // dual HDMI view is built (T64-T65, design §5.2), so the select is greyed with a note until then.
+-      const viewField = document.getElementById("settingsPreviewSourceField");
+-      if (viewField)
+-        viewField.style.display = configured && switchedOn ? "" : "none";
+-      const viewSelect = document.getElementById("settingsPreviewSourceSelect");
+-      if (viewSelect)
+-        viewSelect.disabled = true;
+-      setText("settingsPreviewSourceNote", "Which camera the HDMI monitor shows. Not yet: the HDMI shows CAM0 until "
+-        + "its dual view is built; your choice is kept for then.");
+       const active = configured && switchedOn;
++      // Output: each HDMI port's view (previewSource, hdmi1Source). With one sensor or dual off both ports show CAM0.
++      ensureSelectOptions("settingsPreviewSourceSelect", previewSourceOptions);
++      setFormValue("settingsPreviewSourceSelect", uiState.preview_source || "Both");
++      ensureSelectOptions("settingsHdmi1SourceSelect", previewSourceOptions);
++      setFormValue("settingsHdmi1SourceSelect", uiState.hdmi1_source || "Cam 1");
++      ["settingsPreviewSourceSelect", "settingsHdmi1SourceSelect"].forEach((selectId) => {
++        const select = document.getElementById(selectId);
++        if (select)
++          select.disabled = !active;
++      });
+ 
+       const raw = typeof uiState.cam1_settings === "string" ? uiState.cam1_settings.trim() : "unison";
+       const unison = raw === "unison";
+@@ -21450,6 +21465,9 @@ std::string_view webControlPageHtml()
+       document.getElementById("settingsExternalMonitorModeSelect").addEventListener("change", () => {
+         void applySelectCommand("settingsExternalMonitorModeSelect", "set_external_monitor_mode");
+       });
++      document.getElementById("settingsHdmi1SourceSelect").addEventListener("change", () => {
++        void applySelectCommand("settingsHdmi1SourceSelect", "set_hdmi1_source");
++      });
+       document.getElementById("settingsPreviewSourceSelect").addEventListener("change", () => {
+         void applySelectCommand("settingsPreviewSourceSelect", "set_preview_source");
+       });
+-- 
+2.50.1 (Apple Git-155)
+

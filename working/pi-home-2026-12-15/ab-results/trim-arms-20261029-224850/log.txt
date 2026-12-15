@@ -1,0 +1,86 @@
+start 2026-10-29 22:48:50 SECS=240 B_MAX=14 A_N=12 BAD_PCT=2.0 BAD_STOP=2 COOL_C=55
+/media/RAW: 917.1 GiB (984728076288 bytes) trimmed
+arm B: trimmed once, 0s
+notrim 1: VARIANT single writers=4 per_dir=-: workers=4 secs=240 offered=6001 written=6001 dropped=0 (0.0%)
+  per-file latency: median 12 ms  p99 21 ms  max 32 ms
+  seconds with <15 files done: 1 of 241; worst file >1s in 0 seconds; first slow: [(240, 2, 0.01)]
+notrim 2: VARIANT single writers=4 per_dir=-: workers=4 secs=240 offered=6001 written=6001 dropped=0 (0.0%)
+  per-file latency: median 12 ms  p99 23 ms  max 282 ms
+  seconds with <15 files done: 1 of 241; worst file >1s in 0 seconds; first slow: [(240, 2, 0.01)]
+notrim 3: VARIANT single writers=4 per_dir=-: workers=4 secs=240 offered=6001 written=6001 dropped=0 (0.0%)
+  per-file latency: median 12 ms  p99 21 ms  max 62 ms
+  seconds with <15 files done: 1 of 241; worst file >1s in 0 seconds; first slow: [(240, 2, 0.02)]
+notrim 4: VARIANT single writers=4 per_dir=-: workers=4 secs=240 offered=6001 written=6001 dropped=0 (0.0%)
+  per-file latency: median 12 ms  p99 22 ms  max 35 ms
+  seconds with <15 files done: 1 of 241; worst file >1s in 0 seconds; first slow: [(240, 2, 0.02)]
+notrim 5: VARIANT single writers=4 per_dir=-: workers=4 secs=240 offered=6001 written=6001 dropped=0 (0.0%)
+  per-file latency: median 12 ms  p99 21 ms  max 233 ms
+  seconds with <15 files done: 1 of 241; worst file >1s in 0 seconds; first slow: [(240, 2, 0.01)]
+notrim 6: VARIANT single writers=4 per_dir=-: workers=4 secs=240 offered=6001 written=6001 dropped=0 (0.0%)
+  per-file latency: median 12 ms  p99 22 ms  max 235 ms
+  seconds with <15 files done: 1 of 241; worst file >1s in 0 seconds; first slow: [(240, 2, 0.02)]
+notrim 7: VARIANT single writers=4 per_dir=-: workers=4 secs=240 offered=6001 written=6001 dropped=0 (0.0%)
+  per-file latency: median 12 ms  p99 21 ms  max 50 ms
+  seconds with <15 files done: 1 of 241; worst file >1s in 0 seconds; first slow: [(240, 2, 0.01)]
+notrim 8: VARIANT single writers=4 per_dir=-: workers=4 secs=240 offered=6001 written=6001 dropped=0 (0.0%)
+  per-file latency: median 12 ms  p99 22 ms  max 218 ms
+  seconds with <15 files done: 1 of 241; worst file >1s in 0 seconds; first slow: [(240, 2, 0.02)]
+notrim 9: VARIANT single writers=4 per_dir=-: workers=4 secs=240 offered=6001 written=6001 dropped=0 (0.0%)
+  per-file latency: median 12 ms  p99 23 ms  max 223 ms
+  seconds with <15 files done: 1 of 241; worst file >1s in 0 seconds; first slow: [(240, 2, 0.01)]
+notrim 10: VARIANT single writers=4 per_dir=-: workers=4 secs=247 offered=6001 written=4297 dropped=1692 (28.2%)
+  per-file latency: median 12 ms  p99 2627 ms  max 10787 ms
+  seconds with <15 files done: 35 of 198; worst file >1s in 30 seconds; first slow: [(127, 6, 0.02), (137, 8, 2.62), (138, 1, 0.2), (140, 8, 2.63), (142, 2, 2.23), (143, 3, 2.7), (144, 11, 1.59), (146, 13, 2.02)]
+notrim 11: VARIANT single writers=4 per_dir=-: workers=4 secs=245 offered=6001 written=3411 dropped=2578 (43.0%)
+  per-file latency: median 12 ms  p99 4002 ms  max 8999 ms
+  seconds with <15 files done: 52 of 177; worst file >1s in 49 seconds; first slow: [(19, 8, 9.0), (20, 8, 0.26), (21, 3, 1.43), (22, 2, 2.66), (23, 3, 1.36), (25, 4, 2.98), (33, 1, 5.93), (34, 1, 5.97)]
+arm B stopped: 2 consecutive bad runs after 11 runs
+/media/RAW: 917.1 GiB (984728076288 bytes) trimmed
+trimeach 1: VARIANT single writers=4 per_dir=-: workers=4 secs=240 offered=6001 written=6001 dropped=0 (0.0%)
+  per-file latency: median 12 ms  p99 21 ms  max 189 ms
+  seconds with <15 files done: 1 of 241; worst file >1s in 0 seconds; first slow: [(240, 2, 0.02)]
+/media/RAW: 917.1 GiB (984728076288 bytes) trimmed
+trimeach 2: VARIANT single writers=4 per_dir=-: workers=4 secs=240 offered=6001 written=6001 dropped=0 (0.0%)
+  per-file latency: median 12 ms  p99 22 ms  max 177 ms
+  seconds with <15 files done: 1 of 241; worst file >1s in 0 seconds; first slow: [(240, 2, 0.01)]
+/media/RAW: 917.1 GiB (984728076288 bytes) trimmed
+trimeach 3: VARIANT single writers=4 per_dir=-: workers=4 secs=240 offered=6001 written=6001 dropped=0 (0.0%)
+  per-file latency: median 12 ms  p99 21 ms  max 34 ms
+  seconds with <15 files done: 1 of 241; worst file >1s in 0 seconds; first slow: [(240, 2, 0.02)]
+/media/RAW: 917.1 GiB (984728076288 bytes) trimmed
+trimeach 4: VARIANT single writers=4 per_dir=-: workers=4 secs=240 offered=6001 written=6001 dropped=0 (0.0%)
+  per-file latency: median 12 ms  p99 22 ms  max 130 ms
+  seconds with <15 files done: 1 of 241; worst file >1s in 0 seconds; first slow: [(240, 2, 0.01)]
+/media/RAW: 917.1 GiB (984728076288 bytes) trimmed
+trimeach 5: VARIANT single writers=4 per_dir=-: workers=4 secs=240 offered=6001 written=6001 dropped=0 (0.0%)
+  per-file latency: median 12 ms  p99 22 ms  max 152 ms
+  seconds with <15 files done: 1 of 241; worst file >1s in 0 seconds; first slow: [(240, 2, 0.01)]
+/media/RAW: 917.1 GiB (984728076288 bytes) trimmed
+trimeach 6: VARIANT single writers=4 per_dir=-: workers=4 secs=240 offered=6001 written=6001 dropped=0 (0.0%)
+  per-file latency: median 12 ms  p99 21 ms  max 152 ms
+  seconds with <15 files done: 1 of 241; worst file >1s in 0 seconds; first slow: [(240, 2, 0.02)]
+/media/RAW: 917.1 GiB (984728076288 bytes) trimmed
+trimeach 7: VARIANT single writers=4 per_dir=-: workers=4 secs=240 offered=6001 written=6001 dropped=0 (0.0%)
+  per-file latency: median 12 ms  p99 22 ms  max 40 ms
+  seconds with <15 files done: 1 of 241; worst file >1s in 0 seconds; first slow: [(240, 2, 0.01)]
+/media/RAW: 917.1 GiB (984728076288 bytes) trimmed
+trimeach 8: VARIANT single writers=4 per_dir=-: workers=4 secs=240 offered=6001 written=6001 dropped=0 (0.0%)
+  per-file latency: median 11 ms  p99 21 ms  max 175 ms
+  seconds with <15 files done: 1 of 241; worst file >1s in 0 seconds; first slow: [(240, 2, 0.01)]
+/media/RAW: 917.1 GiB (984728076288 bytes) trimmed
+trimeach 9: VARIANT single writers=4 per_dir=-: workers=4 secs=240 offered=6001 written=6001 dropped=0 (0.0%)
+  per-file latency: median 12 ms  p99 22 ms  max 61 ms
+  seconds with <15 files done: 1 of 241; worst file >1s in 0 seconds; first slow: [(240, 2, 0.02)]
+/media/RAW: 917.1 GiB (984728076288 bytes) trimmed
+trimeach 10: VARIANT single writers=4 per_dir=-: workers=4 secs=240 offered=6001 written=6001 dropped=0 (0.0%)
+  per-file latency: median 12 ms  p99 22 ms  max 63 ms
+  seconds with <15 files done: 1 of 241; worst file >1s in 0 seconds; first slow: [(240, 2, 0.01)]
+/media/RAW: 917.1 GiB (984728076288 bytes) trimmed
+trimeach 11: VARIANT single writers=4 per_dir=-: workers=4 secs=240 offered=6001 written=6001 dropped=0 (0.0%)
+  per-file latency: median 12 ms  p99 22 ms  max 265 ms
+  seconds with <15 files done: 1 of 241; worst file >1s in 0 seconds; first slow: [(240, 2, 0.01)]
+/media/RAW: 917.1 GiB (984728076288 bytes) trimmed
+trimeach 12: VARIANT single writers=4 per_dir=-: workers=4 secs=240 offered=6001 written=6001 dropped=0 (0.0%)
+  per-file latency: median 12 ms  p99 22 ms  max 124 ms
+  seconds with <15 files done: 1 of 241; worst file >1s in 0 seconds; first slow: [(240, 2, 0.01)]
+trim-arms done 2026-10-30 00:30:14

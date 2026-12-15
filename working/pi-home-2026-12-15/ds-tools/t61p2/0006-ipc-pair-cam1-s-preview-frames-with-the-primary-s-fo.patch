@@ -1,0 +1,391 @@
+From 5b853aa0ea0f76a6c0827af682392ed6ba4a53d4 Mon Sep 17 00:00:00 2001
+From: Patrik Eriksson <74836180+Tiramisioux@users.noreply.github.com>
+Date: Wed, 11 Nov 2026 22:28:55 +0100
+Subject: [PATCH 6/8] ipc: pair cam1's preview frames with the primary's for
+ the live skew
+
+Why: the CAM1 pill needs "SYNC 12 us" or "NOT SYNCED" from the cameras' real
+frames, not from the lock flags alone (design 7.6).
+What: Skew.hpp pairs frames by gridPoint() slot over the last second and gives
+the median of cam1 minus cam0 (locked when both Cores report locked, the fps is
+equal and the median is within 1 ms; unknown with fewer than 3 pairs or at two
+fps). The relay keeps cam1's preview_frame timestamps; the preview publisher
+writes the primary's into a lock-free ring. cam1.locked and cam1.skew_us come
+from the result, and skew_us reads null while unknown.
+
+Tested: host checks (skew_test 11 pass, relay_test 37 pass, cam1_state_test 59 pass)
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+---
+ src/ApertarCoreApp.cpp    | 37 +++++++++++++++++-
+ src/ApertarCoreApp.hpp    | 10 +++++
+ src/ipc/Cam1State.hpp     |  4 +-
+ src/ipc/ControlClient.cpp | 37 +++++++++++++++++-
+ src/ipc/ControlClient.hpp | 12 ++++++
+ src/ipc/Skew.hpp          | 79 +++++++++++++++++++++++++++++++++++++++
+ 6 files changed, 176 insertions(+), 3 deletions(-)
+ create mode 100644 src/ipc/Skew.hpp
+
+diff --git a/src/ApertarCoreApp.cpp b/src/ApertarCoreApp.cpp
+index 11e44df..760da64 100644
+--- a/src/ApertarCoreApp.cpp
++++ b/src/ApertarCoreApp.cpp
+@@ -2279,7 +2279,10 @@ std::string cam1StateMembers(const ControlClient &client, const SharedUiSettings
+     view.droppedFrames = cam1.droppedFrames;
+     view.settings = cam1.settings;
+     view.sensor = cam1.sensor;
+-    view.sensorMono = cam1.sensorMono;   // locked false and skew_us 0 until the live skew exists (part 2)
++    view.sensorMono = cam1.sensorMono;
++    view.locked = cam1.locked;           // the live sync check (design 7.6): both Cores locked, equal fps, skew in the bound
++    view.skewKnown = cam1.skewKnown;
++    view.skewUs = cam1.skewUs;
+ 
+     cam1state::RecordCamerasInputs cameras;
+     cameras.recordCameras = ui.recordCameras;
+@@ -8262,6 +8265,13 @@ void ApertarCoreApp::startCam1Client()
+     options.primaryIdle = [this] { return primaryIdleForRelay(); };
+     options.primaryTakeActive = [this] { return primaryTakeActiveForRelay(); };
+     options.primaryTakeStarting = [this] { return primaryTakeStarting_.load(std::memory_order_acquire); };
++    options.primaryFrames = [this] { return primaryFramesForRelay(); };
++    options.frameRate = [this] {
++        const auto fps = jsonkeys::numberOf(relayView().settings, "fps");
++        const auto rate = recordingFrameRate(fps.value_or(25.0));
++        return std::pair<int64_t, int64_t>{rate.first, rate.second};
++    };
++    options.primaryLocked = [this] { return relayPrimaryLocked_.load(std::memory_order_acquire); };
+     cam1Client_.start(std::move(options));
+ }
+ 
+@@ -8294,6 +8304,28 @@ bool ApertarCoreApp::primaryTakeActiveForRelay() const
+     return camera_.rawTakeActive() || storagepreroll::prerollActive() || relayRecording_.load(std::memory_order_acquire);
+ }
+ 
++void ApertarCoreApp::noteRelayFrame(int64_t timestampUs)
++{
++    const int64_t atMs = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
++    const uint32_t slot = relayFrameHead_.load(std::memory_order_relaxed) % kRelayFrameRing;
++    relayFrameUs_[slot].store(timestampUs, std::memory_order_relaxed);
++    relayFrameAtMs_[slot].store(atMs, std::memory_order_relaxed);
++    relayFrameHead_.fetch_add(1, std::memory_order_release);   // one writer: the preview publisher
++}
++
++std::vector<skew::Stamp> ApertarCoreApp::primaryFramesForRelay() const
++{
++    std::vector<skew::Stamp> frames;
++    const uint32_t head = relayFrameHead_.load(std::memory_order_acquire);
++    const uint32_t count = std::min<uint32_t>(head, static_cast<uint32_t>(kRelayFrameRing));
++    frames.reserve(count);
++    for (uint32_t i = 0; i < count; ++i) {
++        const size_t slot = (head - 1 - i) % kRelayFrameRing;
++        frames.push_back({relayFrameUs_[slot].load(std::memory_order_relaxed), relayFrameAtMs_[slot].load(std::memory_order_relaxed)});
++    }
++    return frames;
++}
++
+ resync::PrimaryView ApertarCoreApp::relayView() const
+ {
+     std::lock_guard<std::mutex> lock(relayViewMutex_);
+@@ -8324,6 +8356,7 @@ void ApertarCoreApp::publishRelayView(const std::string &afterCommand)
+     relayTimelapse_.store(camera_.timelapseActive(), std::memory_order_release);
+     relayPhotoMode_.store(settings.photoModeEnabled, std::memory_order_release);
+     relayMediaWrites_.store(camera_.mediaWritesPending(), std::memory_order_release);
++    relayPrimaryLocked_.store(camera_.phaseLockStatus().locked, std::memory_order_release);
+     std::string body = "{" + settingsBody(settings) + "}";
+ 
+     bool rebuild;
+@@ -15927,6 +15960,8 @@ void ApertarCoreApp::handleTriggerEvent(const std::string &eventJson)
+ 
+ void ApertarCoreApp::publishPreviewFrame(const PreviewFrameDescriptor &frame)
+ {
++    if (!frame.registration && !secondaryRole())
++        noteRelayFrame(static_cast<int64_t>(frame.timestampUs));   // the live sync check pairs these with cam1's (design 7.6)
+     std::vector<int> attachedFds;
+     if (frame.registration) {
+         const int layoutPlaneCount = std::max(0, std::min(frame.planeCount, 3));
+diff --git a/src/ApertarCoreApp.hpp b/src/ApertarCoreApp.hpp
+index ea511ce..5ebfd90 100644
+--- a/src/ApertarCoreApp.hpp
++++ b/src/ApertarCoreApp.hpp
+@@ -19,6 +19,7 @@
+ #include "util/MediaProfile.hpp"
+ #include "util/StoragePreroll.hpp"
+ 
++#include <array>
+ #include <atomic>
+ #include <chrono>
+ #include <condition_variable>
+@@ -98,6 +99,8 @@ private:
+     resync::PrimaryView relayView() const;
+     bool primaryIdleForRelay() const;
+     bool primaryTakeActiveForRelay() const;
++    std::vector<skew::Stamp> primaryFramesForRelay() const;
++    void noteRelayFrame(int64_t timestampUs);
+     void noteRelayEvent(const std::string &eventJson);
+     // --camera names a secondary (not "" or cam0): the role gate of design 3.3 applies.
+     bool secondaryRole() const;
+@@ -190,6 +193,13 @@ private:
+     std::atomic<bool> primaryTakeStarting_{false};   // the record_start branch publishes its take here (T62)
+     mutable std::mutex relayViewMutex_;              // guards relayView_ only; never held across a call into the controller
+     resync::PrimaryView relayView_;
++    // The primary's recent preview frames for the live sync check (design 7.6): a ring the preview publisher writes and the
++    // relay reads, no lock. A torn entry only costs one pair.
++    static constexpr size_t kRelayFrameRing = 64;
++    std::array<std::atomic<int64_t>, kRelayFrameRing> relayFrameUs_{};
++    std::array<std::atomic<int64_t>, kRelayFrameRing> relayFrameAtMs_{};
++    std::atomic<uint32_t> relayFrameHead_{0};
++    std::atomic<bool> relayPrimaryLocked_{false};
+     WebServer webServer_;
+     GpioInput gpioInput_;
+     StandbyPowerButtonInput standbyPowerButton_;
+diff --git a/src/ipc/Cam1State.hpp b/src/ipc/Cam1State.hpp
+index 58f5a1e..7833966 100644
+--- a/src/ipc/Cam1State.hpp
++++ b/src/ipc/Cam1State.hpp
+@@ -3,6 +3,7 @@
+ //
+ // The state word's ranking, the configured test (amendment A1), the busy window's verdict, the `cam1` object and the
+ // top-level `record_cameras`. ControlClient keeps the inputs; ApertarCoreApp writes the result into both state bodies.
++#include <cmath>
+ #include <cstdint>
+ #include <string>
+ #include <string_view>
+@@ -121,6 +122,7 @@ struct Cam1View {
+     long long droppedFrames = 0;
+     bool locked = false;
+     double skewUs = 0;
++    bool skewKnown = false;        // enough frame pairs to say; skew_us reads null otherwise (§7.6)
+     std::string settings = "{}";   // cam1's settingsBody from its last get_state, as an object
+     std::string sensor;
+     bool sensorMono = false;
+@@ -150,7 +152,7 @@ inline std::string objectJson(const Cam1View &view)
+     return "\"cam1\":{\"state\":\"" + detail::escape(view.state) + "\",\"message\":\"" + detail::escape(view.message) +
+            "\",\"recording_dropped_frames\":" + std::to_string(view.droppedFrames) +
+            ",\"locked\":" + (view.locked ? "true" : "false") +
+-           ",\"skew_us\":" + std::to_string(static_cast<long long>(view.skewUs)) +
++           ",\"skew_us\":" + (view.skewKnown ? std::to_string(static_cast<long long>(std::llround(view.skewUs))) : std::string("null")) +
+            ",\"settings\":" + (view.settings.empty() ? "{}" : view.settings) +
+            ",\"sensor\":\"" + detail::escape(view.sensor) + "\",\"sensor_mono\":" + (view.sensorMono ? "true" : "false") + "}";
+ }
+diff --git a/src/ipc/ControlClient.cpp b/src/ipc/ControlClient.cpp
+index d167430..a1e49cf 100644
+--- a/src/ipc/ControlClient.cpp
++++ b/src/ipc/ControlClient.cpp
+@@ -7,6 +7,7 @@
+ 
+ #include <algorithm>
+ #include <cerrno>
++#include <cmath>
+ #include <chrono>
+ #include <cstring>
+ #include <fcntl.h>
+@@ -347,6 +348,7 @@ void ControlClient::tick()
+         return;
+     }
+     watchTies();
++    measureSkew();
+     if (pollId_ == 0) {
+         pollId_ = kPollIdBase + (nextId_++ & 0xFFFFF);
+         pollSentMs_ = nowMs();
+@@ -356,6 +358,33 @@ void ControlClient::tick()
+     serviceResync();
+ }
+ 
++// The live check (design 7.6): cam1's preview frames against the primary's, paired by gridPoint() slot. Unknown, and not
++// locked, with no primary frames to pair with, at two frame rates, or with too few pairs.
++void ControlClient::measureSkew()
++{
++    skew::Result result;
++    if (options_.primaryFrames && options_.frameRate && fd_ >= 0) {
++        const resync::PrimaryView view = options_.primaryView ? options_.primaryView() : resync::PrimaryView{};
++        std::string cam1Settings;
++        bool cam1Locked;
++        {
++            std::lock_guard<std::mutex> lock(mutex_);
++            cam1Settings = state_.settings;
++            cam1Locked = cam1PhaseLocked_ && state_.answered;
++        }
++        const auto primaryFps = jsonkeys::numberOf(view.settings, "fps");
++        const auto cam1Fps = jsonkeys::numberOf(cam1Settings, "fps");
++        const bool equalFps = ties_.fps || (primaryFps && cam1Fps && std::abs(*primaryFps - *cam1Fps) < 0.0005);
++        const auto rate = options_.frameRate();
++        result = skewMeter_.measure(options_.primaryFrames(), nowMs(), rate.first, rate.second, equalFps,
++                                    cam1Locked && (!options_.primaryLocked || options_.primaryLocked()));
++    }
++    std::lock_guard<std::mutex> lock(mutex_);
++    state_.locked = result.locked;
++    state_.skewKnown = result.known;
++    state_.skewUs = result.known ? result.skewUs : 0;
++}
++
+ // A change of cam1Settings runs the transition resync (design 4.4): untying resolution alone sends cam1 the ladder off,
+ // tying anything back resyncs it. The first reading is the baseline.
+ void ControlClient::watchTies()
+@@ -548,8 +577,11 @@ void ControlClient::handleReply(const std::string &line)
+ void ControlClient::handleEvent(const std::string &line)
+ {
+     if (hasPrefix(line, "{\"event\":\"preview_frame\"")) {
++        const int64_t now = nowMs();
++        if (const auto timestamp = jsonkeys::numberOf(line, "timestamp_us"))
++            skewMeter_.addCam1({static_cast<int64_t>(*timestamp), now});   // relay thread only
+         std::lock_guard<std::mutex> lock(mutex_);
+-        state_.lastPreviewFrameMs = nowMs();
++        state_.lastPreviewFrameMs = now;
+     } else if (hasPrefix(line, "{\"event\":\"recording\"")) {
+         const auto active = jsonkeys::boolOf(line, "active");
+         std::lock_guard<std::mutex> lock(mutex_);
+@@ -593,6 +625,7 @@ void ControlClient::handleGetState(const std::string &line)
+         state_.droppedFrames = static_cast<long long>(jsonkeys::numberOf(line, "recording_dropped_frames").value_or(0));
+         state_.sensor = jsonkeys::stringOf(line, "sensor").value_or(state_.sensor);
+         state_.sensorMono = jsonkeys::boolOf(line, "sensor_mono").value_or(state_.sensorMono);
++        cam1PhaseLocked_ = jsonkeys::boolOf(line, "fps_phase_lock_locked").value_or(false);
+         if (!run.empty())
+             state_.settings = "{" + run + "}";
+         doSettle = !settled_;
+@@ -783,6 +816,8 @@ void ControlClient::dropLink(const char *why)
+         busySinceMs_ = 0;
+         step1Failed_ = false;
+         state_.answered = false;
++        state_.locked = false;
++        state_.skewKnown = false;
+         state_.idle = false;
+         state_.standby = false;
+         state_.writing = false;
+diff --git a/src/ipc/ControlClient.hpp b/src/ipc/ControlClient.hpp
+index abad01b..d3712a2 100644
+--- a/src/ipc/ControlClient.hpp
++++ b/src/ipc/ControlClient.hpp
+@@ -10,6 +10,7 @@
+ // second and nothing else: no socket, no log line, configured() stays false.
+ #include "ipc/CommandClasses.hpp"
+ #include "ipc/Resync.hpp"
++#include "ipc/Skew.hpp"
+ 
+ #include <atomic>
+ #include <condition_variable>
+@@ -44,6 +45,11 @@ public:
+         std::function<bool()> primaryIdle;                     // the 4.3 idle test on cam0, from published flags
+         std::function<bool()> primaryTakeActive;               // a take (or pre-roll) runs on cam0
+         std::function<bool()> primaryTakeStarting;             // a record_start is publishing its take (T62)
++        // The live sync check (design 7.6): the primary's recent preview frames, its frame rate as a fraction and its
++        // phase-lock verdict, all from published atomics. Unset: the check stays unknown.
++        std::function<std::vector<skew::Stamp>()> primaryFrames;
++        std::function<std::pair<int64_t, int64_t>()> frameRate;   // recordingFrameRate(fps)
++        std::function<bool()> primaryLocked;
+     };
+ 
+     // Where a queued command came from: a "both" command forwarded after the primary's ok, a camera=cam1 setter, or one of
+@@ -85,6 +91,9 @@ public:
+         int64_t lastBufferEventMs = 0;
+         int64_t lastMediaWriteEventMs = 0;
+         int64_t lastPreviewFrameMs = 0;
++        bool locked = false;                // both Cores locked at equal fps, skew within the bound (7.6)
++        bool skewKnown = false;             // enough frame pairs to say; skew_us is null while false
++        double skewUs = 0;                  // median cam1 - cam0 of the last second
+     };
+ 
+     ControlClient() = default;
+@@ -156,6 +165,7 @@ private:
+     void compareWith(const resync::PrimaryView &view, int64_t sentMs);
+     void updateRefusedLocked();
+     void failReplies();
++    void measureSkew();
+ 
+     Options options_;
+     std::thread thread_;
+@@ -176,6 +186,8 @@ private:
+     bool prevTakeActive_ = false;
+     bool cam1RecordedThisTake_ = false;
+     std::vector<std::string> lastDiffs_;   // the fields the last differing compare found
++    skew::Meter skewMeter_;                // relay thread only
++    bool cam1PhaseLocked_ = false;         // cam1's get_state: fps_phase_lock_locked (under mutex_)
+     int64_t nextTickMs_ = 0;
+     bool settled_ = false;          // the relink actions (standby, wake) have run for this link
+ 
+diff --git a/src/ipc/Skew.hpp b/src/ipc/Skew.hpp
+new file mode 100644
+index 0000000..b503522
+--- /dev/null
++++ b/src/ipc/Skew.hpp
+@@ -0,0 +1,79 @@
++#pragma once
++// The live sync check (dual-sensor design §7.6): cam1's `preview_frame` timestamps against the primary's own, frames paired
++// by gridPoint() slot. Pure: std only, host-tested (skew_test.cpp). ControlClient feeds it; the state builders read it.
++//
++// A pair is one slot with a frame from each Core in the last second. The skew is cam1's grid error minus cam0's, so it is
++// their timestamp difference when both sit in the same slot. `locked` needs both Cores locked, equal fps and a median skew
++// within kLockedBoundUs; with too few pairs, or at two fps, it is false and the skew is unknown (null in the state).
++#include "../camera/FramePhaseLock.hpp"
++
++#include <algorithm>
++#include <cstdint>
++#include <deque>
++#include <map>
++#include <vector>
++
++namespace apertar::skew {
++
++inline constexpr int64_t kWindowMs = 1000;        // "median of the last second"
++inline constexpr size_t kMinPairs = 3;            // fewer pairs say nothing
++inline constexpr double kLockedBoundUs = 1000.0;  // the lock's own "more than 1 ms off" threshold (FramePhaseLock)
++inline constexpr size_t kKeep = 256;
++
++struct Stamp {
++    int64_t timestampUs = 0;   // the frame's SensorTimestamp
++    int64_t atMs = 0;          // when the relay (or the preview publisher) saw it, steady clock
++};
++
++struct Result {
++    bool known = false;        // enough pairs to say
++    bool locked = false;
++    double skewUs = 0;         // median of cam1 - cam0
++    size_t pairs = 0;
++};
++
++class Meter {
++public:
++    void addCam1(Stamp stamp) { push(cam1_, stamp); }
++    void clear() { cam1_.clear(); }
++
++    // `primary` holds the primary's recent frames (oldest first or not: the pairing is by slot). `rateNum/rateDen` is the
++    // shared frame rate (recordingFrameRate of the primary's fps). `equalFps`: both Cores run one rate (tied fps, or equal
++    // by coincidence). `bothLocked`: each Core's phase lock reports locked.
++    Result measure(const std::vector<Stamp> &primary, int64_t nowMs, int64_t rateNum, int64_t rateDen, bool equalFps, bool bothLocked) const
++    {
++        Result result;
++        if (!equalFps || rateNum <= 0 || rateDen <= 0) return result;
++        std::map<int64_t, int64_t> primaryError;   // slot -> grid error in ns
++        for (const Stamp &stamp : primary) {
++            if (nowMs - stamp.atMs > kWindowMs) continue;
++            const auto point = FramePhaseLock::gridPoint(stamp.timestampUs * 1000, rateNum, rateDen);
++            primaryError[point.slot] = point.errorNs;
++        }
++        std::vector<double> diffsUs;
++        for (const Stamp &stamp : cam1_) {
++            if (nowMs - stamp.atMs > kWindowMs) continue;
++            const auto point = FramePhaseLock::gridPoint(stamp.timestampUs * 1000, rateNum, rateDen);
++            const auto other = primaryError.find(point.slot);
++            if (other != primaryError.end()) diffsUs.push_back(static_cast<double>(point.errorNs - other->second) / 1000.0);
++        }
++        result.pairs = diffsUs.size();
++        if (diffsUs.size() < kMinPairs) return result;
++        std::sort(diffsUs.begin(), diffsUs.end());
++        const size_t mid = diffsUs.size() / 2;
++        result.skewUs = diffsUs.size() % 2 ? diffsUs[mid] : (diffsUs[mid - 1] + diffsUs[mid]) / 2.0;
++        result.known = true;
++        result.locked = bothLocked && std::abs(result.skewUs) <= kLockedBoundUs;
++        return result;
++    }
++
++private:
++    static void push(std::deque<Stamp> &ring, Stamp stamp)
++    {
++        ring.push_back(stamp);
++        while (ring.size() > kKeep) ring.pop_front();
++    }
++    std::deque<Stamp> cam1_;
++};
++
++} // namespace apertar::skew
+-- 
+2.50.1 (Apple Git-155)
+

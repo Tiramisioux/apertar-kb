@@ -1,0 +1,17 @@
+# Estimator settings check, 2026-11-11 23:40:03
+
+Core: sensor IMX585 on None; found fps=25.0, raw_bit_depth=12, cdng_compression=lossless_jpeg, cdng_log=auto, preview_tdn=False, fps_phase_lock=True, fps_speed_ramp=True, clear_hdr=False, resolution=1920x1080, recording_format=cdng, ladder_enabled=False, frames_per_folder=5000, clip_merge_enabled=True, tuning_file=; dual_sensor_enabled None
+
+- FAIL fixed dual sensor off: reply Unknown command: set_dual_sensor_enabled; ui.dual_sensor_enabled=None
+- OK   fixed fps_speed_ramp=False
+- OK   fixed clip_merge_enabled=False
+- OK   fixed ladder_enabled=False
+- OK   fixed frames_per_folder=5000
+- OK   P0 4kSDR12:cdng:unc @ 60: top 60; cdng 3840x2160 12-bit
+- OK   P0 4kHDR16:cdng:lj @ 30: top 30; cdng 3840x2160 16-bit
+- OK   P0 2kSDR12:cdng:lj @ 60: top 60; cdng 1920x1080 12-bit
+- OK   P0 4kSDR12:lossydng:3to1 @ 60: top 60; lossydng 3840x2160 12-bit
+- OK   P0 4kP:prores:hq @ 60: top 60; prores 3840x2160 10-bit
+- OK   P0 4kP:h264:1920x1080 @ 60: top 60; h264 3840x2160 10-bit
+- OK   P0 4kHDR16:cdng:unc @ 28: top 30; cdng 3840x2160 16-bit
+- OK   P0 2kHDR16:cdng:unc @ 30: top 30; cdng 1920x1080 16-bit

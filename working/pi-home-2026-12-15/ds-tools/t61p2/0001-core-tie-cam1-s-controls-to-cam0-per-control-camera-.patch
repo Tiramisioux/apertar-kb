@@ -1,0 +1,425 @@
+From 8250d08496a5b44de02e544d3ef7fc68c694634e Mon Sep 17 00:00:00 2001
+From: Patrik Eriksson <74836180+Tiramisioux@users.noreply.github.com>
+Date: Wed, 11 Nov 2026 21:55:04 +0100
+Subject: [PATCH 1/8] core: tie cam1's controls to cam0 per control,
+ camera=cam1 on untied ones
+
+Why: amendment A2 replaces the three levels with Unison or a list of tied
+controls. A tied control is cam0's value, forwarded and compared; an untied one
+is per camera, so camera=cam1 must reach it and a plain setter must not.
+What: Ties (parsed from cam1Settings) in CommandClasses.hpp; planForward sends a
+"both" command only for tied controls and the always-shared ones; apply_preset is
+flattened to the camera keys of the tied controls plus the shared keys, with
+timecodeMode mapped to cameraTimecodeMode. cameraFieldRefusal lets camera=cam1
+through for an untied control. A camera=cam1 setter skips handleCommandLocal, is
+queued for cam1 alone and replies ok with no settings body; apply_preset
+camera=cam1 applies only untied keys (refused when nothing is untied).
+
+Tested: host checks (ties_test 57 pass, command_classes_t61_test 87 pass)
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+---
+ src/ApertarCoreApp.cpp     |  59 ++++++++++--
+ src/ApertarCoreApp.hpp     |   4 +-
+ src/ipc/Cam1Texts.hpp      |  23 +++++
+ src/ipc/CommandClasses.hpp | 180 ++++++++++++++++++++++++++++++++++---
+ 4 files changed, 246 insertions(+), 20 deletions(-)
+ create mode 100644 src/ipc/Cam1Texts.hpp
+
+diff --git a/src/ApertarCoreApp.cpp b/src/ApertarCoreApp.cpp
+index 6f461a2..ca9c16b 100644
+--- a/src/ApertarCoreApp.cpp
++++ b/src/ApertarCoreApp.cpp
+@@ -9,6 +9,7 @@
+ #include "camera/CameraPort.hpp"
+ #include "camera/ExposureMetering.hpp"
+ #include "ipc/Cam1State.hpp"
++#include "ipc/Cam1Texts.hpp"
+ #include "ipc/CommandClasses.hpp"
+ #include "ipc/JsonKeys.hpp"
+ #include "util/TakeSlots.hpp"
+@@ -2251,11 +2252,8 @@ std::string dualSensorUiStateJson(const SharedUiSettingsSnapshot &ui)
+ // The `cam1` object and `record_cameras` for both state bodies (design 4.5), with a leading comma; "" when cam1 is not
+ // configured, so a one-sensor rig, or the switch off, keeps today's state byte for byte. Reads the relay's snapshot
+ // only: no commandMutex_, no controller accessor.
+-std::string cam1StateMembers(const ControlClient &client, const SharedUiSettingsSnapshot &ui, bool cam0Recording)
++std::string cam1WordOf(const ControlClient::Snapshot &cam1)
+ {
+-    if (!client.configured())
+-        return {};
+-    const ControlClient::Snapshot cam1 = client.snapshot();
+     cam1state::RankInputs rank;
+     rank.linked = cam1.linked;
+     rank.lost = cam1.lost;
+@@ -2265,7 +2263,15 @@ std::string cam1StateMembers(const ControlClient &client, const SharedUiSettings
+     rank.refused = cam1.refused;
+     rank.standby = cam1.standby;
+     rank.pending = cam1.pending;
+-    const std::string word = cam1state::word(rank);
++    return cam1state::word(rank);
++}
++
++std::string cam1StateMembers(const ControlClient &client, const SharedUiSettingsSnapshot &ui, bool cam0Recording)
++{
++    if (!client.configured())
++        return {};
++    const ControlClient::Snapshot cam1 = client.snapshot();
++    const std::string word = cam1WordOf(cam1);
+ 
+     cam1state::Cam1View view;
+     view.state = word;
+@@ -13144,14 +13150,21 @@ std::string ApertarCoreApp::handleCommand(const ControlCommand &command)
+     if (secondaryRole())
+         return handleCommandLocal(command);   // the secondary never relays and ignores the camera field (design 4.2)
+     const bool cam1Configured = cam1Client_.configured();
++    // The ties (amendment A2) matter only to a command with a `camera` field or one that is forwarded.
++    commandclasses::Ties ties;
++    if (cam1Configured && (command.fields.count("camera") || commandclasses::classOf(command.name) == commandclasses::Class::Both))
++        ties = commandclasses::parseTies(readSharedUiSettings().cam1Settings);
+     const auto cameraField = command.fields.find("camera");
+     if (cameraField != command.fields.end()) {
+-        if (const auto refusal = commandclasses::cameraFieldRefusal(command.name, cameraField->second, cam1Configured))
++        if (const auto refusal = commandclasses::cameraFieldRefusal(command.name, cameraField->second, cam1Configured, ties, command.fields))
+             return errorReply(command.id, *refusal);
+     }
+     if (cam1Configured) {
+         if (const auto refusal = cam1RefusalBefore(command))
+             return errorReply(command.id, *refusal);
++        // `camera=cam1` goes to cam1 alone and never runs locally (design 4.1 The hook).
++        if (cameraField != command.fields.end() && cameraField->second == "cam1" && commandclasses::takesCameraField(command.name))
++            return handleCam1Only(command, ties);
+     }
+     const std::string reply = handleCommandLocal(command);
+     // Standby is the primary's own flag for the relay thread, which must not ask the controller (its mutex_).
+@@ -13160,7 +13173,7 @@ std::string ApertarCoreApp::handleCommand(const ControlCommand &command)
+     else if (command.name == "wake" && reply.rfind("{\"ok\":true", 0) == 0)
+         primaryStandby_.store(false, std::memory_order_release);
+     if (cam1Configured)
+-        cam1ForwardAfter(command, reply);
++        cam1ForwardAfter(command, reply, ties);
+     return reply;
+ }
+ 
+@@ -13189,13 +13202,41 @@ std::optional<std::string> ApertarCoreApp::cam1RefusalBefore(const ControlComman
+ 
+ // After the local ok: the one place a command goes to cam1. The seam for part 2's tie filter is
+ // commandclasses::planForward. A forward that cannot be sent (no link) is dropped; the resync on relink catches up.
+-void ApertarCoreApp::cam1ForwardAfter(const ControlCommand &command, const std::string &reply)
++void ApertarCoreApp::cam1ForwardAfter(const ControlCommand &command, const std::string &reply, const commandclasses::Ties &ties)
+ {
+-    const commandclasses::ForwardPlan plan = commandclasses::planForward(command.name, command.fields, reply);
++    const commandclasses::ForwardPlan plan = commandclasses::planForward(command.name, command.fields, reply, ties);
+     if (plan.send)
+         cam1Client_.enqueue(command.name, plan.fields);
+ }
+ 
++// A `camera=cam1` setter on an untied control (design 4.1 The hook): cam0 does not run it. It is queued for cam1 alone,
++// in the same FIFO and busy count as the forwards, and the caller gets ok with no settings body; the result shows in
++// cam1.settings at the next poll, and a refusal or a clamp from cam1 in cam1.message. Runs under commandMutex_.
++std::string ApertarCoreApp::handleCam1Only(const ControlCommand &command, const commandclasses::Ties &ties)
++{
++    const ControlClient::Snapshot cam1 = cam1Client_.snapshot();
++    if (const auto down = cam1state::linkDownRefusal(cam1WordOf(cam1), cam1.linked))
++        return errorReply(command.id, *down);
++    if (command.name == "get_mode_ladder" || command.name == "set_mode_ladder")
++        return errorReply(command.id, cam1state::kCam1DidNotAnswer);   // the relayed ladder pair: T61 piece 4
++    // cam0 records alone: a reconfigure-type setter on cam1 waits for the stop (design 4.3).
++    if (commandclasses::reconfiguresCamera(command.name) && (camera_.isRecording() || camera_.rawTakeActive()))
++        return errorReply(command.id, cam1state::kCam0RecordingRefusal);
++    std::map<std::string, std::string> fields;
++    if (command.name == "apply_preset") {
++        fields = commandclasses::presetKeysFor(command.fields, ties, commandclasses::PresetReach::Untied);
++        if (fields.empty())
++            return okReply(command.id);   // nothing in the preset is cam1's to apply
++    } else {
++        fields = command.fields;
++        for (const char *drop : {"id", "cmd", "camera"})
++            fields.erase(drop);
++    }
++    if (!cam1Client_.enqueue(command.name, fields))
++        return errorReply(command.id, "CAM1 is offline.");
++    return okReply(command.id);
++}
++
+ std::string ApertarCoreApp::handleCommandLocal(const ControlCommand &command)
+ {
+     // T47: a command that starts a take, a capture, a media test, standby or an eject opens the yield window
+diff --git a/src/ApertarCoreApp.hpp b/src/ApertarCoreApp.hpp
+index 0534bb2..587bbfd 100644
+--- a/src/ApertarCoreApp.hpp
++++ b/src/ApertarCoreApp.hpp
+@@ -10,6 +10,7 @@
+ #include "hardware/Pcf8574Input.hpp"
+ #include "hardware/RecordingIndicatorOutput.hpp"
+ #include "hardware/TriggerOutput.hpp"
++#include "ipc/CommandClasses.hpp"
+ #include "ipc/ControlClient.hpp"
+ #include "ipc/ControlProtocol.hpp"
+ #include "ipc/ControlServer.hpp"
+@@ -88,7 +89,8 @@ private:
+     // The relay (design 4.1). All of it is inert while cam1Client_ is not configured.
+     void startCam1Client();
+     std::optional<std::string> cam1RefusalBefore(const ControlCommand &command);
+-    void cam1ForwardAfter(const ControlCommand &command, const std::string &reply);
++    void cam1ForwardAfter(const ControlCommand &command, const std::string &reply, const commandclasses::Ties &ties);
++    std::string handleCam1Only(const ControlCommand &command, const commandclasses::Ties &ties);
+     bool cam1HoldsMedium() const;
+     // --camera names a secondary (not "" or cam0): the role gate of design 3.3 applies.
+     bool secondaryRole() const;
+diff --git a/src/ipc/Cam1Texts.hpp b/src/ipc/Cam1Texts.hpp
+new file mode 100644
+index 0000000..2b4b90f
+--- /dev/null
++++ b/src/ipc/Cam1Texts.hpp
+@@ -0,0 +1,23 @@
++#pragma once
++// The texts the relay answers with when cam1 cannot be reached (dual-sensor design §4.1, §6.2). Pure: std only.
++#include <optional>
++#include <string>
++#include <string_view>
++
++namespace apertar::cam1state {
++
++// A `camera=cam1` setter with no link is refused with record_start's state texts (§4.1). `word` is the state word
++// (§4.5); a linked cam1 is never refused here, whatever its word.
++inline std::optional<std::string> linkDownRefusal(std::string_view word, bool linked)
++{
++    if (linked) return std::nullopt;
++    if (word == "not_found") return std::string("CAM1 is not found.");
++    if (word == "lost") return std::string("CAM1 link is lost.");
++    return std::string("CAM1 is offline.");
++}
++
++inline constexpr const char *kCam1DidNotAnswer = "CAM1 did not answer.";
++inline constexpr const char *kCam0RecordingRefusal = "CAM0 is recording.";
++inline constexpr const char *kLadderCam0Only = "The Mode Ladder runs on CAM0 only.";
++
++} // namespace apertar::cam1state
+diff --git a/src/ipc/CommandClasses.hpp b/src/ipc/CommandClasses.hpp
+index d9b47df..80a2187 100644
+--- a/src/ipc/CommandClasses.hpp
++++ b/src/ipc/CommandClasses.hpp
+@@ -111,6 +111,137 @@ inline const char *controlText(Control control)
+     }
+ }
+ 
++// ---- A2: which controls are tied to cam0 --------------------------------------------------------------------------------
++// `cam1Settings` is Unison (default: everything tied) or a comma list of the tied controls. A tied control is cam0's value,
++// forwarded and compared; an untied one is per camera. `resolution` stands for the whole Recording group.
++struct Ties {
++    bool resolution = true;
++    bool iso = true;
++    bool shutter = true;
++    bool fps = true;
++    bool wb = true;
++
++    bool tied(Control control) const
++    {
++        switch (control) {
++        case Control::Resolution: return resolution;
++        case Control::Iso: return iso;
++        case Control::Shutter: return shutter;
++        case Control::Fps: return fps;
++        case Control::Wb: return wb;
++        default: return true;   // the always-shared setters and anything unlisted go to both
++        }
++    }
++    bool allTied() const { return resolution && iso && shutter && fps && wb; }
++    bool noneTied() const { return !resolution && !iso && !shutter && !fps && !wb; }
++    bool operator==(const Ties &other) const
++    {
++        return resolution == other.resolution && iso == other.iso && shutter == other.shutter && fps == other.fps && wb == other.wb;
++    }
++    bool operator!=(const Ties &other) const { return !(*this == other); }
++};
++
++// Reads UI.conf's cam1Settings in its normalised form: "unison" (or anything unreadable) ties all five, "" none, and a
++// list names the tied ones.
++inline Ties parseTies(std::string_view canonical)
++{
++    Ties ties;
++    size_t b = 0, e = canonical.size();
++    while (b < e && (canonical[b] == ' ' || canonical[b] == '\t')) ++b;
++    while (e > b && (canonical[e - 1] == ' ' || canonical[e - 1] == '\t')) --e;
++    const std::string_view text = canonical.substr(b, e - b);
++    if (text == "unison") return ties;
++    ties = Ties{false, false, false, false, false};
++    size_t start = 0;
++    while (start <= text.size()) {
++        const size_t comma = text.find(',', start);
++        std::string_view token = text.substr(start, comma == std::string_view::npos ? std::string_view::npos : comma - start);
++        while (!token.empty() && token.front() == ' ') token.remove_prefix(1);
++        while (!token.empty() && token.back() == ' ') token.remove_suffix(1);
++        if (token == "resolution") ties.resolution = true;
++        else if (token == "iso") ties.iso = true;
++        else if (token == "shutter") ties.shutter = true;
++        else if (token == "fps") ties.fps = true;
++        else if (token == "wb") ties.wb = true;
++        if (comma == std::string_view::npos) break;
++        start = comma + 1;
++    }
++    return ties;
++}
++
++using Fields = std::map<std::string, std::string>;
++
++// ---- presets (§4.4 "What cam1 gets") -------------------------------------------------------------------------------------
++// apply_preset arrives flat (the clients flatten a preset's `settings`). cam1 gets only the camera keys, minus the clip
++// template (the primary's), with `timecodeMode` mapped to `cameraTimecodeMode`.
++
++// App normalizeTimecodeModeValue: "rec run" and "rec_run" (any case) read "Rec Run", everything else "Free Run"; the
++// camera key takes `rec_run` or `free_run` only.
++inline std::string cameraTimecodeFor(std::string_view value)
++{
++    std::string text;
++    for (const char c : value) text.push_back(c >= 'A' && c <= 'Z' ? static_cast<char>(c - 'A' + 'a') : c);
++    while (!text.empty() && (text.front() == ' ' || text.front() == '\t')) text.erase(text.begin());
++    while (!text.empty() && (text.back() == ' ' || text.back() == '\t')) text.pop_back();
++    return text == "rec run" || text == "rec_run" ? "rec_run" : "free_run";
++}
++
++namespace detail {
++inline bool startsWith(std::string_view text, std::string_view prefix)
++{
++    return text.size() >= prefix.size() && text.substr(0, prefix.size()) == prefix;
++}
++} // namespace detail
++
++// The control a preset key belongs to; Control::None for a key cam1 never gets (the clip template, anything unknown).
++inline Control controlOfPresetKey(std::string_view key)
++{
++    using detail::startsWith;
++    if (!startsWith(key, "camera")) return Control::None;
++    if (key == "cameraClipNameTemplate") return Control::None;
++    if (key == "cameraFps" || key == "cameraConformFps") return Control::Fps;
++    if (key == "cameraIso" || key == "cameraExposureCompensation" || key == "cameraExposureMetering") return Control::Iso;
++    if (startsWith(key, "cameraShutter")) return Control::Shutter;
++    if (key == "cameraWhiteBalance") return Control::Wb;
++    if (startsWith(key, "cameraFpsSpeedRamp") || key == "cameraFpsPhaseLock" || key == "cameraTimecodeMode") return Control::Shared;
++    if (startsWith(key, "cameraResolution") || key == "cameraRecordingFormat" || startsWith(key, "cameraCdng") ||
++        key == "cameraLossyDngRatio" || startsWith(key, "cameraProres") || key == "cameraTuningFile" ||
++        key == "cameraH264Resolution" || key == "cameraRawBitDepth" || key == "cameraClearHdr" || startsWith(key, "cameraHdr") ||
++        startsWith(key, "cameraAutofocus"))
++        return Control::Resolution;
++    return Control::None;
++}
++
++// The keys that pick cam1's mode: left out of a resync's preset while the primary's ladder or its override picks the mode.
++inline bool isPresetModeKey(std::string_view key)
++{
++    return detail::startsWith(key, "cameraResolution") || key == "cameraRawBitDepth" || key == "cameraClearHdr";
++}
++
++enum class PresetReach {
++    Forward,   // apply_preset without camera, and the resync: the tied controls' keys plus the always-shared keys
++    Untied,    // apply_preset camera=cam1: only the untied controls' keys
++};
++
++inline Fields presetKeysFor(const Fields &flat, const Ties &ties, PresetReach reach, bool dropModeKeys = false)
++{
++    Fields out;
++    Fields camera = flat;
++    // timecodeMode goes as cameraTimecodeMode, dropped when the preset has its own.
++    const auto uiTimecode = camera.find("timecodeMode");
++    if (uiTimecode != camera.end() && camera.find("cameraTimecodeMode") == camera.end())
++        camera["cameraTimecodeMode"] = cameraTimecodeFor(uiTimecode->second);
++    for (const auto &[key, value] : camera) {
++        const Control control = controlOfPresetKey(key);
++        if (control == Control::None) continue;
++        if (dropModeKeys && isPresetModeKey(key)) continue;
++        const bool keep = control == Control::Shared ? reach == PresetReach::Forward
++                          : reach == PresetReach::Forward ? ties.tied(control) : !ties.tied(control);
++        if (keep) out[key] = value;
++    }
++    return out;
++}
++
+ // The commands that take a `camera` field (§4.2): the camera setters, apply_preset and the ladder pair. On any other
+ // command the field means nothing and is ignored, as today.
+ inline bool takesCameraField(std::string_view name)
+@@ -118,19 +249,34 @@ inline bool takesCameraField(std::string_view name)
+     return classOf(name) == Class::Both || name == "get_mode_ladder";
+ }
+ 
+-// The refusal for a `camera` field, or nullopt to carry on. `cam1Configured` is the relay's configured test (§4.1).
+-// T61 part 1: a `camera=cam1` setter is always refused, because every control is treated as tied. Part 2 replaces the
+-// last branch with the tie lookup (cam1Settings, amendment A2) and lets an untied control through.
+-inline std::optional<std::string> cameraFieldRefusal(std::string_view name, std::string_view camera, bool cam1Configured)
++// The refusal for a `camera` field, or nullopt to carry on. `cam1Configured` is the relay's configured test (§4.1); `ties`
++// decide which controls cam1 may be set on (amendment A2). `fields` is the command's own, for the ladder's special cases.
++inline std::optional<std::string> cameraFieldRefusal(std::string_view name, std::string_view camera, bool cam1Configured,
++                                                     const Ties &ties = Ties{}, const Fields &fields = Fields{})
+ {
+     if (!takesCameraField(name) || camera.empty() || camera == "cam0") return std::nullopt;
+     if (camera != "cam1") return std::string("camera must be cam0 or cam1.");
+     if (!cam1Configured) return std::string("No CAM1 is configured.");
++    if (name == "get_mode_ladder") return std::nullopt;   // a relayed read, whenever cam1 is configured (§4.4)
+     const Control control = controlOf(name);
+     if (control == Control::Shared) return std::string("Both cameras share this setting.");
+-    if (control == Control::None)   // apply_preset, get_mode_ladder: part 2 gives them their own rules
+-        return std::string("CAM1 follows CAM0. Untie a control in System > Dual Sensor first.");
+-    return std::string("CAM1 follows CAM0 for ") + controlText(control) + ". Untie it in System > Dual Sensor first.";
++    if (name == "apply_preset") {
++        // Only the untied controls' keys reach cam1; with none untied there is nothing to apply.
++        if (ties.allTied()) return std::string("CAM1 follows CAM0. Untie a control in System > Dual Sensor first.");
++        return std::nullopt;
++    }
++    if (name == "set_mode_ladder") {
++        const auto enabled = fields.find("enabled");
++        if (enabled != fields.end() && (enabled->second == "true" || enabled->second == "1"))
++            return std::string("The Mode Ladder runs on CAM0 only.");   // cam1's ladder is off by rule
++        const bool aspectsOnly = fields.count("aspects") && !fields.count("resolutions") && !fields.count("enabled") &&
++                                 !fields.count("ramp_ready");
++        if (aspectsOnly || !ties.resolution) return std::nullopt;   // the filter is each Core's own
++    }
++    if (control == Control::None) return std::nullopt;
++    if (ties.tied(control))
++        return std::string("CAM1 follows CAM0 for ") + controlText(control) + ". Untie it in System > Dual Sensor first.";
++    return std::nullopt;
+ }
+ 
+ // §4.3, "cam1 records alone": the primary accepts reads, the exposure setters, display keys, user_activity and
+@@ -141,18 +287,26 @@ inline bool refusedWhileCam1Records(std::string_view name)
+     return classOf(name) == Class::Both && !isExposureSetter(name);
+ }
+ 
+-// What goes to cam1 after the primary's ok reply (§4.1 The hook). The seam for part 2: the tie filter goes here, and
+-// nowhere else. Part 1 treats everything as Unison: the whole Both row is forwarded.
++// What goes to cam1 after the primary's ok reply (§4.1 The hook): the whole Both row for the controls that are tied, plus
++// the always-shared ones. A command on an untied control goes by `camera` instead and is not forwarded here.
+ struct ForwardPlan {
+     bool send = false;
+     std::map<std::string, std::string> fields;   // without id, cmd and camera
+ };
+ 
+-inline ForwardPlan planForward(std::string_view name, const std::map<std::string, std::string> &fields, std::string_view primaryReply)
++inline ForwardPlan planForward(std::string_view name, const std::map<std::string, std::string> &fields, std::string_view primaryReply,
++                               const Ties &ties = Ties{})
+ {
+     ForwardPlan plan;
+     if (classOf(name) != Class::Both) return plan;
+     if (primaryReply.rfind("{\"ok\":true", 0) != 0) return plan;
++    if (name == "apply_preset") {
++        // The camera keys of the tied controls and the always-shared keys; nothing left, nothing sent.
++        plan.fields = presetKeysFor(fields, ties, PresetReach::Forward);
++        plan.send = !plan.fields.empty();
++        return plan;
++    }
++    if (!ties.tied(controlOf(name))) return plan;
+     plan.fields = fields;
+     for (const char *drop : {"id", "cmd", "camera"}) plan.fields.erase(drop);
+     if (name == "enter_standby") {
+@@ -172,4 +326,10 @@ inline ForwardPlan planForward(std::string_view name, const std::map<std::string
+     return plan;
+ }
+ 
++// The setters that reconfigure the sensor (§4.3 Busy window): refused on cam1 while cam0 records alone.
++inline bool reconfiguresCamera(std::string_view name)
++{
++    return name == "apply_preset" || controlOf(name) == Control::Resolution;
++}
++
+ } // namespace apertar::commandclasses
+-- 
+2.50.1 (Apple Git-155)
+

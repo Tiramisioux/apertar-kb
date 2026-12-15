@@ -1,0 +1,280 @@
+From 9e844983fa38a095e6f54192c7b51e47068d8d29 Mon Sep 17 00:00:00 2001
+From: Patrik Eriksson <74836180+Tiramisioux@users.noreply.github.com>
+Date: Wed, 11 Nov 2026 22:16:22 +0100
+Subject: [PATCH 4/8] core: publish the primary's settings and take flags for
+ the relay
+
+Why: the relay's compare and resync need the primary's settings, preset and
+ladder, and the 4.3 idle test needs cam0's take flags, none of which the relay
+thread may fetch under a lock (design 4.1 Locks).
+What: after each command the command thread publishes the primary's
+settingsBody; after a "both" command, record_stop and the tie and switch
+settings it also rebuilds the flattened preset and the ladder definition.
+The take flags (recording, timelapse, still exposure, media writes, photo mode)
+are atomics, kept fresh by the controller's events between commands; idle,
+take-active and take-starting read them with rawTakeActive() and prerollActive()
+without a lock. startCam1Client hands the relay the ties (UI.conf, re-read when
+the file changes), the view and the flags. replyMembers re-addresses a cam1 reply.
+
+Tested: host checks (resync_test 139 pass); syntax-only pass over ApertarCoreApp.cpp clean apart from Linux-only calls
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+---
+ src/ApertarCoreApp.cpp     | 109 ++++++++++++++++++++++++++++++++++++-
+ src/ApertarCoreApp.hpp     |  16 ++++++
+ src/ipc/CommandClasses.hpp |  10 +++-
+ src/ipc/Resync.hpp         |  13 +++++
+ 4 files changed, 144 insertions(+), 4 deletions(-)
+
+diff --git a/src/ApertarCoreApp.cpp b/src/ApertarCoreApp.cpp
+index ca9c16b..81bba43 100644
+--- a/src/ApertarCoreApp.cpp
++++ b/src/ApertarCoreApp.cpp
+@@ -8211,6 +8211,29 @@ bool dualSensorSwitchOn()
+     }
+     return value;
+ }
++// UI.conf cam1Settings as the relay thread reads it once a second (amendment A2), re-parsed only when the file changed.
++commandclasses::Ties cam1TiesCached()
++{
++    static std::mutex mutex;
++    static std::filesystem::file_time_type seenTime{};
++    static std::uintmax_t seenSize = static_cast<std::uintmax_t>(-1);
++    static commandclasses::Ties value;
++    std::error_code error;
++    const std::filesystem::path path = sharedUiSettingsPath();
++    const auto time = std::filesystem::last_write_time(path, error);
++    const std::uintmax_t size = error ? 0 : std::filesystem::file_size(path, error);
++    std::lock_guard<std::mutex> lock(mutex);
++    if (error) {
++        seenSize = static_cast<std::uintmax_t>(-1);
++        return value = commandclasses::Ties{};
++    }
++    if (time != seenTime || size != seenSize) {
++        seenTime = time;
++        seenSize = size;
++        value = commandclasses::parseTies(readSharedUiSettings().cam1Settings);
++    }
++    return value;
++}
+ } // namespace
+ 
+ bool ApertarCoreApp::secondaryRole() const
+@@ -8234,6 +8257,11 @@ void ApertarCoreApp::startCam1Client()
+         return node.valid && cameraport::sensorSubdevUnder({}, node.path);
+     };
+     options.primaryInStandby = [this] { return primaryStandby_.load(std::memory_order_acquire); };
++    options.ties = [] { return cam1TiesCached(); };
++    options.primaryView = [this] { return relayView(); };
++    options.primaryIdle = [this] { return primaryIdleForRelay(); };
++    options.primaryTakeActive = [this] { return primaryTakeActiveForRelay(); };
++    options.primaryTakeStarting = [this] { return primaryTakeStarting_.load(std::memory_order_acquire); };
+     cam1Client_.start(std::move(options));
+ }
+ 
+@@ -8249,6 +8277,80 @@ bool ApertarCoreApp::cam1HoldsMedium() const
+     return cam1.recording || cam1.writing;
+ }
+ 
++// ---- the relay's view of the primary (design 4.1 Locks, 4.4) ---------------------------------------------------------------
++// Runs on the command thread under commandMutex_ (or in start()). The relay thread reads the copies and the flags; it takes
++// neither commandMutex_ nor the controller's mutex_.
++
++bool ApertarCoreApp::primaryIdleForRelay() const
++{
++    return !camera_.rawTakeActive() && !storagepreroll::prerollActive() && !relayRecording_.load(std::memory_order_acquire) &&
++           !relayTimelapse_.load(std::memory_order_acquire) && !relayStillExposure_.load(std::memory_order_acquire) &&
++           !relayMediaWrites_.load(std::memory_order_acquire) && !relayPhotoMode_.load(std::memory_order_acquire) &&
++           !primaryTakeStarting_.load(std::memory_order_acquire);
++}
++
++bool ApertarCoreApp::primaryTakeActiveForRelay() const
++{
++    return camera_.rawTakeActive() || storagepreroll::prerollActive() || relayRecording_.load(std::memory_order_acquire);
++}
++
++resync::PrimaryView ApertarCoreApp::relayView() const
++{
++    std::lock_guard<std::mutex> lock(relayViewMutex_);
++    return relayView_;
++}
++
++// The controller's events keep the flags that change without a command (a write finishing, a take ending on its own).
++void ApertarCoreApp::noteRelayEvent(const std::string &eventJson)
++{
++    const bool on = eventJson.find("\"active\":true") != std::string::npos;
++    if (eventJson.find("\"event\":\"recording\"") != std::string::npos)
++        relayRecording_.store(on, std::memory_order_release);
++    else if (eventJson.find("\"event\":\"media_write_state\"") != std::string::npos)
++        relayMediaWrites_.store(eventJson.find("\"media_writes_pending\":true") != std::string::npos, std::memory_order_release);
++    else if (eventJson.find("\"event\":\"still_exposure\"") != std::string::npos)
++        relayStillExposure_.store(eventJson.find("\"still_exposure_active\":true") != std::string::npos, std::memory_order_release);
++}
++
++// After each command: the primary's settingsBody (what the compare reads), the take flags, and, after the commands that can
++// change what a resync sends (a "both" command, record_stop, the tie and switch settings), the preset of the same
++// settings and the ladder definition.
++void ApertarCoreApp::publishRelayView(const std::string &afterCommand)
++{
++    if (secondaryRole())
++        return;
++    const CaptureSettings settings = camera_.settings();
++    relayRecording_.store(camera_.isRecording(), std::memory_order_release);
++    relayTimelapse_.store(camera_.timelapseActive(), std::memory_order_release);
++    relayPhotoMode_.store(settings.photoModeEnabled, std::memory_order_release);
++    relayMediaWrites_.store(camera_.mediaWritesPending(), std::memory_order_release);
++    std::string body = "{" + settingsBody(settings) + "}";
++
++    bool rebuild;
++    {
++        std::lock_guard<std::mutex> lock(relayViewMutex_);
++        rebuild = !relayView_.valid || commandclasses::classOf(afterCommand) == commandclasses::Class::Both ||
++                  afterCommand == "record_stop" || afterCommand == "set_cam1_settings" || afterCommand == "set_dual_sensor_enabled";
++    }
++    resync::Fields preset;
++    std::string ladderJson;
++    if (rebuild) {
++        preset = resync::flattenPreset(buildCurrentPresetPayload("relay", settings));
++        ladderJson = camera_.modeLadderJson();
++    }
++    std::lock_guard<std::mutex> lock(relayViewMutex_);
++    relayView_.valid = true;
++    relayView_.settings = std::move(body);
++    if (rebuild) {
++        relayView_.preset = std::move(preset);
++        const auto text = jsonkeys::stringOf(ladderJson, "resolutions_text");
++        relayView_.ladderKnown = text.has_value();
++        relayView_.ladderResolutions = text.value_or("");
++        relayView_.ladderEnabled = jsonkeys::boolOf(ladderJson, "enabled").value_or(false);
++        relayView_.ladderRampReady = jsonkeys::boolOf(ladderJson, "ramp_ready").value_or(false);
++    }
++}
++
+ bool ApertarCoreApp::start()
+ {
+     if (running_.exchange(true))
+@@ -8330,6 +8432,7 @@ bool ApertarCoreApp::start()
+     }
+ 
+     mediaTrimSetting_.store(camera_.settings().mediaTrimEnabled);
++    publishRelayView("start");   // the relay's first resync reads this (design 4.4)
+     // The secondary does not read UI.conf here: it forces photo mode, long exposure and bracketing off, so a stale
+     // camera_settings.conf in .config-cam1 cannot leave cam1 in photo mode (design 3.3).
+     SharedUiSettingsSnapshot stillSettings = secondaryRole() ? SharedUiSettingsSnapshot() : readSharedUiSettings();
+@@ -13172,8 +13275,11 @@ std::string ApertarCoreApp::handleCommand(const ControlCommand &command)
+         primaryStandby_.store(true, std::memory_order_release);
+     else if (command.name == "wake" && reply.rfind("{\"ok\":true", 0) == 0)
+         primaryStandby_.store(false, std::memory_order_release);
+-    if (cam1Configured)
++    if (cam1Configured) {
+         cam1ForwardAfter(command, reply, ties);
++        if (command.name != "ping")
++            publishRelayView(command.name);
++    }
+     return reply;
+ }
+ 
+@@ -15730,6 +15836,7 @@ std::string ApertarCoreApp::handleCommandLocal(const ControlCommand &command)
+ void ApertarCoreApp::publishEvent(const std::string &eventJson)
+ {
+     handleTriggerEvent(eventJson);
++    noteRelayEvent(eventJson);
+ 
+     // Settings must also reach the separate HDMI process immediately, not just
+     // the command's requester. These events cannot be collected into its reply.
+diff --git a/src/ApertarCoreApp.hpp b/src/ApertarCoreApp.hpp
+index 587bbfd..ea511ce 100644
+--- a/src/ApertarCoreApp.hpp
++++ b/src/ApertarCoreApp.hpp
+@@ -12,6 +12,7 @@
+ #include "hardware/TriggerOutput.hpp"
+ #include "ipc/CommandClasses.hpp"
+ #include "ipc/ControlClient.hpp"
++#include "ipc/Resync.hpp"
+ #include "ipc/ControlProtocol.hpp"
+ #include "ipc/ControlServer.hpp"
+ #include "web/WebServer.hpp"
+@@ -92,6 +93,12 @@ private:
+     void cam1ForwardAfter(const ControlCommand &command, const std::string &reply, const commandclasses::Ties &ties);
+     std::string handleCam1Only(const ControlCommand &command, const commandclasses::Ties &ties);
+     bool cam1HoldsMedium() const;
++    // The primary's side of the relay's resync and compare (design 4.1 Locks, 4.4): what the command thread publishes.
++    void publishRelayView(const std::string &afterCommand);
++    resync::PrimaryView relayView() const;
++    bool primaryIdleForRelay() const;
++    bool primaryTakeActiveForRelay() const;
++    void noteRelayEvent(const std::string &eventJson);
+     // --camera names a secondary (not "" or cam0): the role gate of design 3.3 applies.
+     bool secondaryRole() const;
+     std::optional<std::string> handleReadOnlyHardwareCommand(const ControlCommand &command);
+@@ -174,6 +181,15 @@ private:
+     ControlServer controlServer_;
+     ControlClient cam1Client_;                       // the relay thread; started in the primary role only
+     std::atomic<bool> primaryStandby_{false};        // published by the command thread for the relay
++    // The take flags the relay reads without a lock (4.1 Locks), kept by the command thread and by the controller's events.
++    std::atomic<bool> relayRecording_{false};
++    std::atomic<bool> relayTimelapse_{false};
++    std::atomic<bool> relayStillExposure_{false};
++    std::atomic<bool> relayMediaWrites_{false};
++    std::atomic<bool> relayPhotoMode_{false};
++    std::atomic<bool> primaryTakeStarting_{false};   // the record_start branch publishes its take here (T62)
++    mutable std::mutex relayViewMutex_;              // guards relayView_ only; never held across a call into the controller
++    resync::PrimaryView relayView_;
+     WebServer webServer_;
+     GpioInput gpioInput_;
+     StandbyPowerButtonInput standbyPowerButton_;
+diff --git a/src/ipc/CommandClasses.hpp b/src/ipc/CommandClasses.hpp
+index 80a2187..ea6438d 100644
+--- a/src/ipc/CommandClasses.hpp
++++ b/src/ipc/CommandClasses.hpp
+@@ -249,6 +249,12 @@ inline bool takesCameraField(std::string_view name)
+     return classOf(name) == Class::Both || name == "get_mode_ladder";
+ }
+ 
++// An aspects-only set_mode_ladder (the WebUI's filter click): each Core's own, accepted in a take, never forwarded.
++inline bool isAspectsOnlyLadder(const Fields &fields)
++{
++    return fields.count("aspects") && !fields.count("resolutions") && !fields.count("enabled") && !fields.count("ramp_ready");
++}
++
+ // The refusal for a `camera` field, or nullopt to carry on. `cam1Configured` is the relay's configured test (§4.1); `ties`
+ // decide which controls cam1 may be set on (amendment A2). `fields` is the command's own, for the ladder's special cases.
+ inline std::optional<std::string> cameraFieldRefusal(std::string_view name, std::string_view camera, bool cam1Configured,
+@@ -269,9 +275,7 @@ inline std::optional<std::string> cameraFieldRefusal(std::string_view name, std:
+         const auto enabled = fields.find("enabled");
+         if (enabled != fields.end() && (enabled->second == "true" || enabled->second == "1"))
+             return std::string("The Mode Ladder runs on CAM0 only.");   // cam1's ladder is off by rule
+-        const bool aspectsOnly = fields.count("aspects") && !fields.count("resolutions") && !fields.count("enabled") &&
+-                                 !fields.count("ramp_ready");
+-        if (aspectsOnly || !ties.resolution) return std::nullopt;   // the filter is each Core's own
++        if (isAspectsOnlyLadder(fields) || !ties.resolution) return std::nullopt;   // the filter is each Core's own
+     }
+     if (control == Control::None) return std::nullopt;
+     if (ties.tied(control))
+diff --git a/src/ipc/Resync.hpp b/src/ipc/Resync.hpp
+index 5238e98..21d7976 100644
+--- a/src/ipc/Resync.hpp
++++ b/src/ipc/Resync.hpp
+@@ -57,6 +57,19 @@ inline Fields flattenPreset(std::string_view payload)
+     return out;
+ }
+ 
++// A reply line from cam1 re-addressed to the caller: its members but "ok" and "id" (the caller's own reply puts them
++// back), or empty. Used for the ladder pair with camera=cam1.
++inline std::string replyMembers(std::string_view line)
++{
++    std::string out;
++    for (const jsonkeys::Member &member : jsonkeys::topLevel(line)) {
++        if (member.key == "ok" || member.key == "id") continue;
++        if (!out.empty()) out += ',';
++        out.append(line.substr(member.begin, member.end - member.begin));
++    }
++    return out;
++}
++
+ // ---- the compare (§4.4) ----------------------------------------------------------------------------------------------
+ 
+ namespace detail {
+-- 
+2.50.1 (Apple Git-155)
+

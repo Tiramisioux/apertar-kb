@@ -1,0 +1,125 @@
+From 2f6ed3adfc407ef666fdd2d4156775a4b5569a5a Mon Sep 17 00:00:00 2001
+From: Patrik Eriksson <74836180+Tiramisioux@users.noreply.github.com>
+Date: Wed, 11 Nov 2026 22:37:45 +0100
+Subject: [PATCH 7/8] core: tie resolution only between sensors of one kind
+ until T61b
+
+Why: with Unison on, the resync and the compare sent cam1 cam0's whole
+Recording group. On this rig cam0 is an IMX585 and cam1 an IMX283, so
+cam1 would reconfigure three times and end refused, and it would get
+the IMX585's tuning file, which a Core uses as given (design T68 step 1).
+effectiveTies unties resolution while the two sensors differ in kind or
+either is unknown: nothing of the Recording group is forwarded, resynced
+or compared, and set_resolution camera=cam1 is accepted. The other ties
+stand. T61b's closest() replaces this. The relay keeps cam1's last known
+sensor across a relink, so the tie does not flip before cam1 answers.
+Also: get_state no longer republishes the relay's view.
+
+Tested: desk only (ties_test 69, resync_test 139, relay_test 37,
+control_client_test 76, command_classes_t61_test 87, all pass)
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ src/ApertarCoreApp.cpp     |  6 ++++--
+ src/ipc/CommandClasses.hpp | 20 ++++++++++++++++++++
+ src/ipc/ControlClient.cpp  |  9 ++++++++-
+ src/ipc/Resync.hpp         |  1 +
+ 4 files changed, 33 insertions(+), 3 deletions(-)
+
+diff --git a/src/ApertarCoreApp.cpp b/src/ApertarCoreApp.cpp
+index 760da64..5d97a35 100644
+--- a/src/ApertarCoreApp.cpp
++++ b/src/ApertarCoreApp.cpp
+@@ -8374,6 +8374,7 @@ void ApertarCoreApp::publishRelayView(const std::string &afterCommand)
+     std::lock_guard<std::mutex> lock(relayViewMutex_);
+     relayView_.valid = true;
+     relayView_.settings = std::move(body);
++    relayView_.sensor = camera_.sensorName();
+     if (rebuild) {
+         relayView_.preset = std::move(preset);
+         const auto text = jsonkeys::stringOf(ladderJson, "resolutions_text");
+@@ -13289,7 +13290,8 @@ std::string ApertarCoreApp::handleCommand(const ControlCommand &command)
+     // The ties (amendment A2) matter only to a command with a `camera` field or one that is forwarded.
+     commandclasses::Ties ties;
+     if (cam1Configured && (command.fields.count("camera") || commandclasses::classOf(command.name) == commandclasses::Class::Both))
+-        ties = commandclasses::parseTies(readSharedUiSettings().cam1Settings);
++        ties = commandclasses::effectiveTies(commandclasses::parseTies(readSharedUiSettings().cam1Settings), camera_.sensorName(),
++                                             cam1Client_.snapshot().sensor);
+     const auto cameraField = command.fields.find("camera");
+     if (cameraField != command.fields.end()) {
+         if (const auto refusal = commandclasses::cameraFieldRefusal(command.name, cameraField->second, cam1Configured, ties, command.fields))
+@@ -13310,7 +13312,7 @@ std::string ApertarCoreApp::handleCommand(const ControlCommand &command)
+         primaryStandby_.store(false, std::memory_order_release);
+     if (cam1Configured) {
+         cam1ForwardAfter(command, reply, ties);
+-        if (command.name != "ping")
++        if (command.name != "ping" && command.name != "get_state")   // the polls change nothing the relay reads
+             publishRelayView(command.name);
+     }
+     return reply;
+diff --git a/src/ipc/CommandClasses.hpp b/src/ipc/CommandClasses.hpp
+index ea6438d..d1c771e 100644
+--- a/src/ipc/CommandClasses.hpp
++++ b/src/ipc/CommandClasses.hpp
+@@ -141,6 +141,26 @@ struct Ties {
+     bool operator!=(const Ties &other) const { return !(*this == other); }
+ };
+ 
++// Until T61b's closest() exists, a tied resolution means "cam0's own mode" and holds only between two sensors of one kind.
++// With different kinds (an IMX585 and an IMX283), or while either sensor is not known yet, the Recording group is left to
++// each camera: nothing of it is forwarded, resynced or compared, so cam1 never gets cam0's mode, Clear HDR, ladder or
++// tuning file (a tuning file is used as given, with no sensor check; design T68 step 1). The other ties stand.
++inline Ties effectiveTies(Ties ties, std::string_view primarySensor, std::string_view cam1Sensor)
++{
++    const auto key = [](std::string_view text) {
++        std::string out;
++        for (const char c : text) {
++            if (c >= 'A' && c <= 'Z') out.push_back(static_cast<char>(c - 'A' + 'a'));
++            else if ((c >= 'a' && c <= 'z') || (c >= '0' && c <= '9')) out.push_back(c);
++        }
++        return out;
++    };
++    const std::string a = key(primarySensor);
++    if (a.empty() || a != key(cam1Sensor))
++        ties.resolution = false;
++    return ties;
++}
++
+ // Reads UI.conf's cam1Settings in its normalised form: "unison" (or anything unreadable) ties all five, "" none, and a
+ // list names the tied ones.
+ inline Ties parseTies(std::string_view canonical)
+diff --git a/src/ipc/ControlClient.cpp b/src/ipc/ControlClient.cpp
+index a1e49cf..c1fc995 100644
+--- a/src/ipc/ControlClient.cpp
++++ b/src/ipc/ControlClient.cpp
+@@ -391,7 +391,14 @@ void ControlClient::watchTies()
+ {
+     if (!options_.ties)
+         return;
+-    const commandclasses::Ties now = options_.ties();
++    // cam1's last known sensor (kept across a relink, so the tie does not flip while cam1 has not answered yet).
++    std::string cam1Sensor;
++    {
++        std::lock_guard<std::mutex> lock(mutex_);
++        cam1Sensor = state_.sensor;
++    }
++    const commandclasses::Ties now = commandclasses::effectiveTies(options_.ties(), options_.primaryView ? options_.primaryView().sensor : std::string(),
++                                                                   cam1Sensor);
+     if (tiesKnown_ && now != ties_) {
+         std::lock_guard<std::mutex> lock(mutex_);
+         tracker_.onTieChange(ties_, now);
+diff --git a/src/ipc/Resync.hpp b/src/ipc/Resync.hpp
+index 21d7976..9913a2d 100644
+--- a/src/ipc/Resync.hpp
++++ b/src/ipc/Resync.hpp
+@@ -33,6 +33,7 @@ struct PrimaryView {
+     std::string ladderResolutions;      // the ladder's `resolutions_text`
+     bool ladderEnabled = false;
+     bool ladderRampReady = false;
++    std::string sensor;                 // the primary's sensor name, for commandclasses::effectiveTies
+ };
+ 
+ // ---- a preset as the primary saves it ------------------------------------------------------------------------------------
+-- 
+2.50.1 (Apple Git-155)
+

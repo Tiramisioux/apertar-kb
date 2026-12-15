@@ -1,0 +1,11 @@
+1794185248.628966 apertar start-apertar-core.sh[3567]: ApertarCore gyro recording disabled for this clip: MPU6050 not found. Configured i2c-10 address=0x68 returned chip_id=0x47, and auto-probe did not find it at 0x68/0x69.
+1794185248.640566 apertar start-apertar-core.sh[3567]: ApertarCore audio capture: buffer_frames=4800 period_frames=480 requested_ms=100/10
+1794185248.640653 apertar start-apertar-core.sh[3567]: ApertarCore audio capture: format=s24 rate=48000 channels=2 first_channel=1
+1794185248.641151 apertar start-apertar-core.sh[3567]: ApertarCore buffer: ram budget 1084 MiB (MemAvailable 2660 MiB, fraction 0.60, floor 512 MiB, cap 2024 MiB, frame 2.0 MiB = 548 frames) source=conf
+1794185248.644557 apertar start-apertar-core.sh[3567]: ApertarCore recording clip: /media/RAW/cDNG_26-11-09_C0001 format=cdng compression=none media_class=usb-storage media_fs=exfat dontneed=sync writeback=on sync_ms=1000 tune_override=no frames_per_folder=0
+1794185248.685443 apertar start-apertar-core.sh[3567]: ApertarCore gyro timeline anchored: frame=0 sensor_timestamp_us=2368718511
+1794185308.681519 apertar start-apertar-core.sh[3567]: ApertarCore recording stats: enqueued=2100 written=2100 dropped_queue_full=0 discarded_on_stop=0 write_failures=0 discarded_on_failure=0 skipped_after_failure=0 dropped_copy_slot=0 fault= peak_queue=24/12 queue_bytes_peak=49766400 queue_budget=1136970956
+1794185308.702287 apertar start-apertar-core.sh[3567]: ApertarCore audio writer: peak_backlog_kb=120
+1794185308.702439 apertar start-apertar-core.sh[3567]: ApertarCore audio clock: measured_drift_ppm=-16.725 points=5997 endpoint_ppm=-16.566 correction=none
+1794185308.702439 apertar start-apertar-core.sh[3567]: ApertarCore audio sync: video_boot_us=2368718511 audio_boot_us=2368694205 trim_samples=1167 pad_samples=0 output_samples=2880000 sample_rate=48000
+1794185308.862858 apertar start-apertar-core.sh[3567]: ApertarCore recording stop: synced to the medium in 113 ms

@@ -1,0 +1,432 @@
+From 08b12c480abdbeab907c4a0c39de2dfb9687a102 Mon Sep 17 00:00:00 2001
+From: Patrik Eriksson <74836180+Tiramisioux@users.noreply.github.com>
+Date: Wed, 11 Nov 2026 20:18:29 +0100
+Subject: [PATCH] settings: add previewSource, recordCameras, cam1Settings,
+ cam1Mode (T63)
+
+Why: the dual-sensor design (5.1, 6.1, 4.4) needs four stored settings, with
+their commands and state fields, before the policy, the layouts and the
+Dual Sensor card can read them.
+What: copy the externalMonitorMode quartet four times (UI.conf key and
+normaliser, snapshot, reader, ui.* in /api/state and, new, a ui object in
+the socket get_state, strict set_ command, help entry). The label
+normalisers and the cam1Settings list parser are a pure header. set_preview_source
+swap=true swaps HDMI 0's view only. recordCameras goes through the string
+preset sites. The WebUI gets a hidden previewSource select and the
+optimistic state cases; no effect yet anywhere.
+Tested: desk only
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+---
+ src/ApertarCoreApp.cpp          |  96 +++++++++++++++++++++-
+ src/util/DualSensorSettings.hpp | 141 ++++++++++++++++++++++++++++++++
+ src/web/WebControlPage.cpp      |  26 ++++++
+ 3 files changed, 261 insertions(+), 2 deletions(-)
+ create mode 100644 src/util/DualSensorSettings.hpp
+
+diff --git a/src/ApertarCoreApp.cpp b/src/ApertarCoreApp.cpp
+index 8167079..6af6d29 100644
+--- a/src/ApertarCoreApp.cpp
++++ b/src/ApertarCoreApp.cpp
+@@ -3,6 +3,7 @@
+ #include "util/MediaIntent.hpp"
+ #include "util/StoragePreroll.hpp"
+ #include "util/ClipName.hpp"
++#include "util/DualSensorSettings.hpp"
+ #include <apertar/core/PreviewExposureReference.hpp>
+ #include <apertar/core/RecordingCapabilities.hpp>
+ #include "camera/CameraPort.hpp"
+@@ -1889,6 +1890,10 @@ struct SharedUiSettingsSnapshot
+     bool smpteEnabled = false;
+     bool externalMonitorEnabled = false;
+     std::string externalMonitorMode = "Clean Feed";
++    std::string previewSource = "Both";
++    std::string recordCameras = "Both";
++    std::string cam1Settings = apertar::dualsettings::kCam1SettingsDefault;
++    std::string cam1Mode = "Closest to Cam 0";
+     std::string externalMonitorInfoOverlay = "On";
+     std::string externalMonitorOrientation = "Landscape";
+     std::string timecodeMode = "Free Run";
+@@ -2061,6 +2066,14 @@ SharedUiSettingsSnapshot readSharedUiSettings()
+             snapshot.externalMonitorEnabled = parseUiSettingsBool(value, snapshot.externalMonitorEnabled);
+         else if (key == "externalMonitorMode")
+             snapshot.externalMonitorMode = normalizeExternalMonitorModeValue(value);
++        else if (key == "previewSource")
++            snapshot.previewSource = apertar::dualsettings::normalizePreviewSource(value);
++        else if (key == "recordCameras")
++            snapshot.recordCameras = apertar::dualsettings::normalizeRecordCameras(value);
++        else if (key == "cam1Settings")
++            snapshot.cam1Settings = apertar::dualsettings::normalizeCam1Settings(value);
++        else if (key == "cam1Mode")
++            snapshot.cam1Mode = apertar::dualsettings::normalizeCam1Mode(value);
+         else if (key == "externalMonitorInfoOverlay")
+             snapshot.externalMonitorInfoOverlay = normalizeExternalMonitorInfoOverlayValue(value);
+         else if (key == "externalMonitorOrientation")
+@@ -2199,6 +2212,15 @@ SharedUiSettingsSnapshot readSharedUiSettings()
+     return snapshot;
+ }
+ 
++// The dual-sensor settings as the `ui` object of /api/state and of the socket's get_state carries them (no braces).
++std::string dualSensorUiStateJson(const SharedUiSettingsSnapshot &ui)
++{
++    return "\"preview_source\":\"" + escapeJson(ui.previewSource) + "\""
++           + ",\"record_cameras\":\"" + escapeJson(ui.recordCameras) + "\""
++           + ",\"cam1_settings\":\"" + escapeJson(ui.cam1Settings) + "\""
++           + ",\"cam1_mode\":\"" + escapeJson(ui.cam1Mode) + "\"";
++}
++
+ std::map<std::string, std::string> readSharedUiGeneralSettingsMap()
+ {
+     std::map<std::string, std::string> values;
+@@ -7852,6 +7874,8 @@ std::string buildCurrentPresetPayload(const std::string &presetName, const Captu
+     addBoolFromMap("externalMonitorEnabled", false);
+     if (const auto it = uiValues.find("externalMonitorMode"); it != uiValues.end())
+         addString("externalMonitorMode", it->second);
++    if (const auto it = uiValues.find("recordCameras"); it != uiValues.end())
++        addString("recordCameras", apertar::dualsettings::normalizeRecordCameras(it->second));
+     if (const auto it = uiValues.find("externalMonitorInfoOverlay"); it != uiValues.end())
+         addString("externalMonitorInfoOverlay", it->second);
+     if (const auto it = uiValues.find("externalMonitorOrientation"); it != uiValues.end())
+@@ -9821,6 +9845,7 @@ std::string ApertarCoreApp::buildWebStateJson() const
+         << ",\"smpte_enabled\":" << (uiSettings.smpteEnabled ? "true" : "false")
+         << ",\"external_monitor_enabled\":" << (uiSettings.externalMonitorEnabled ? "true" : "false")
+         << ",\"external_monitor_mode\":\"" << escapeJson(uiSettings.externalMonitorMode) << "\""
++        << "," << dualSensorUiStateJson(uiSettings)
+         << ",\"external_monitor_info_overlay\":\"" << escapeJson(uiSettings.externalMonitorInfoOverlay) << "\""
+         << ",\"external_monitor_orientation\":\"" << escapeJson(uiSettings.externalMonitorOrientation) << "\""
+         << ",\"ui_orientation\":\"" << escapeJson(uiSettings.uiOrientation) << "\""
+@@ -13250,7 +13275,7 @@ std::string ApertarCoreApp::handleCommand(const ControlCommand &command)
+     }
+ 
+     if (command.name == "help")
+-        return okReply(command.id, "\"commands\":[\"get_state\",\"list_sensor_modes\",\"list_actions\",\"get_controls\",\"set_controls\",\"set_buffer_mode\",\"set_frames_per_folder\",\"set_clip_merge\",\"set_storage_preroll\",\"storage_preroll\",\"controls_history\",\"controls_last_input\",\"scan_i2c\",\"test_output\",\"set_iso\",\"set_iso_auto\",\"set_exposure_compensation\",\"set_exposure_metering\",\"set_fps\",\"set_shutter_us\",\"set_shutter_auto\",\"set_wb\",\"set_wb_auto\",\"set_resolution\",\"set_record_format\",\"set_cdng_compression\",\"set_cdng_log\",\"set_lossy_dng_ratio\",\"set_prores_profile\",\"set_prores_color_profile\",\"set_cdng_preview_color_profile\",\"set_tuning_file\",\"set_raw_bit_depth\",\"set_clear_hdr\",\"set_hdr_threshold_high\",\"set_hdr_threshold_low\",\"set_hdr_blend\",\"set_hdr_gain_adder\",\"set_h264_resolution\",\"set_timecode_mode\",\"set_conform_fps\",\"set_clip_name_template\",\"preview_clip_name\",\"set_fps_phase_lock\",\"set_media_trim\",\"set_preview_tdn\",\"set_fps_speed_ramp\",\"set_af_mode\",\"set_af_range\",\"set_af_speed\",\"set_af_window\",\"set_photo_mode_enabled\",\"set_photo_long_exposure_enabled\",\"set_photo_bracketing_enabled\",\"set_photo_bracketing_ev\",\"set_photo_timer\",\"set_photo_burst\",\"set_photo_format\",\"set_photo_timelapse\",\"timelapse_start\",\"timelapse_stop\",\"set_focus_peaking_enabled\",\"set_focus_peaking_threshold\",\"set_focus_peaking_color\",\"set_zebra_enabled\",\"set_zebra_threshold\",\"set_false_color_enabled\",\"set_false_color_mode\",\"set_lut_preview_enabled\",\"set_lut_preview_file\",\"set_guides_enabled\",\"set_guides_type\",\"set_guides_thickness\",\"set_center_marker_enabled\",\"set_center_marker_type\",\"set_grayscale_enabled\",\"set_smpte_enabled\",\"set_anamorphic_desqueeze_enabled\",\"set_anamorphic_ratio\",\"set_external_monitor_enabled\",\"set_external_monitor_mode\",\"set_external_monitor_info_overlay\",\"set_external_monitor_orientation\",\"set_ui_orientation\",\"set_camera_controls_opacity\",\"set_camera_controls_mode\",\"set_date_time_overlay_enabled\",\"set_recording_frame_enabled\",\"set_frame_buffer_bar_enabled\",\"set_recording_red_timecode_enabled\",\"set_audio_recorded_outline_enabled\",\"set_sound_recorder_enabled\",\"set_record_audio_enabled\",\"set_record_gyro_enabled\",\"set_imu_driver\",\"set_imu_orientation\",\"set_imu_sync_offset\",\"adjust_imu_sync_offset\",\"reset_imu_sync_offset\",\"set_imu_level_reference\",\"clear_imu_level_reference\",\"calibrate_gyro\",\"set_live_audio_monitoring_enabled\",\"set_audio_meter_enabled\",\"set_audio_input_device\",\"set_audio_output_device\",\"set_input_volume\",\"set_headphone_volume\",\"set_battery_type\",\"set_battery_capacity\",\"set_custom_battery_wh\",\"set_custom_battery_voltage\",\"set_sleep_mode\",\"set_favorites_order\",\"set_value_steps\",\"get_mode_ladder\",\"set_mode_ladder\",\"apply_time_zone\",\"apply_date_time\",\"set_fan_mode\",\"get_boot_config\",\"set_boot_config\",\"format_media\",\"eject_media\",\"mount_media\",\"run_media_speed_test\",\"capture_photo\",\"record_start\",\"record_stop\",\"preview_subscribe\",\"restart_system\",\"power_off_system\",\"shutdown\"]");
++        return okReply(command.id, "\"commands\":[\"get_state\",\"list_sensor_modes\",\"list_actions\",\"get_controls\",\"set_controls\",\"set_buffer_mode\",\"set_frames_per_folder\",\"set_clip_merge\",\"set_storage_preroll\",\"storage_preroll\",\"controls_history\",\"controls_last_input\",\"scan_i2c\",\"test_output\",\"set_iso\",\"set_iso_auto\",\"set_exposure_compensation\",\"set_exposure_metering\",\"set_fps\",\"set_shutter_us\",\"set_shutter_auto\",\"set_wb\",\"set_wb_auto\",\"set_resolution\",\"set_record_format\",\"set_cdng_compression\",\"set_cdng_log\",\"set_lossy_dng_ratio\",\"set_prores_profile\",\"set_prores_color_profile\",\"set_cdng_preview_color_profile\",\"set_tuning_file\",\"set_raw_bit_depth\",\"set_clear_hdr\",\"set_hdr_threshold_high\",\"set_hdr_threshold_low\",\"set_hdr_blend\",\"set_hdr_gain_adder\",\"set_h264_resolution\",\"set_timecode_mode\",\"set_conform_fps\",\"set_clip_name_template\",\"preview_clip_name\",\"set_fps_phase_lock\",\"set_media_trim\",\"set_preview_tdn\",\"set_fps_speed_ramp\",\"set_af_mode\",\"set_af_range\",\"set_af_speed\",\"set_af_window\",\"set_photo_mode_enabled\",\"set_photo_long_exposure_enabled\",\"set_photo_bracketing_enabled\",\"set_photo_bracketing_ev\",\"set_photo_timer\",\"set_photo_burst\",\"set_photo_format\",\"set_photo_timelapse\",\"timelapse_start\",\"timelapse_stop\",\"set_focus_peaking_enabled\",\"set_focus_peaking_threshold\",\"set_focus_peaking_color\",\"set_zebra_enabled\",\"set_zebra_threshold\",\"set_false_color_enabled\",\"set_false_color_mode\",\"set_lut_preview_enabled\",\"set_lut_preview_file\",\"set_guides_enabled\",\"set_guides_type\",\"set_guides_thickness\",\"set_center_marker_enabled\",\"set_center_marker_type\",\"set_grayscale_enabled\",\"set_smpte_enabled\",\"set_anamorphic_desqueeze_enabled\",\"set_anamorphic_ratio\",\"set_external_monitor_enabled\",\"set_external_monitor_mode\",\"set_preview_source\",\"set_record_cameras\",\"set_cam1_settings\",\"set_cam1_mode\",\"set_external_monitor_info_overlay\",\"set_external_monitor_orientation\",\"set_ui_orientation\",\"set_camera_controls_opacity\",\"set_camera_controls_mode\",\"set_date_time_overlay_enabled\",\"set_recording_frame_enabled\",\"set_frame_buffer_bar_enabled\",\"set_recording_red_timecode_enabled\",\"set_audio_recorded_outline_enabled\",\"set_sound_recorder_enabled\",\"set_record_audio_enabled\",\"set_record_gyro_enabled\",\"set_imu_driver\",\"set_imu_orientation\",\"set_imu_sync_offset\",\"adjust_imu_sync_offset\",\"reset_imu_sync_offset\",\"set_imu_level_reference\",\"clear_imu_level_reference\",\"calibrate_gyro\",\"set_live_audio_monitoring_enabled\",\"set_audio_meter_enabled\",\"set_audio_input_device\",\"set_audio_output_device\",\"set_input_volume\",\"set_headphone_volume\",\"set_battery_type\",\"set_battery_capacity\",\"set_custom_battery_wh\",\"set_custom_battery_voltage\",\"set_sleep_mode\",\"set_favorites_order\",\"set_value_steps\",\"get_mode_ladder\",\"set_mode_ladder\",\"apply_time_zone\",\"apply_date_time\",\"set_fan_mode\",\"get_boot_config\",\"set_boot_config\",\"format_media\",\"eject_media\",\"mount_media\",\"run_media_speed_test\",\"capture_photo\",\"record_start\",\"record_stop\",\"preview_subscribe\",\"restart_system\",\"power_off_system\",\"shutdown\"]");
+ 
+     if (command.name == "get_state") {
+         const auto mediaWrite = camera_.mediaWriteStatus();
+@@ -13293,7 +13318,8 @@ std::string ApertarCoreApp::handleCommand(const ControlCommand &command)
+              << ",\"media_alive\":" << (mediaState.mounted() ? "true" : "false")
+              << clipMergeStateJson()
+              << "," << settingsBody(camera_.settings())
+-             << clipMergeStateJson();
++             << clipMergeStateJson()
++             << ",\"ui\":{" << dualSensorUiStateJson(readSharedUiSettings()) << "}";
+         return okReply(command.id, body.str());
+     }
+ 
+@@ -14064,6 +14090,71 @@ std::string ApertarCoreApp::handleCommand(const ControlCommand &command)
+         return okReply(command.id, "\"external_monitor_mode\":\"" + escapeJson(normalized) + "\"");
+     }
+ 
++    if (command.name == "set_preview_source") {
++        // swap=true (no value) swaps HDMI 0's view only; HDMI 1's half is T71's.
++        if (const auto swap = command.string("swap"); swap && (*swap == "true" || *swap == "1")) {
++            const std::string swapped = apertar::dualsettings::swapPreviewSource(readSharedUiSettings().previewSource);
++            if (!updateSharedUiGeneralSettings({ { "previewSource", swapped } }))
++                return errorReply(command.id, "Could not update shared UI settings.");
++            return okReply(command.id, "\"preview_source\":\"" + escapeJson(swapped) + "\"");
++        }
++        const auto value = command.string("value");
++        if (!value)
++            return errorReply(command.id, "set_preview_source requires value.");
++
++        const std::string normalized = apertar::dualsettings::normalizePreviewSource(*value);
++        if (trimAscii(*value) != normalized)
++            return errorReply(command.id, "Unsupported preview source.");
++        if (!updateSharedUiGeneralSettings({ { "previewSource", normalized } }))
++            return errorReply(command.id, "Could not update shared UI settings.");
++        return okReply(command.id, "\"preview_source\":\"" + escapeJson(normalized) + "\"");
++    }
++
++    if (command.name == "set_record_cameras") {
++        const auto value = command.string("value");
++        if (!value)
++            return errorReply(command.id, "set_record_cameras requires value.");
++
++        const std::string normalized = apertar::dualsettings::normalizeRecordCameras(*value);
++        if (trimAscii(*value) != normalized)
++            return errorReply(command.id, "Unsupported shooting mode.");
++        if (!updateSharedUiGeneralSettings({ { "recordCameras", normalized } }))
++            return errorReply(command.id, "Could not update shared UI settings.");
++        return okReply(command.id, "\"record_cameras\":\"" + escapeJson(normalized) + "\"");
++    }
++
++    if (command.name == "set_cam1_settings") {
++        // The shared controls as a comma list; stored in the fixed order (tokens trimmed, "" = none shared).
++        const auto value = command.string("value");
++        if (!value)
++            return errorReply(command.id, "set_cam1_settings requires value.");
++
++        const auto canonical = apertar::dualsettings::canonicalCam1Settings(*value);
++        if (!canonical)
++            return errorReply(command.id, "Unsupported CAM1 settings mode.");
++        std::vector<std::pair<std::string, std::string>> updates = { { "cam1Settings", *canonical } };
++        // Resolution going from not shared to shared puts cam1's mode back on "Closest to Cam 0".
++        if (apertar::dualsettings::cam1SettingsHasResolution(*canonical)
++            && !apertar::dualsettings::cam1SettingsHasResolution(readSharedUiSettings().cam1Settings))
++            updates.emplace_back("cam1Mode", apertar::dualsettings::kCam1Modes[0]);
++        if (!updateSharedUiGeneralSettings(updates))
++            return errorReply(command.id, "Could not update shared UI settings.");
++        return okReply(command.id, "\"cam1_settings\":\"" + escapeJson(*canonical) + "\"");
++    }
++
++    if (command.name == "set_cam1_mode") {
++        const auto value = command.string("value");
++        if (!value)
++            return errorReply(command.id, "set_cam1_mode requires value.");
++
++        const std::string normalized = apertar::dualsettings::normalizeCam1Mode(*value);
++        if (trimAscii(*value) != normalized)
++            return errorReply(command.id, "Unsupported CAM1 mode.");
++        if (!updateSharedUiGeneralSettings({ { "cam1Mode", normalized } }))
++            return errorReply(command.id, "Could not update shared UI settings.");
++        return okReply(command.id, "\"cam1_mode\":\"" + escapeJson(normalized) + "\"");
++    }
++
+     if (command.name == "set_external_monitor_info_overlay") {
+         const auto value = command.string("value");
+         if (!value)
+@@ -14816,6 +14907,7 @@ std::string ApertarCoreApp::handleCommand(const ControlCommand &command)
+         if (const auto cameraControlsMode = command.string("cameraControlsMode"))
+             uiUpdates.emplace_back("cameraControlsMode", normalizeCameraControlsModeValue(*cameraControlsMode));
+         addStringUpdate("externalMonitorMode");
++        addStringUpdate("recordCameras");
+         addStringUpdate("externalMonitorInfoOverlay");
+         if (const auto externalMonitorOrientation = command.string("externalMonitorOrientation")) {
+             uiUpdates.emplace_back("externalMonitorOrientation",
+diff --git a/src/util/DualSensorSettings.hpp b/src/util/DualSensorSettings.hpp
+new file mode 100644
+index 0000000..f6b6a0b
+--- /dev/null
++++ b/src/util/DualSensorSettings.hpp
+@@ -0,0 +1,141 @@
++#pragma once
++// The four dual-sensor UI.conf settings (design §5.1, §6.1, §4.4; T63). Pure: std only, host-tested.
++//
++// previewSource, recordCameras and cam1Mode copy the externalMonitorMode quartet's normaliser: lower-case match on the
++// trimmed text, any other value gives the default. The command's strict check is then "trimmed text equals the
++// normalised label", so "pip_cam0", "both" and "Cam0" are refused. cam1Settings is a list of shared controls.
++#include <array>
++#include <cstddef>
++#include <optional>
++#include <string>
++#include <string_view>
++
++namespace apertar::dualsettings {
++
++namespace detail {
++inline std::string trim(std::string_view text)
++{
++    size_t begin = 0;
++    size_t end = text.size();
++    while (begin < end && (text[begin] == ' ' || text[begin] == '\t' || text[begin] == '\r' || text[begin] == '\n'))
++        ++begin;
++    while (end > begin && (text[end - 1] == ' ' || text[end - 1] == '\t' || text[end - 1] == '\r' || text[end - 1] == '\n'))
++        --end;
++    return std::string(text.substr(begin, end - begin));
++}
++
++inline std::string lower(std::string text)
++{
++    for (char &c : text)
++        if (c >= 'A' && c <= 'Z')
++            c = static_cast<char>(c - 'A' + 'a');
++    return text;
++}
++
++template <size_t N>
++inline std::string normalizeLabel(std::string_view value, const std::array<const char *, N> &labels)
++{
++    const std::string key = lower(trim(value));
++    for (const char *label : labels)
++        if (key == lower(label))
++            return label;
++    return labels[0];   // the default is the first label
++}
++} // namespace detail
++
++inline constexpr std::array<const char *, 6> kPreviewSources = {
++    "Both", "Cam 0", "Cam 1", "PiP Cam 0", "PiP Cam 1", "Both (Cam 1 left)"};
++inline constexpr std::array<const char *, 4> kRecordCameras = {"Both", "Cam 0", "Cam 1", "Follow preview"};
++inline constexpr std::array<const char *, 2> kCam1Modes = {"Closest to Cam 0", "Set on Cam 1"};
++inline constexpr const char *kCam1SettingsDefault = "resolution,iso,shutter,fps,wb";
++
++inline std::string normalizePreviewSource(std::string_view value)
++{
++    return detail::normalizeLabel(value, kPreviewSources);
++}
++
++inline std::string normalizeRecordCameras(std::string_view value)
++{
++    return detail::normalizeLabel(value, kRecordCameras);
++}
++
++inline std::string normalizeCam1Mode(std::string_view value)
++{
++    return detail::normalizeLabel(value, kCam1Modes);
++}
++
++// `set_preview_source swap=true` on HDMI 0's view: Cam 0 <-> Cam 1, PiP Cam 0 <-> PiP Cam 1,
++// Both <-> Both (Cam 1 left). Takes a normalised label.
++inline std::string swapPreviewSource(const std::string &label)
++{
++    static const char *const pairs[][2] = {
++        {"Cam 0", "Cam 1"}, {"PiP Cam 0", "PiP Cam 1"}, {"Both", "Both (Cam 1 left)"}};
++    for (const auto &pair : pairs) {
++        if (label == pair[0])
++            return pair[1];
++        if (label == pair[1])
++            return pair[0];
++    }
++    return label;
++}
++
++// cam1Settings: the shared controls as a comma list. Tokens are exact lower case, in any order, no repeats; spaces
++// around a token are trimmed. Returns the list in the fixed order, "" for none, nullopt for anything else
++// (an unknown token, a repeat, an empty token such as "iso,,fps" or a trailing comma).
++inline std::optional<std::string> canonicalCam1Settings(std::string_view value)
++{
++    static const char *const order[] = {"resolution", "iso", "shutter", "fps", "wb"};
++    constexpr size_t count = sizeof(order) / sizeof(order[0]);
++    const std::string text = detail::trim(value);
++    if (text.empty())
++        return std::string();
++
++    bool seen[count] = {false, false, false, false, false};
++    size_t start = 0;
++    while (true) {
++        const size_t comma = text.find(',', start);
++        const std::string token =
++            detail::trim(std::string_view(text).substr(start, comma == std::string::npos ? std::string::npos : comma - start));
++        size_t index = count;
++        for (size_t i = 0; i < count; ++i)
++            if (token == order[i])
++                index = i;
++        if (index == count || seen[index])
++            return std::nullopt;
++        seen[index] = true;
++        if (comma == std::string::npos)
++            break;
++        start = comma + 1;
++    }
++
++    std::string out;
++    for (size_t i = 0; i < count; ++i) {
++        if (!seen[i])
++            continue;
++        if (!out.empty())
++            out += ',';
++        out += order[i];
++    }
++    return out;
++}
++
++// The reader's form: an unreadable list gives the default. UI.conf is also written by Qt's QSettings, which rewrites a
++// comma value as a list ("resolution, iso") or as a quoted string ("\"resolution,iso\""), and an empty list as
++// @Invalid(): all three read back as written by Core.
++inline std::string normalizeCam1Settings(std::string_view value)
++{
++    std::string text = detail::trim(value);
++    if (text.size() >= 2 && text.front() == '"' && text.back() == '"')
++        text = text.substr(1, text.size() - 2);
++    if (text == "@Invalid()")
++        text.clear();
++    const auto canonical = canonicalCam1Settings(text);
++    return canonical ? *canonical : std::string(kCam1SettingsDefault);
++}
++
++inline bool cam1SettingsHasResolution(const std::string &canonical)
++{
++    return canonical.rfind("resolution", 0) == 0;   // the fixed order puts it first
++}
++
++} // namespace apertar::dualsettings
+diff --git a/src/web/WebControlPage.cpp b/src/web/WebControlPage.cpp
+index bb76385..8180989 100644
+--- a/src/web/WebControlPage.cpp
++++ b/src/web/WebControlPage.cpp
+@@ -5395,6 +5395,11 @@ std::string_view webControlPageHtml()
+                   <label class="input-label" for="settingsExternalMonitorModeSelect">Mode</label>
+                   <select class="settings-select" id="settingsExternalMonitorModeSelect"></select>
+                 </div>
++                <!-- Hidden until a cam1 is configured (design 5.1); T63 has no way to know, so it stays hidden. -->
++                <div class="field-stack" id="settingsPreviewSourceField" style="display: none">
++                  <label class="input-label" for="settingsPreviewSourceSelect">HDMI 0 view</label>
++                  <select class="settings-select" id="settingsPreviewSourceSelect"></select>
++                </div>
+                 <div class="field-stack">
+                   <label class="input-label" for="settingsExternalMonitorInfoOverlaySelect">Info Overlay</label>
+                   <select class="settings-select" id="settingsExternalMonitorInfoOverlaySelect"></select>
+@@ -6638,6 +6643,7 @@ std::string_view webControlPageHtml()
+     const stillTimelapseIntervalOptions = ["1s", "2s", "3s", "5s", "10s", "15s", "30s", "60s", "2m", "3m", "4m", "5m", "6m", "7m", "8m", "9m", "10m"];
+     const stillTimelapseOptions = ["Off", ...stillTimelapseIntervalOptions];
+     const externalMonitorModeOptions = ["Clean Feed", "Assist Feed"];
++    const previewSourceOptions = ["Both", "Cam 0", "Cam 1", "PiP Cam 0", "PiP Cam 1", "Both (Cam 1 left)"];
+     const externalMonitorInfoOverlayOptions = ["On", "Off"];
+     const externalMonitorOrientationOptions = ["Landscape", "Upside Down"];
+     const focusPeakingThresholdOptions = ["Low", "Medium", "High"];
+@@ -14442,6 +14448,19 @@ std::string_view webControlPageHtml()
+         case "set_external_monitor_mode":
+           uiState.external_monitor_mode = String(payload.value || "Clean Feed");
+           break;
++        case "set_preview_source":
++          if (payload.value)
++            uiState.preview_source = String(payload.value);
++          break;
++        case "set_record_cameras":
++          uiState.record_cameras = String(payload.value || "Both");
++          break;
++        case "set_cam1_settings":
++          uiState.cam1_settings = String(payload.value || "");
++          break;
++        case "set_cam1_mode":
++          uiState.cam1_mode = String(payload.value || "Closest to Cam 0");
++          break;
+         case "set_external_monitor_info_overlay":
+           uiState.external_monitor_info_overlay = String(payload.value || "On");
+           break;
+@@ -15567,6 +15586,7 @@ std::string_view webControlPageHtml()
+       const grayscaleEnabled = !!uiState.grayscale_enabled;
+       const externalMonitorEnabled = !!uiState.external_monitor_enabled;
+       const externalMonitorMode = uiState.external_monitor_mode || "Clean Feed";
++      const previewSource = uiState.preview_source || "Both";
+       const externalMonitorInfoOverlay = uiState.external_monitor_info_overlay || "On";
+       const externalMonitorOrientation = uiState.external_monitor_orientation || "Landscape";
+       const uiOrientation = uiState.ui_orientation || "Landscape";
+@@ -15859,6 +15879,7 @@ std::string_view webControlPageHtml()
+       ensureSelectOptions("settingsImuDriverSelect", imuDriverOptions);
+       ensureSelectOptions("settingsImuOrientationSelect", imuOrientationOptions);
+       ensureSelectOptions("settingsExternalMonitorModeSelect", externalMonitorModeOptions);
++      ensureSelectOptions("settingsPreviewSourceSelect", previewSourceOptions);
+       ensureSelectOptions("settingsExternalMonitorInfoOverlaySelect", externalMonitorInfoOverlayOptions);
+       ensureSelectOptions("settingsExternalMonitorOrientationSelect", externalMonitorOrientationOptions);
+       ensureSelectOptions("settingsFocusPeakingThresholdSelect", focusPeakingThresholdOptions);
+@@ -15917,6 +15938,7 @@ std::string_view webControlPageHtml()
+       setFormValue("settingsImuDriverSelect", imuDriverText);
+       setFormValue("settingsImuOrientationSelect", imuOrientation);
+       setFormValue("settingsExternalMonitorModeSelect", externalMonitorMode);
++      setFormValue("settingsPreviewSourceSelect", previewSource);
+       setFormValue("settingsExternalMonitorInfoOverlaySelect", externalMonitorInfoOverlay);
+       setFormValue("settingsExternalMonitorOrientationSelect", externalMonitorOrientation);
+       setFormValue("settingsFocusPeakingThresholdSelect", focusPeakingThreshold);
+@@ -19434,6 +19456,7 @@ std::string_view webControlPageHtml()
+         "uiOrientation",
+         "externalMonitorEnabled",
+         "externalMonitorMode",
++        "recordCameras",
+         "externalMonitorInfoOverlay",
+         "externalMonitorOrientation",
+         "timecodeMode",
+@@ -21129,6 +21152,9 @@ std::string_view webControlPageHtml()
+       document.getElementById("settingsExternalMonitorModeSelect").addEventListener("change", () => {
+         void applySelectCommand("settingsExternalMonitorModeSelect", "set_external_monitor_mode");
+       });
++      document.getElementById("settingsPreviewSourceSelect").addEventListener("change", () => {
++        void applySelectCommand("settingsPreviewSourceSelect", "set_preview_source");
++      });
+       document.getElementById("settingsExternalMonitorInfoOverlaySelect").addEventListener("change", () => {
+         void applySelectCommand("settingsExternalMonitorInfoOverlaySelect", "set_external_monitor_info_overlay");
+       });
+-- 
+2.50.1 (Apple Git-155)
+

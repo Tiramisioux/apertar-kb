@@ -1,0 +1,8 @@
+2026-11-09 01:25:37 preserving 0 pre-existing clip folder(s); 0 clip folder(s) of this run on the drive
+2026-11-09 01:25:37 campaign start: modes ['2kSDR12']; excluded (storage too slow at 25 fps): ['4kSDR12', '4kSDR10', '2kSDR10', '2kHDR16', '2kHDR12', '4kHDR12', '4kHDR16']; 64 configs; drive 167 MB/s; out=/home/pi/longtakes/smoke1-20261109
+2026-11-09 01:27:04 2kSDR12_unc_log0_tdn0_lock0_trim1_web0 fps=60.0 -> ab_clean after 20s dropped=0 kinds= pi=51C nvme=None
+2026-11-09 01:27:04 meter 2kSDR12_unc_log0_tdn0_lock0_trim1_web0 at 60.0 fps: capacity 40.23 fps (fit), drain 104.1 MB/s, ab_clean
+2026-11-09 01:27:54 2kSDR12_lossless_log0_tdn0_lock0_trim1_web0 fps=60.0 -> ab_clean after 20s dropped=0 kinds= pi=52C nvme=None
+2026-11-09 01:27:54 meter 2kSDR12_lossless_log0_tdn0_lock0_trim1_web0 at 60.0 fps: capacity 59.76 fps (fit), drain 92.7 MB/s, ab_clean
+2026-11-09 01:27:55 campaign ended (settings restored except Log, which stays as last set)
+2026-11-09 01:27:55 DONE marker written (all stages done): a resume will not restart this run; remove /home/pi/longtakes/smoke1-20261109/DONE to run it again

@@ -1,0 +1,42 @@
+From ea2c88a9e2c87bb9c441ab23b3eb5e80dcf5c641 Mon Sep 17 00:00:00 2001
+From: Patrik Eriksson <74836180+Tiramisioux@users.noreply.github.com>
+Date: Wed, 11 Nov 2026 23:06:47 +0100
+Subject: [PATCH] web: move the PiP inset up to the top-right corner
+
+Why: the inset sat 13% down, a gap left from when the picture's WB badge
+was there; with dual on the panes carry their own pills, so the corner is
+free. The User asked for it higher: 5% down, about the same distance as
+its 3% right margin.
+
+Tested: desk only
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ src/web/WebControlPage.cpp | 5 +++--
+ 1 file changed, 3 insertions(+), 2 deletions(-)
+
+diff --git a/src/web/WebControlPage.cpp b/src/web/WebControlPage.cpp
+index 88e339e..8fd27be 100644
+--- a/src/web/WebControlPage.cpp
++++ b/src/web/WebControlPage.cpp
+@@ -477,14 +477,15 @@ std::string_view webControlPageHtml()
+     }
+ 
+     /* PiP: the inset is 28 % of the stage, 3 % from the right and below the badges, top right. */
++    /* PiP: the inset sits top right, 3% in from the right edge and 5% down (about the same distance in pixels). */
+     .preview-stage.dual.view-pip0 {
+       --p0-l: 0%; --p0-t: 0%; --p0-w: 100%; --p0-h: 100%;
+-      --p1-l: 69%; --p1-t: 13%; --p1-w: 28%; --p1-h: 28%;
++      --p1-l: 69%; --p1-t: 5%; --p1-w: 28%; --p1-h: 28%;
+     }
+ 
+     .preview-stage.dual.view-pip1 {
+       --p1-l: 0%; --p1-t: 0%; --p1-w: 100%; --p1-h: 100%;
+-      --p0-l: 69%; --p0-t: 13%; --p0-w: 28%; --p0-h: 28%;
++      --p0-l: 69%; --p0-t: 5%; --p0-w: 28%; --p0-h: 28%;
+     }
+ 
+     .preview-stage.dual .preview-stream:not(.preview-stream-cam1),
+-- 
+2.50.1 (Apple Git-155)
+

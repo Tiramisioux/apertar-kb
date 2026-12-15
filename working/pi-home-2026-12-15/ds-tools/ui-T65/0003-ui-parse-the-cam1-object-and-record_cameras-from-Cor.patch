@@ -1,0 +1,258 @@
+From 21d49429e0e82d6814a4056acb14f6b9e2b53eab Mon Sep 17 00:00:00 2001
+From: Patrik Eriksson <74836180+Tiramisioux@users.noreply.github.com>
+Date: Wed, 11 Nov 2026 21:26:25 +0100
+Subject: [PATCH 3/5] ui: parse the cam1 object and record_cameras from Core's
+ state
+
+Why: the HDMI window needs cam1's state, sensor and settings (T65, T66).
+What: ApertarControlBridge reads the nested cam1 object with
+QJsonObject; cam1Present and the cam1* fields, cam1Settings (a
+QVariantMap with the primary's settings keys) and recordCameras go to
+QML; the 1 s poll runs while cam1 exists; cam1 state and resolution
+changes log one line. A full get_state without cam1 clears it.
+
+Tested: desk only
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+---
+ src/ApertarControlBridge.cpp | 113 ++++++++++++++++++++++++++++++++++-
+ src/ApertarControlBridge.hpp |  39 ++++++++++++
+ 2 files changed, 150 insertions(+), 2 deletions(-)
+
+diff --git a/src/ApertarControlBridge.cpp b/src/ApertarControlBridge.cpp
+index 7b1b782..d3f327c 100644
+--- a/src/ApertarControlBridge.cpp
++++ b/src/ApertarControlBridge.cpp
+@@ -1,5 +1,6 @@
+ #include "ApertarControlBridge.hpp"
+ 
++#include <QDebug>
+ #include <QDir>
+ #include <QElapsedTimer>
+ #include <QFileInfo>
+@@ -1045,7 +1046,7 @@ void ApertarControlBridge::updateRefreshTimer()
+         || !m_connected;
+     m_retryTimer.setInterval(needsFastPolling
+                              ? kReconnectPollIntervalMs
+-                             : (m_isoAuto || m_whiteBalanceAuto ? kLiveValuePollIntervalMs : kSteadyStatePollIntervalMs));
++                             : (m_isoAuto || m_whiteBalanceAuto || m_cam1Present ? kLiveValuePollIntervalMs : kSteadyStatePollIntervalMs));
+ }
+ 
+ void ApertarControlBridge::loadPersistedCameraSettings()
+@@ -1470,6 +1471,107 @@ void ApertarControlBridge::setControlsStatus(const QJsonObject &object, const QS
+     emit controlsStatusChanged();
+ }
+ 
++void ApertarControlBridge::applyCam1State(const QJsonObject &state)
++{
++    if (state.contains(QStringLiteral("record_cameras"))) {
++        const QString recordCameras = state.value(QStringLiteral("record_cameras")).toString();
++        if (recordCameras != m_recordCameras) {
++            m_recordCameras = recordCameras;
++            emit recordCamerasChanged();
++        }
++    }
++
++    if (!state.value(QStringLiteral("cam1")).isObject())
++        return;
++    const QJsonObject cam1 = state.value(QStringLiteral("cam1")).toObject();
++
++    const QString cam1State = cam1.value(QStringLiteral("state")).toString();
++    const QString message = cam1.value(QStringLiteral("message")).toString();
++    const int dropped = cam1.value(QStringLiteral("recording_dropped_frames")).toInt(0);
++    const bool locked = cam1.value(QStringLiteral("locked")).toBool(false);
++    const double skewUs = cam1.value(QStringLiteral("skew_us")).toDouble(0.0);
++    // The second sensor's own name tells the kinds apart, never cam0's sensor field.
++    const QString sensor = cam1.value(QStringLiteral("sensor")).toString();
++    const bool sensorMono = cam1.value(QStringLiteral("sensor_mono")).toBool(false);
++
++    const bool becamePresent = !m_cam1Present;
++    const bool stateChanged = becamePresent || cam1State != m_cam1State || sensor != m_cam1Sensor
++        || message != m_cam1Message;
++    const bool fieldsChanged = stateChanged || dropped != m_cam1RecordingDroppedFrames
++        || locked != m_cam1Locked || skewUs != m_cam1SkewUs || sensorMono != m_cam1SensorMono;
++
++    m_cam1Present = true;
++    m_cam1State = cam1State;
++    m_cam1Message = message;
++    m_cam1RecordingDroppedFrames = dropped;
++    m_cam1Locked = locked;
++    m_cam1SkewUs = skewUs;
++    m_cam1Sensor = sensor;
++    m_cam1SensorMono = sensorMono;
++
++    if (stateChanged) {
++        qInfo().noquote() << QStringLiteral("cam1: state %1 sensor %2%3")
++            .arg(cam1State.isEmpty() ? QStringLiteral("unknown") : cam1State,
++                 sensor.isEmpty() ? QStringLiteral("unknown") : sensor,
++                 message.isEmpty() ? QString() : QStringLiteral(" (%1)").arg(message));
++    }
++
++    if (cam1.value(QStringLiteral("settings")).isObject()) {
++        const QJsonObject settingsObject = cam1.value(QStringLiteral("settings")).toObject();
++        const QVariantMap settings = settingsObject.toVariantMap();
++        // Read the resolution the way the primary's own is read above.
++        int width = 0;
++        int height = 0;
++        QString resolution;
++        if (settingsObject.contains(QStringLiteral("width")) && settingsObject.contains(QStringLiteral("height"))) {
++            width = settingsObject.value(QStringLiteral("width")).toInt();
++            height = settingsObject.value(QStringLiteral("height")).toInt();
++        } else if (settingsObject.contains(QStringLiteral("resolution"))) {
++            parseResolutionValue(settingsObject.value(QStringLiteral("resolution")).toString(), &width, &height);
++        }
++        if (width > 0 && height > 0)
++            resolution = formatResolutionValue(width, height);
++        if (!resolution.isEmpty() && resolution != m_cam1Resolution) {
++            m_cam1Resolution = resolution;
++            qInfo().noquote() << QStringLiteral("cam1: resolution %1 (cam0 %2)").arg(resolution, m_resolution);
++        }
++        if (settings != m_cam1Settings) {
++            m_cam1Settings = settings;
++            emit cam1SettingsChanged();
++        }
++    }
++
++    if (becamePresent) {
++        emit cam1PresentChanged();
++        updateRefreshTimer();
++    }
++    if (fieldsChanged)
++        emit cam1Changed();
++}
++
++void ApertarControlBridge::clearCam1State()
++{
++    if (!m_cam1Present)
++        return;
++    m_cam1Present = false;
++    m_cam1State.clear();
++    m_cam1Message.clear();
++    m_cam1RecordingDroppedFrames = 0;
++    m_cam1Locked = false;
++    m_cam1SkewUs = 0.0;
++    m_cam1Sensor.clear();
++    m_cam1SensorMono = false;
++    m_cam1Resolution.clear();
++    const bool hadSettings = !m_cam1Settings.isEmpty();
++    m_cam1Settings.clear();
++    qInfo() << "cam1: gone from state";
++    emit cam1PresentChanged();
++    emit cam1Changed();
++    if (hadSettings)
++        emit cam1SettingsChanged();
++    updateRefreshTimer();
++}
++
+ void ApertarControlBridge::applyCoreState(const QJsonObject &state)
+ {
+     setControlsStatus(state, QStringLiteral("controls_errors"), QStringLiteral("controls_warnings"));
+@@ -1491,6 +1593,7 @@ void ApertarControlBridge::applyCoreState(const QJsonObject &state)
+         }
+     }
+     applyRecordingDroppedFrames(state);
++    applyCam1State(state);
+     if (state.contains(QStringLiteral("recording_error"))) {
+         const auto recordingError = state.value(QStringLiteral("recording_error")).toString();
+         const bool changed = recordingError != m_lastRecordingError;
+@@ -1853,12 +1956,18 @@ void ApertarControlBridge::processEventSocketMessages()
+             continue;
+ 
+         const auto message = doc.object();
+-        if (m_pendingStateRequestId >= 0 && message.value(QStringLiteral("id")).toInt(-1) == m_pendingStateRequestId) {
++        const bool isStateReply = m_pendingStateRequestId >= 0
++            && message.value(QStringLiteral("id")).toInt(-1) == m_pendingStateRequestId;
++        if (isStateReply) {
+             m_pendingStateRequestId = -1;
+             setConnected(message.value(QStringLiteral("ok")).toBool(false));
+             updateRefreshTimer();
+         }
+         applyCoreMessage(message);
++        // A full get_state answer without cam1 means the second sensor is gone; partial events never clear it.
++        if (isStateReply && message.value(QStringLiteral("ok")).toBool(false)
++            && !message.contains(QStringLiteral("cam1")))
++            clearCam1State();
+     }
+ }
+ 
+diff --git a/src/ApertarControlBridge.hpp b/src/ApertarControlBridge.hpp
+index 7eaf192..75efffe 100644
+--- a/src/ApertarControlBridge.hpp
++++ b/src/ApertarControlBridge.hpp
+@@ -57,6 +57,18 @@ class ApertarControlBridge : public QObject
+     Q_PROPERTY(QString autofocusSpeed READ autofocusSpeed NOTIFY autofocusSpeedChanged)
+     Q_PROPERTY(QString autofocusWindow READ autofocusWindow NOTIFY autofocusWindowChanged)
+     Q_PROPERTY(bool recording READ recording NOTIFY recordingChanged)
++    // The second sensor (T65): present only when Core's get_state carries a cam1 object.
++    Q_PROPERTY(bool cam1Present READ cam1Present NOTIFY cam1PresentChanged)
++    Q_PROPERTY(QString cam1State READ cam1State NOTIFY cam1Changed)
++    Q_PROPERTY(QString cam1Message READ cam1Message NOTIFY cam1Changed)
++    Q_PROPERTY(int cam1RecordingDroppedFrames READ cam1RecordingDroppedFrames NOTIFY cam1Changed)
++    Q_PROPERTY(bool cam1Locked READ cam1Locked NOTIFY cam1Changed)
++    Q_PROPERTY(double cam1SkewUs READ cam1SkewUs NOTIFY cam1Changed)
++    Q_PROPERTY(QString cam1Sensor READ cam1Sensor NOTIFY cam1Changed)
++    Q_PROPERTY(bool cam1SensorMono READ cam1SensorMono NOTIFY cam1Changed)
++    // cam1.settings: the same keys as the primary's own settings in get_state.
++    Q_PROPERTY(QVariantMap cam1Settings READ cam1Settings NOTIFY cam1SettingsChanged)
++    Q_PROPERTY(QString recordCameras READ recordCameras NOTIFY recordCamerasChanged)   // cam0 / cam1 / both / none
+     Q_PROPERTY(bool recordingHasDroppedFrames READ recordingHasDroppedFrames NOTIFY recordingHealthChanged)
+     Q_PROPERTY(int recordingDroppedFrames READ recordingDroppedFrames NOTIFY recordingHealthChanged)
+     Q_PROPERTY(double bufferFill READ bufferFill NOTIFY bufferFillChanged)
+@@ -135,6 +147,16 @@ public:
+     QString proresColorProfile() const { return m_proresColorProfile; }
+     QString cdngPreviewColorProfile() const { return m_cdngPreviewColorProfile; }
+     QVariantMap previewExposureReference() const { return m_previewExposureReference; }
++    bool cam1Present() const { return m_cam1Present; }
++    QString cam1State() const { return m_cam1State; }
++    QString cam1Message() const { return m_cam1Message; }
++    int cam1RecordingDroppedFrames() const { return m_cam1RecordingDroppedFrames; }
++    bool cam1Locked() const { return m_cam1Locked; }
++    double cam1SkewUs() const { return m_cam1SkewUs; }
++    QString cam1Sensor() const { return m_cam1Sensor; }
++    bool cam1SensorMono() const { return m_cam1SensorMono; }
++    QVariantMap cam1Settings() const { return m_cam1Settings; }
++    QString recordCameras() const { return m_recordCameras; }
+     QString cdngCompression() const { return m_cdngCompression; }
+     bool rawCompressionSupported() const { return m_rawCompressionSupported; }
+     bool rawRecordingSupported() const { return m_rawRecordingSupported; }
+@@ -264,6 +286,10 @@ signals:
+     void proresColorProfileChanged();
+     void cdngPreviewColorProfileChanged();
+     void previewExposureReferenceChanged();
++    void cam1PresentChanged();
++    void cam1Changed();
++    void cam1SettingsChanged();
++    void recordCamerasChanged();
+     void cdngCompressionChanged();
+     void recordingCapabilitiesChanged();
+     void tuningFileChanged();
+@@ -330,6 +356,8 @@ private:
+                          QJsonObject *replyObject = nullptr);
+     void applyCoreMessage(const QJsonObject &message);
+     void applyCoreState(const QJsonObject &state);
++    void applyCam1State(const QJsonObject &state);
++    void clearCam1State();
+     void applyClipNameState(const QJsonObject &state);
+     void ensureEventSocketConnected();
+     void processEventSocketMessages();
+@@ -423,6 +451,17 @@ private:
+     QString m_proresColorProfile = QStringLiteral("standard");
+     QString m_cdngPreviewColorProfile = QStringLiteral("standard");
+     QVariantMap m_previewExposureReference;
++    bool m_cam1Present = false;
++    QString m_cam1State;
++    QString m_cam1Message;
++    int m_cam1RecordingDroppedFrames = 0;
++    bool m_cam1Locked = false;
++    double m_cam1SkewUs = 0.0;
++    QString m_cam1Sensor;
++    bool m_cam1SensorMono = false;
++    QVariantMap m_cam1Settings;
++    QString m_cam1Resolution;
++    QString m_recordCameras;
+     QString m_tuningFile;
+     QString m_rawBitDepth = QStringLiteral("12-bit");
+     bool m_clearHdr = false;
+-- 
+2.50.1 (Apple Git-155)
+

@@ -1,0 +1,12 @@
+1794190051.014453 apertar start-apertar-core.sh[3567]: ApertarCore gyro recording disabled for this clip: MPU6050 not found. Configured i2c-10 address=0x68 returned chip_id=0x47, and auto-probe did not find it at 0x68/0x69.
+1794190051.033342 apertar start-apertar-core.sh[3567]: ApertarCore audio capture: buffer_frames=4800 period_frames=480 requested_ms=100/10
+1794190051.035587 apertar start-apertar-core.sh[3567]: ApertarCore audio capture: format=s24 rate=48000 channels=2 first_channel=1
+1794190051.035587 apertar start-apertar-core.sh[3567]: ApertarCore buffer: ram budget 616 MiB (MemAvailable 1881 MiB, fraction 0.60, floor 512 MiB, cap 2024 MiB, frame 2.0 MiB = 311 frames) source=conf
+1794190051.038071 apertar start-apertar-core.sh[3567]: ApertarCore recording clip: /media/RAW/cDNG_26-11-09_C0001 format=cdng compression=none media_class=usb-storage media_fs=exfat dontneed=sync writeback=on sync_ms=1000 tune_override=no frames_per_folder=0
+1794190051.086433 apertar start-apertar-core.sh[3567]: ApertarCore gyro timeline anchored: frame=0 sensor_timestamp_us=7171118741
+1794190653.176742 apertar start-apertar-core.sh[3567]: ApertarCore recording stats: enqueued=19208 written=19208 dropped_queue_full=0 discarded_on_stop=0 write_failures=0 discarded_on_failure=0 skipped_after_failure=0 dropped_copy_slot=0 fault= peak_queue=274/12 queue_bytes_peak=568166400 queue_budget=646650265
+1794190653.176742 apertar start-apertar-core.sh[3567]: ApertarCore recorder stop time: 1.853s format=cdng discarded_on_stop=0
+1794190653.205861 apertar start-apertar-core.sh[3567]: ApertarCore audio writer: peak_backlog_kb=450
+1794190653.205861 apertar start-apertar-core.sh[3567]: ApertarCore audio clock: measured_drift_ppm=-15.309 points=59836 endpoint_ppm=-15.313 correction=none
+1794190653.205861 apertar start-apertar-core.sh[3567]: ApertarCore audio sync: video_boot_us=7171118741 audio_boot_us=7171086782 trim_samples=1534 pad_samples=0 output_samples=28812000 sample_rate=48000
+1794190656.349812 apertar start-apertar-core.sh[3567]: ApertarCore recording stop: synced to the medium in 2563 ms

@@ -1,0 +1,31 @@
+From 14d18f6cfa36b981465b5f35ea86c211da501eb0 Mon Sep 17 00:00:00 2001
+From: Patrik Eriksson <74836180+Tiramisioux@users.noreply.github.com>
+Date: Wed, 11 Nov 2026 20:26:30 +0100
+Subject: [PATCH 1/2] web: round the recording frame to the preview card's
+ corners
+
+The frame was square inside a rounded card: the card clipped its outer
+corner and left a thick red wedge on the inside of each corner.
+
+Tested: desk only
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ src/web/WebControlPage.cpp | 1 +
+ 1 file changed, 1 insertion(+)
+
+diff --git a/src/web/WebControlPage.cpp b/src/web/WebControlPage.cpp
+index 397eec6..00c3fd3 100644
+--- a/src/web/WebControlPage.cpp
++++ b/src/web/WebControlPage.cpp
+@@ -631,6 +631,7 @@ std::string_view webControlPageHtml()
+       position: absolute;
+       inset: 0;
+       border: 4px solid #ff4d4d;
++      border-radius: calc(var(--radius-xl) - 1px);   /* the card's corner, inside its 1px border */
+       pointer-events: none;
+       z-index: 6;
+     }
+-- 
+2.50.1 (Apple Git-155)
+

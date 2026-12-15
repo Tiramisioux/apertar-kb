@@ -1,0 +1,296 @@
+From 2e075dd11415f117b67d53bbc58e2de1f72d021f Mon Sep 17 00:00:00 2001
+From: Patrik Eriksson <74836180+Tiramisioux@users.noreply.github.com>
+Date: Wed, 11 Nov 2026 20:31:04 +0100
+Subject: [PATCH 2/2] web: an audio meter left of the timecode, outlined red
+ while sound records
+
+Why: the WebUI showed no audio level and no sign that sound was being
+recorded; the touch UI has a VU meter and a red outline for that.
+What: Core keeps the last audio_level of a take (CameraController) and of
+the Sound Recorder, and gives it as audio_input_level in /api/state and
+/api/buffer. The page shows a small standing meter (10 segments, the touch
+UI's colours) left of the timecode card while Record audio is on or the
+Sound Recorder runs; the 250 ms /api/buffer poll keeps running for it
+during such a take. The faint red outline follows Audio recording outline.
+
+Tested: desk only (node --check; headless render of the footer at 1200 and 390 px)
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ src/ApertarCoreApp.cpp          |  11 ++-
+ src/ApertarCoreApp.hpp          |   2 +
+ src/camera/CameraController.cpp |   1 +
+ src/camera/CameraController.hpp |   3 +
+ src/web/WebControlPage.cpp      | 118 ++++++++++++++++++++++++++++++--
+ 5 files changed, 130 insertions(+), 5 deletions(-)
+
+diff --git a/src/ApertarCoreApp.cpp b/src/ApertarCoreApp.cpp
+index 6af6d29..ac4ea20 100644
+--- a/src/ApertarCoreApp.cpp
++++ b/src/ApertarCoreApp.cpp
+@@ -8541,7 +8541,8 @@ WebServer::Response ApertarCoreApp::handleWebRequest(const WebServer::Request &r
+         response.contentType = "application/json; charset=utf-8";
+         const auto buffer = camera_.frameBufferStatus();
+         response.body = "{" + bufferMembers(buffer.used, buffer.capacity, buffer.mode) +
+-            ",\"recording\":" + (buffer.recording && !bufferbudget::safetyStopState().active.load(std::memory_order_acquire) ? "true" : "false") + "}";
++            ",\"recording\":" + (buffer.recording && !bufferbudget::safetyStopState().active.load(std::memory_order_acquire) ? "true" : "false") +
++            ",\"audio_input_level\":" + std::to_string(webAudioInputLevel()) + "}";
+         return response;
+     }
+ 
+@@ -9415,6 +9416,12 @@ std::string ApertarCoreApp::buildMediaLibraryJson() const
+     return out.str();
+ }
+ 
++int ApertarCoreApp::webAudioInputLevel() const
++{
++    return soundRecordingActive_.load(std::memory_order_relaxed) ? soundInputLevel_.load(std::memory_order_relaxed)
++                                                                 : camera_.audioInputLevel();
++}
++
+ std::string ApertarCoreApp::buildWebStateJson() const
+ {
+     const PhaseLockStatus phaseLockStatus = camera_.phaseLockStatus();
+@@ -9645,6 +9652,7 @@ std::string ApertarCoreApp::buildWebStateJson() const
+         << ",\"fps_phase_lock_saturated\":" << (phaseLockStatus.saturated ? "true" : "false")
+         << ",\"fps_phase_lock_locked\":" << (phaseLockStatus.locked ? "true" : "false")
+         << ",\"sound_recording\":" << (soundRecording ? "true" : "false")
++        << ",\"audio_input_level\":" << webAudioInputLevel()
+         << ",\"timelapse_active\":" << (timelapseActive ? "true" : "false")
+         << ",\"timelapse_interval_seconds\":" << timelapseIntervalSeconds
+         << ",\"timelapse_shot_count\":" << camera_.timelapseShotCount()
+@@ -10250,6 +10258,7 @@ bool ApertarCoreApp::startSoundRecording(AudioRecordingOptions audioOptions, std
+             audioOptions,
+             [this](int level) {
+                 const int clamped = std::clamp(level, 0, 100);
++                soundInputLevel_.store(clamped, std::memory_order_relaxed);
+                 publishEvent("{\"event\":\"audio_level\",\"input_level\":" + std::to_string(clamped) + "}");
+             },
+             &audioError)) {
+diff --git a/src/ApertarCoreApp.hpp b/src/ApertarCoreApp.hpp
+index 41d1f46..07b60b8 100644
+--- a/src/ApertarCoreApp.hpp
++++ b/src/ApertarCoreApp.hpp
+@@ -172,6 +172,8 @@ private:
+     TriggerOutput triggerOutput_;
+     AudioRecordingSession soundRecorder_;
+     std::atomic<bool> soundRecordingActive_{false};
++    std::atomic<int> soundInputLevel_{0};                    // the Sound Recorder's last audio_level, for the WebUI's meter
++    int webAudioInputLevel() const;                          // the level the WebUI's meter shows: the Sound Recorder's or the take's
+     std::atomic<bool> storagePrerollFormatRunning_{false};   // a format runs; the watcher's mount change is not an insert
+     std::atomic<int64_t> storagePrerollFormatDoneMs_{0};     // trimNowMs() when the last format ended (0 = none)
+     std::atomic<bool> mediaDeleteActive_{false};   // T50, Q23: a media delete is running; record_start waits
+diff --git a/src/camera/CameraController.cpp b/src/camera/CameraController.cpp
+index e6772d5..97ad9a0 100644
+--- a/src/camera/CameraController.cpp
++++ b/src/camera/CameraController.cpp
+@@ -11115,6 +11115,7 @@ CameraController::CameraController(EventCallback eventCallback, PreviewCallback
+     , session_(std::make_unique<CameraSession>(
+           previewCallback_,
+           [this](int level) {
++              audioInputLevel_.store(std::clamp(level, 0, 100), std::memory_order_relaxed);
+               if (!eventCallback_)
+                   return;
+ 
+diff --git a/src/camera/CameraController.hpp b/src/camera/CameraController.hpp
+index 849132b..3955f1c 100644
+--- a/src/camera/CameraController.hpp
++++ b/src/camera/CameraController.hpp
+@@ -179,6 +179,8 @@ public:
+     PhaseLockStatus phaseLockStatus() const;
+     bool recordingHasDroppedFrames() const { return recordingDropWarning_.dropped(); }
+     uint64_t recordingDroppedFrames() const { return recordingDropWarning_.droppedFrames(); }
++    // The take's audio input level, 0-100, as the last audio_level event gave it (0 when no take records sound).
++    int audioInputLevel() const { return audioInputLevel_.load(std::memory_order_relaxed); }
+ 
+ private:
+     class CameraSession;
+@@ -236,6 +238,7 @@ private:
+     bool recording_ = false;
+     std::optional<bool> lastEmittedLogApplied_;             // cdng_log_applied as the last settings event carried it (mutex_)
+     std::atomic<bool> prerollTake_{false};                  // a storage pre-roll's take runs (recording_ stays false)
++    std::atomic<int> audioInputLevel_{0};                   // the last audio_level of a take, for the WebUI's meter
+     std::optional<CaptureSettings> prerollSaved_;
+     std::string prerollFolder_;
+     double prerollFps_ = 0;
+diff --git a/src/web/WebControlPage.cpp b/src/web/WebControlPage.cpp
+index 00c3fd3..f99104a 100644
+--- a/src/web/WebControlPage.cpp
++++ b/src/web/WebControlPage.cpp
+@@ -604,6 +604,61 @@ std::string_view webControlPageHtml()
+       display: none;
+     }
+ 
++    /* The audio meter left of the timecode (as the touch UI's AudioMeterOverlay, standing): shown while sound is
++       recorded with the clips or the Sound Recorder runs; its segments fill the card's height. A faint red outline
++       while it records sound (Settings > Live preview > Audio recording outline). */
++    .footer-left {
++      display: flex;
++      align-items: stretch;
++      gap: 10px;
++      min-width: 0;
++    }
++
++    .vu-meter {
++      display: flex;
++      padding: 9px 9px;
++      border-radius: 18px;
++      background: rgba(0, 0, 0, 0.7);
++      backdrop-filter: blur(12px);
++      border: 1px solid transparent;
++      transition: border-color 0.18s ease;
++    }
++
++    .vu-meter.hidden {
++      display: none;
++    }
++
++    .vu-meter.recording {
++      border-color: rgba(251, 44, 54, 0.45);
++    }
++
++    .vu-bars {
++      display: flex;
++      flex-direction: column-reverse;
++      gap: 2px;
++      width: 14px;
++    }
++
++    .vu-bars span {
++      flex: 1 1 0;
++      min-height: 2px;
++      border-radius: 1px;
++      background: rgba(255, 255, 255, 0.14);
++      transition: background 0.11s ease-out;
++    }
++
++    .vu-bars span.on {
++      background: #42df86;
++    }
++
++    .vu-bars span.mid.on {
++      background: #ffd55a;
++    }
++
++    .vu-bars span.high.on {
++      background: #ff6262;
++    }
++
+     .time-card.recording {
+       background: rgba(255, 68, 68, 0.1);
+       border-color: rgba(255, 68, 68, 0.3);
+@@ -4177,6 +4232,10 @@ std::string_view webControlPageHtml()
+         gap: 12px;
+       }
+ 
++      .footer-left {
++        flex: 1;
++      }
++
+       .time-card {
+         flex: 1;
+         min-width: 0;
+@@ -4544,8 +4603,12 @@ std::string_view webControlPageHtml()
+             </div>
+ 
+             <div class="preview-footer">
+-              <div class="time-card" id="timecodeBlock">
+-                <div class="timecode-value" id="timecodeValue">00:00:00:00</div>
++              <div class="footer-left">
++                <div class="vu-meter hidden" id="vuMeter" role="meter" aria-label="Audio input level"
++                     aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="vu-bars" id="vuBars"></div></div>
++                <div class="time-card" id="timecodeBlock">
++                  <div class="timecode-value" id="timecodeValue">00:00:00:00</div>
++                </div>
+               </div>
+ 
+               <button class="record-button" id="recordButton" aria-label="Toggle record">
+@@ -15682,6 +15745,7 @@ std::string_view webControlPageHtml()
+         dropBadge.title = dropCount > 0 ? dropCount + " dropped frames in the take" : "Dropped frames in the take";
+         dropBadge.setAttribute("aria-label", dropBadge.title);
+       }
++      updateVuMeter(snapshot);
+       // Raw takes say what the sensor delivers on the resolution line: "4K · 16-bit · Clear HDR".
+       const rawBits = rawBitDepthNumber(snapshot.raw_bit_depth);
+       const rawResolutionDetail = speedRampFormatSupported(snapshot) && rawBits > 0
+@@ -16900,6 +16964,50 @@ std::string_view webControlPageHtml()
+       }
+     }
+ 
++    // The audio meter beside the timecode: its level comes with /api/state, and with the 250 ms /api/buffer poll
++    // while a take records sound (the poll keeps running for it with the bar option off).
++    const vuMeter = { segments: 10, wanted: false };
++
++    function vuPollWanted() {
++      return vuMeter.wanted;
++    }
++
++    function setVuLevel(level) {
++      const meter = document.getElementById("vuMeter");
++      const bars = document.getElementById("vuBars");
++      if (!meter || !bars)
++        return;
++      if (bars.children.length !== vuMeter.segments) {
++        bars.innerHTML = "";
++        for (let index = 0; index < vuMeter.segments; index++) {
++          const threshold = (index + 1) / vuMeter.segments;   // the touch UI's colours: red above 0.8, yellow above 0.55
++          const segment = document.createElement("span");
++          segment.className = threshold > 0.8 ? "high" : (threshold > 0.55 ? "mid" : "");
++          bars.appendChild(segment);
++        }
++      }
++      const normalized = Math.max(0, Math.min(100, Number(level) || 0)) / 100;
++      Array.from(bars.children).forEach((segment, index) =>
++        segment.classList.toggle("on", normalized >= (index + 1) / vuMeter.segments));
++      meter.setAttribute("aria-valuenow", String(Math.round(normalized * 100)));
++    }
++
++    function updateVuMeter(snapshot) {
++      const meter = document.getElementById("vuMeter");
++      if (!meter)
++        return;
++      const uiState = snapshot.ui || {};
++      const recordAudio = uiState.record_audio_enabled === true && uiState.photo_mode_enabled !== true;
++      const soundTake = snapshot.sound_recording === true || (snapshot.recording === true && recordAudio);
++      meter.classList.toggle("hidden", !(recordAudio || soundTake));
++      meter.classList.toggle("recording", soundTake && uiState.audio_recorded_outline_enabled !== false);
++      meter.title = soundTake ? "Recording sound" : "Audio input (moves while sound is recorded)";
++      vuMeter.wanted = soundTake;
++      setVuLevel(soundTake ? snapshot.audio_input_level : 0);
++      if (soundTake)
++        startFrameBufferTimer();
++    }
++
+     function pollFrameBufferBar() {
+       if (frameBufferBar.inFlight)
+         return;
+@@ -16909,6 +17017,8 @@ std::string_view webControlPageHtml()
+       fetch("/api/buffer", { cache: "no-store", signal: controller.signal })
+         .then((response) => response.json())
+         .then((payload) => {
++          if (vuMeter.wanted && payload && typeof payload.audio_input_level === "number")
++            setVuLevel(payload.audio_input_level);
+           if (payload && typeof payload.storage_preroll_active === "boolean") {
+             frameBufferBar.preroll = payload.storage_preroll_active;
+             frameBufferBar.prerollAtMs = performance.now();
+@@ -16945,7 +17055,7 @@ std::string_view webControlPageHtml()
+           window.clearTimeout(timeout);
+           frameBufferBar.inFlight = false;
+           if (frameBufferBar.timer && !frameBufferBar.recording && !frameBufferBar.safetyStop && frameBufferBar.fill <= 0
+-              && !prerollPollWanted())
++              && !prerollPollWanted() && !vuPollWanted())
+             stopFrameBufferPolling();
+         });
+     }
+@@ -16978,7 +17088,7 @@ std::string_view webControlPageHtml()
+         const watchStop = (mode === "frames" || mode === "ram") && (snapshot.recording === true || frameBufferBar.safetyStop);
+         if (watchStop)
+           startFrameBufferTimer();
+-        else if (!prerollPollWanted())
++        else if (!prerollPollWanted() && !vuPollWanted())
+           stopFrameBufferPolling();
+         if (!watchStop)
+           frameBufferBar.fill = 0;
+-- 
+2.50.1 (Apple Git-155)
+

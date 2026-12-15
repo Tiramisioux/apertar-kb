@@ -1,0 +1,2 @@
+Oct 30 08:30:44 apertar start-apertar-core.sh[91634]: ApertarCore recording stats: enqueued=15001 written=15001 dropped_queue_full=0 discarded_on_stop=0 write_failures=0 discarded_on_failure=0 skipped_after_failure=0 fault= peak_queue=2/12
+Oct 30 08:30:44 apertar start-apertar-core.sh[91634]: ApertarCore recording stop: synced to the medium in 214 ms

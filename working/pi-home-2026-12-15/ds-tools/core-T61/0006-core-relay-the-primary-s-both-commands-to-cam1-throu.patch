@@ -1,0 +1,275 @@
+From cbcd57d2ee8ee05e5763050a54da93d602db77bf Mon Sep 17 00:00:00 2001
+From: Patrik Eriksson <74836180+Tiramisioux@users.noreply.github.com>
+Date: Wed, 11 Nov 2026 21:44:16 +0100
+Subject: [PATCH 6/7] core: relay the primary's "both" commands to cam1 through
+ the hook
+
+Why: with a second Core on cam1 the primary has to pass its setters on, and
+keep the card to itself while cam1 is unknown, recording or writing (design 4.1,
+3.4, 4.3, amendment A1).
+What: handleCommand keeps its name as the wrapper (pre-steps, commandMutex_),
+and today's body is handleCommandLocal. After an ok reply the wrapper queues the
+forward (commandclasses::planForward) before it unlocks. A camera field is
+refused per cameraFieldRefusal, a record_start waits up to 1 s for cam1's
+pending count and is then refused "One moment.", a Dual sensor switch or a
+capture while cam1 records alone is refused. App::start starts the ControlClient
+before the trim and watcher threads, in the primary role only. The trim, the clip
+merge and the Start pre-roll wait while cam1 is unknown, recording or writing.
+With the switch off nothing here runs beyond one map lookup per command.
+
+Tested: desk only (host syntax check with Linux headers stubbed; the pure parts
+and the client are host-tested in the commits before)
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+---
+ src/ApertarCoreApp.cpp    | 127 ++++++++++++++++++++++++++++++++++++++
+ src/ApertarCoreApp.hpp    |  11 ++++
+ src/ipc/ControlClient.hpp |   3 +
+ 3 files changed, 141 insertions(+)
+
+diff --git a/src/ApertarCoreApp.cpp b/src/ApertarCoreApp.cpp
+index ede0892..2988cc5 100644
+--- a/src/ApertarCoreApp.cpp
++++ b/src/ApertarCoreApp.cpp
+@@ -8,6 +8,7 @@
+ #include <apertar/core/RecordingCapabilities.hpp>
+ #include "camera/CameraPort.hpp"
+ #include "camera/ExposureMetering.hpp"
++#include "ipc/Cam1State.hpp"
+ #include "ipc/CommandClasses.hpp"
+ #include "hardware/ActionCatalog.hpp"
+ #include "hardware/ControlsModel.hpp"
+@@ -8093,11 +8094,69 @@ ApertarCoreApp::~ApertarCoreApp()
+     stop();
+ }
+ 
++namespace {
++// The Dual sensor switch (UI.conf dualSensorEnabled) as the relay thread reads it once a second: the file is parsed
++// again only when its size or modification time changed, so an idle rig costs one stat() a second.
++bool dualSensorSwitchOn()
++{
++    static std::mutex mutex;
++    static std::filesystem::file_time_type seenTime{};
++    static std::uintmax_t seenSize = static_cast<std::uintmax_t>(-1);
++    static bool value = false;
++    std::error_code error;
++    const std::filesystem::path path = sharedUiSettingsPath();
++    const auto time = std::filesystem::last_write_time(path, error);
++    const std::uintmax_t size = error ? 0 : std::filesystem::file_size(path, error);
++    std::lock_guard<std::mutex> lock(mutex);
++    if (error) {
++        seenSize = static_cast<std::uintmax_t>(-1);
++        return value = false;
++    }
++    if (time != seenTime || size != seenSize) {
++        seenTime = time;
++        seenSize = size;
++        value = readSharedUiSettings().dualSensorEnabled;
++    }
++    return value;
++}
++} // namespace
++
+ bool ApertarCoreApp::secondaryRole() const
+ {
+     return cameraport::isSecondary(options_.camera);
+ }
+ 
++// The relay (design 4.1). Primary role only; the secondary never links to anything. It runs before the media trim and
++// watcher threads, so a restarted primary knows about a cam1 take before it touches the card (3.4).
++void ApertarCoreApp::startCam1Client()
++{
++    if (secondaryRole())
++        return;
++    ControlClient::Options options;
++    options.socketPath = kCam1SocketPath;
++    options.ownSocketPath = options_.socketPath;
++    options.switchOn = [] { return dualSensorSwitchOn(); };
++    options.configNames = [](const std::string &port) { return cameraport::configNamesPort({}, port); };
++    options.sensorPresent = [] {
++        const cameraport::Node node = cameraport::resolve({}, "cam1");
++        return node.valid && cameraport::sensorSubdevUnder({}, node.path);
++    };
++    options.primaryInStandby = [this] { return primaryStandby_.load(std::memory_order_acquire); };
++    cam1Client_.start(std::move(options));
++}
++
++// True while cam1's take or its writes may still be using the card, or cam1 is not known yet: the trim and the clip
++// merge wait (design 3.4, 4.3 Writes pending). False at once, with no lock, when there is no cam1.
++bool ApertarCoreApp::cam1HoldsMedium() const
++{
++    if (cam1Client_.unknown())
++        return true;
++    if (!cam1Client_.configured())
++        return false;
++    const ControlClient::Snapshot cam1 = cam1Client_.snapshot();
++    return cam1.recording || cam1.writing;
++}
++
+ bool ApertarCoreApp::start()
+ {
+     if (running_.exchange(true))
+@@ -8130,6 +8189,7 @@ bool ApertarCoreApp::start()
+         previewPublisherRunning_ = true;
+     }
+     previewThread_ = std::thread(&ApertarCoreApp::runPreviewPublisher, this);
++    startCam1Client();   // before the trim and watcher threads (design 3.4)
+     if (!mediaTrimWorkerRunning_.load() && !mediaTrimThread_.joinable()) {
+         mediaTrimWorkerRunning_.store(true);
+         mediaTrimThread_ = std::thread(&ApertarCoreApp::runMediaTrim, this);
+@@ -8284,6 +8344,7 @@ void ApertarCoreApp::stop()
+     }
+ 
+     publishEvent("{\"event\":\"camera_state\",\"state\":\"stopping\"}");
++    cam1Client_.stop();   // ends a busy wait on the command thread, too
+     controlsWorkerRunning_ = false;            // T39: before the drivers, so it cannot start one again
+     wakeControlsWorker();
+     if (controlsThread_.joinable())
+@@ -11343,6 +11404,8 @@ void ApertarCoreApp::runBufferSafetyStop()
+ // The guard of storagepreroll::decideGuard, filled from the live state. Takes no lock the command path holds.
+ storagepreroll::GuardDecision ApertarCoreApp::storagePrerollGuard(storagepreroll::Trigger trigger) const
+ {
++    if (cam1Client_.unknown())   // design 3.4: skip until cam1 answers, or 2 s of failed connects
++        return storagepreroll::GuardDecision{false, "CAM1 not known yet"};
+     storagepreroll::GuardInputs in;
+     const CaptureSettings settings = camera_.settings();
+     const CameraState state = camera_.state();
+@@ -11696,6 +11759,8 @@ bool ApertarCoreApp::mediaTrimMayRun() const
+     if (camera_.isRecording() || soundRecordingActive() || camera_.timelapseActive() || camera_.mediaWritesPending() ||
+         mediaDeleteActive_.load() || storagepreroll::prerollActive() || camera_.state() == CameraState::Standby)
+         return false;
++    if (cam1HoldsMedium())   // cam1 unknown, recording or writing: both Cores write one card
++        return false;
+     if (trimNowMs() < mediaTrimBlockUntilMs_.load())
+         return false;
+     std::lock_guard<std::mutex> lock(mediaSpeedMutex_);
+@@ -11970,6 +12035,7 @@ bool ApertarCoreApp::clipMergeMayRun(std::string *why) const
+     if (soundRecordingActive()) return no("sound recording");
+     if (camera_.timelapseActive()) return no("timelapse");
+     if (camera_.mediaWritesPending()) return no("writes pending");
++    if (cam1HoldsMedium()) return no("CAM1");
+     if (mediaDeleteActive_.load()) return no("media delete");
+     if (camera_.state() == CameraState::Standby) return no("standby");
+     if (clipMergeNowMs() < clipMergeBlockUntilMs_.load()) return no("recording");   // a take or media action is starting
+@@ -12934,6 +13000,67 @@ std::string ApertarCoreApp::handleCommand(const ControlCommand &command)
+     // drain ends as soon as the writers have finished the frames they already hold, and the lock below frees up.
+     abortSafetyStopFlushForRecord(command.name);
+     std::lock_guard<std::mutex> commandLock(commandMutex_);
++    // The relay's hook (design 4.1). With no cam1 (not configured, or the Dual sensor switch off) the only work added to
++    // today's path is one map lookup for a `camera` field. With cam1 configured: the camera field and the busy window
++    // are checked first, then handleCommandLocal runs, and a "both" command that got an ok reply is queued for cam1
++    // before the lock goes, so a REC press that waited on the lock sees cam1 busy.
++    if (secondaryRole())
++        return handleCommandLocal(command);   // the secondary never relays and ignores the camera field (design 4.2)
++    const bool cam1Configured = cam1Client_.configured();
++    const auto cameraField = command.fields.find("camera");
++    if (cameraField != command.fields.end()) {
++        if (const auto refusal = commandclasses::cameraFieldRefusal(command.name, cameraField->second, cam1Configured))
++            return errorReply(command.id, *refusal);
++    }
++    if (cam1Configured) {
++        if (const auto refusal = cam1RefusalBefore(command))
++            return errorReply(command.id, *refusal);
++    }
++    const std::string reply = handleCommandLocal(command);
++    // Standby is the primary's own flag for the relay thread, which must not ask the controller (its mutex_).
++    if (command.name == "enter_standby" && reply.find("\"standby\":true") != std::string::npos)
++        primaryStandby_.store(true, std::memory_order_release);
++    else if (command.name == "wake" && reply.rfind("{\"ok\":true", 0) == 0)
++        primaryStandby_.store(false, std::memory_order_release);
++    if (cam1Configured)
++        cam1ForwardAfter(command, reply);
++    return reply;
++}
++
++// What the relay refuses before the local command runs: a Dual sensor switch while cam1 records (amendment A1), the
++// commands cam1's own take excludes (design 4.3), and the busy window's wait for a record_start (1 s, then "One
++// moment."). Part 1 has no take with cam1, so a record_start only ever waits here; the 10 s drop has nothing to drop yet.
++std::optional<std::string> ApertarCoreApp::cam1RefusalBefore(const ControlCommand &command)
++{
++    ControlClient::Snapshot cam1 = cam1Client_.snapshot();
++    if (command.name == "set_dual_sensor_enabled" && cam1.recording)
++        return std::string("Stop recording first.");
++    if (cam1.recording && !camera_.isRecording() && commandclasses::refusedWhileCam1Records(command.name))
++        return std::string(cam1state::kCam1RecordingRefusal);
++    if (command.name == "record_start") {
++        cam1state::BusyVerdict verdict = cam1state::busyVerdict(cam1.pending, cam1.busyForMs, false);
++        if (verdict == cam1state::BusyVerdict::Wait) {
++            cam1Client_.waitForIdle(cam1state::kBusyWaitMs);
++            cam1 = cam1Client_.snapshot();
++            verdict = cam1state::busyVerdict(cam1.pending, cam1.busyForMs, true);
++        }
++        if (verdict == cam1state::BusyVerdict::Refuse)
++            return std::string(cam1state::kBusyRefusal);
++    }
++    return std::nullopt;
++}
++
++// After the local ok: the one place a command goes to cam1. The seam for part 2's tie filter is
++// commandclasses::planForward. A forward that cannot be sent (no link) is dropped; the resync on relink catches up.
++void ApertarCoreApp::cam1ForwardAfter(const ControlCommand &command, const std::string &reply)
++{
++    const commandclasses::ForwardPlan plan = commandclasses::planForward(command.name, command.fields, reply);
++    if (plan.send)
++        cam1Client_.enqueue(command.name, plan.fields);
++}
++
++std::string ApertarCoreApp::handleCommandLocal(const ControlCommand &command)
++{
+     // T47: a command that starts a take, a capture, a media test, standby or an eject opens the yield window
+     // first, so a playback decode in flight stops before the take's first frame is written (design §2.7).
+     {
+diff --git a/src/ApertarCoreApp.hpp b/src/ApertarCoreApp.hpp
+index 07b60b8..0534bb2 100644
+--- a/src/ApertarCoreApp.hpp
++++ b/src/ApertarCoreApp.hpp
+@@ -10,6 +10,7 @@
+ #include "hardware/Pcf8574Input.hpp"
+ #include "hardware/RecordingIndicatorOutput.hpp"
+ #include "hardware/TriggerOutput.hpp"
++#include "ipc/ControlClient.hpp"
+ #include "ipc/ControlProtocol.hpp"
+ #include "ipc/ControlServer.hpp"
+ #include "web/WebServer.hpp"
+@@ -80,7 +81,15 @@ private:
+ 
+     std::string handleRequest(const std::string &line);
+     std::string handleWebCommand(const std::string &payload);
++    // The wrapper (design 4.1 The hook): the pre-steps, commandMutex_, handleCommandLocal, then the relay's forward.
+     std::string handleCommand(const ControlCommand &command);
++    // Today's handleCommand body, called with commandMutex_ held.
++    std::string handleCommandLocal(const ControlCommand &command);
++    // The relay (design 4.1). All of it is inert while cam1Client_ is not configured.
++    void startCam1Client();
++    std::optional<std::string> cam1RefusalBefore(const ControlCommand &command);
++    void cam1ForwardAfter(const ControlCommand &command, const std::string &reply);
++    bool cam1HoldsMedium() const;
+     // --camera names a secondary (not "" or cam0): the role gate of design 3.3 applies.
+     bool secondaryRole() const;
+     std::optional<std::string> handleReadOnlyHardwareCommand(const ControlCommand &command);
+@@ -161,6 +170,8 @@ private:
+     Options options_;
+     CameraController camera_;
+     ControlServer controlServer_;
++    ControlClient cam1Client_;                       // the relay thread; started in the primary role only
++    std::atomic<bool> primaryStandby_{false};        // published by the command thread for the relay
+     WebServer webServer_;
+     GpioInput gpioInput_;
+     StandbyPowerButtonInput standbyPowerButton_;
+diff --git a/src/ipc/ControlClient.hpp b/src/ipc/ControlClient.hpp
+index 3d7ca84..9a43969 100644
+--- a/src/ipc/ControlClient.hpp
++++ b/src/ipc/ControlClient.hpp
+@@ -20,6 +20,9 @@
+ 
+ namespace apertar {
+ 
++// cam1's control socket (design 3.4). The secondary's unit sets APERTAR_SOCKET_PATH to it.
++inline constexpr const char *kCam1SocketPath = "/tmp/apertar-core-cam1.sock";
++
+ class ControlClient {
+ public:
+     struct Options {
+-- 
+2.50.1 (Apple Git-155)
+

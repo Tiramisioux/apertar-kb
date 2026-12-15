@@ -1,0 +1,54 @@
+From d66752be0ff63894c41a1fe8e96a69b07770f0eb Mon Sep 17 00:00:00 2001
+From: Patrik Eriksson <74836180+Tiramisioux@users.noreply.github.com>
+Date: Wed, 11 Nov 2026 23:32:46 +0100
+Subject: [PATCH 1/5] core: judge a late start or stop by ceil(t/T), not the
+ nearest slot
+
+Why: a live 26 fps two-camera take (C0011) logged "started 1 frame late"
+and "stopped 1 frame late" on both Cores, though both clips held the same
+slots 87548-87638. At 26 fps T is 38461.5 us, so the boundary start_us is
+rounded to a whole us and sat a hair below the half; the nearest-slot rule
+read it as the slot before.
+
+What: expectedFirstSlot is ceil(start_us/T) and expectedLastSlot
+ceil(stop_us/T) - 1, as design 6.2 says. Both Cores and the relay use them.
+
+Tested: desk only (take_slots_test: the live values and every 26 fps
+boundary of 100 slots; all 13 host suites pass)
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ src/util/TakeSlots.hpp | 10 ++++++----
+ 1 file changed, 6 insertions(+), 4 deletions(-)
+
+diff --git a/src/util/TakeSlots.hpp b/src/util/TakeSlots.hpp
+index 72a622e..87b664f 100644
+--- a/src/util/TakeSlots.hpp
++++ b/src/util/TakeSlots.hpp
+@@ -62,10 +62,6 @@ inline int64_t slotTimeUs(int64_t slot, const Rate &rate)
+     return static_cast<int64_t>(q);
+ }
+ 
+-// The slot a take with this start_us should open on, and the one a take with this stop_us should end on.
+-inline int64_t expectedFirstSlot(int64_t startUs, const Rate &rate) { return slotOfUs(startUs, rate, true); }
+-inline int64_t expectedLastSlot(int64_t stopUs, const Rate &rate) { return slotOfUs(stopUs, rate, true) - 1; }
+-
+ // The mid-slot boundary before slot k: (k - 1/2) * T, in microseconds, rounded to the nearest.
+ inline int64_t boundaryUs(int64_t slot, const Rate &rate)
+ {
+@@ -101,6 +97,12 @@ inline int64_t ceilSlotUs(int64_t timeUs, const Rate &rate)
+     return static_cast<int64_t>(q);
+ }
+ 
++// The slot a take with this start_us should open on, ceil(start_us / T), and the one a take with this stop_us should end
++// on, ceil(stop_us / T) - 1 (design 6.2). Not the nearest slot: a boundary at a fractional period (26 fps: T = 38461.5 us)
++// is rounded to a whole us and can sit a hair below the half, which "nearest" reads as the slot before.
++inline int64_t expectedFirstSlot(int64_t startUs, const Rate &rate) { return ceilSlotUs(startUs, rate); }
++inline int64_t expectedLastSlot(int64_t stopUs, const Rate &rate) { return ceilSlotUs(stopUs, rate) - 1; }
++
+ // Step 1 of a take (design 6.2): k0 = ceil((now + lead) / T), start_us = (k0 - 1/2) * T. The primary's pick; T64
+ // sends it to cam1 as well.
+ inline int64_t startUsFor(int64_t nowUs, int64_t leadUs, const Rate &rate)
+-- 
+2.50.1 (Apple Git-155)
+

@@ -1,0 +1,13 @@
+diff --git a/src/ApertarCoreApp.cpp b/src/ApertarCoreApp.cpp
+index f62160c..f7a0d0f 100644
+--- a/src/ApertarCoreApp.cpp
++++ b/src/ApertarCoreApp.cpp
+@@ -9700,7 +9700,7 @@ std::string ApertarCoreApp::buildWebStateJson() const
+         << ",\"media_card_label\":\"" << escapeJson(mediaCardLabel) << "\""
+         << ",\"media_write_mb_s\":" << jsonNumberOrNull(mediaWriteMBps, 1)
+         << ",\"media_write_percent\":" << jsonNumberOrNull(mediaWritePercent, 1)
+-        << ",\"media_write_label\":\"" << escapeJson(mediaWriteLabel.str()) << "\"
++        << ",\"media_write_label\":\"" << escapeJson(mediaWriteLabel.str()) << "\""
+         << ",\"media_temp_c\":" << jsonNumberOrNull(mediaTempC, 1)
+         << ",\"media_temp_percent\":" << jsonNumberOrNull(mediaTempPercent, 1)
+         << ",\"media_temp_label\":\"" << mediaTempLabel << "\""

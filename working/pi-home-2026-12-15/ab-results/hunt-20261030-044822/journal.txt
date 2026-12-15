@@ -1,0 +1,23 @@
+Oct 30 04:49:41 apertar start-apertar-core.sh[165422]: ApertarCore drop[queue-full]: frame=1060 dropped_total=1 queue=12/12
+Oct 30 04:49:43 apertar start-apertar-core.sh[165422]: ApertarCore drop[queue-full]: frame=1093 dropped_total=30 queue=12/12
+Oct 30 04:49:44 apertar start-apertar-core.sh[165422]: ApertarCore drop[queue-full]: frame=1127 dropped_total=60 queue=12/12
+Oct 30 04:49:45 apertar start-apertar-core.sh[165422]: ApertarCore drop[capture-gap]: +1 frame(s) estimate dt_us=79996 nominal_us=40000 total_estimate=1
+Oct 30 04:49:57 apertar start-apertar-core.sh[165422]: ApertarCore drop[queue-full]: frame=1454 dropped_total=90 queue=12/12
+Oct 30 04:49:59 apertar start-apertar-core.sh[165422]: ApertarCore drop[queue-full]: frame=1487 dropped_total=120 queue=12/12
+Oct 30 04:50:00 apertar start-apertar-core.sh[165422]: ApertarCore drop[queue-full]: frame=1530 dropped_total=150 queue=12/12
+Oct 30 04:50:02 apertar start-apertar-core.sh[165422]: ApertarCore drop[queue-full]: frame=1561 dropped_total=180 queue=12/12
+Oct 30 04:50:46 apertar start-apertar-core.sh[165422]: ApertarCore drop[queue-full]: frame=2670 dropped_total=210 queue=12/12
+Oct 30 04:50:47 apertar start-apertar-core.sh[165422]: ApertarCore drop[queue-full]: frame=2700 dropped_total=240 queue=12/12
+Oct 30 04:50:49 apertar start-apertar-core.sh[165422]: ApertarCore drop[queue-full]: frame=2730 dropped_total=270 queue=12/12
+Oct 30 04:50:50 apertar start-apertar-core.sh[165422]: ApertarCore drop[queue-full]: frame=2760 dropped_total=300 queue=12/12
+Oct 30 04:51:36 apertar start-apertar-core.sh[165422]: ApertarCore drop[queue-full]: frame=3916 dropped_total=330 queue=12/12
+Oct 30 04:51:38 apertar start-apertar-core.sh[165422]: ApertarCore drop[queue-full]: frame=3946 dropped_total=360 queue=12/12
+Oct 30 04:51:39 apertar start-apertar-core.sh[165422]: ApertarCore drop[queue-full]: frame=3976 dropped_total=390 queue=12/12
+Oct 30 04:51:40 apertar start-apertar-core.sh[165422]: ApertarCore drop[queue-full]: frame=4015 dropped_total=420 queue=12/12
+Oct 30 04:52:14 apertar start-apertar-core.sh[165422]: ApertarCore drop[capture-gap]: +1 frame(s) estimate dt_us=79982 nominal_us=40000 total_estimate=30
+Oct 30 04:52:27 apertar start-apertar-core.sh[165422]: ApertarCore drop[queue-full]: frame=5160 dropped_total=450 queue=12/12
+Oct 30 04:52:28 apertar start-apertar-core.sh[165422]: ApertarCore drop[queue-full]: frame=5195 dropped_total=480 queue=12/12
+Oct 30 04:52:30 apertar start-apertar-core.sh[165422]: ApertarCore drop[queue-full]: frame=5235 dropped_total=510 queue=12/12
+Oct 30 04:52:31 apertar start-apertar-core.sh[165422]: ApertarCore drop[queue-full]: frame=5273 dropped_total=540 queue=12/12
+Oct 30 04:52:59 apertar start-apertar-core.sh[165422]: ApertarCore recording stats: enqueued=5393 written=5393 dropped_queue_full=553 discarded_on_stop=0 write_failures=0 discarded_on_failure=0 skipped_after_failure=0 fault= peak_queue=12/12
+Oct 30 04:52:59 apertar start-apertar-core.sh[165422]: ApertarCore recording stop: synced to the medium in 97 ms

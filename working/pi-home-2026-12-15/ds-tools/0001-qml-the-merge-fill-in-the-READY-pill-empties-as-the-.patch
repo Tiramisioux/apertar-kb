@@ -1,0 +1,84 @@
+From f5a43c4ee283324f949af24c4b69fe6320e1e8ed Mon Sep 17 00:00:00 2001
+From: Patrik Eriksson <74836180+Tiramisioux@users.noreply.github.com>
+Date: Wed, 11 Nov 2026 19:44:10 +0100
+Subject: [PATCH] qml: the merge fill in the READY pill empties as the clips
+ merge
+
+Why: the pill filled up as the merge ran; User wants it the other way,
+full when the merge starts and emptying as it completes, so the pill
+shows what is left to merge.
+What: StatusChip (camera page) and the HDMI monitor's READY pill draw
+1 - done/total. The Settings progress bars are unchanged.
+
+Tested: desk only
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ qml/CameraPage.qml            | 5 +++--
+ qml/ExternalMonitorWindow.qml | 5 +++--
+ qml/StatusChip.qml            | 5 +++--
+ 3 files changed, 9 insertions(+), 6 deletions(-)
+
+diff --git a/qml/CameraPage.qml b/qml/CameraPage.qml
+index 3ea33a5..9c87940 100644
+--- a/qml/CameraPage.qml
++++ b/qml/CameraPage.qml
+@@ -2706,8 +2706,9 @@ Timer {
+                           && !!root.controlBridge && root.controlBridge.bufferMode !== "none"
+         bufferDrain: !!root.controlBridge && root.controlBridge.bufferSafetyStop
+         storagePreroll: !!root.controlBridge && root.controlBridge.storagePrerollActive
+-        // The clip merge (all clips): a faint grey fill in the READY pill while the camera is idle and the merge runs
+-        // (on, a clip waits, not paused by a take, standby, a sound recording ...).
++        // The clip merge (all clips): a faint grey fill in the READY pill, full at the start and emptying as the
++        // clips merge, while the camera is idle and the merge runs (on, a clip waits, not paused by a take, standby,
++        // a sound recording ...). StatusChip draws what is left; this passes the share done.
+         mergeProgress: !!root.controlBridge && root.controlBridge.clipMergeEnabled && root.controlBridge.clipMergeAllClips > 0
+                        && root.controlBridge.clipMergeAllTotal > 0 && root.controlBridge.clipMergePaused === ""
+                        ? root.controlBridge.clipMergeAllDone / root.controlBridge.clipMergeAllTotal : -1
+diff --git a/qml/ExternalMonitorWindow.qml b/qml/ExternalMonitorWindow.qml
+index ccb3067..0e89b41 100644
+--- a/qml/ExternalMonitorWindow.qml
++++ b/qml/ExternalMonitorWindow.qml
+@@ -1136,7 +1136,8 @@ Window {
+                     }
+                 }
+ 
+-                // Clip merge (all clips): a faint grey fill in the READY pill, as StatusChip on the camera page.
++                // Clip merge (all clips): a faint grey fill in the READY pill that empties as the clips are merged,
++                // as StatusChip on the camera page.
+                 Item {
+                     readonly property real progress: !!apertarControlBridge && apertarControlBridge.clipMergeEnabled
+                                                      && apertarControlBridge.clipMergeAllClips > 0 && apertarControlBridge.clipMergeAllTotal > 0
+@@ -1146,7 +1147,7 @@ Window {
+                     anchors.top: parent.top
+                     anchors.bottom: parent.bottom
+                     anchors.margins: externalStatusPill.border.width
+-                    width: Math.max(0, (externalStatusPill.width - 2 * externalStatusPill.border.width) * Math.min(1, progress))
++                    width: Math.max(0, (externalStatusPill.width - 2 * externalStatusPill.border.width) * (1 - Math.min(1, progress)))
+                     clip: true
+                     visible: progress >= 0 && root.externalStatusLabel === "READY" && !externalStatusPill.drainOnly
+ 
+diff --git a/qml/StatusChip.qml b/qml/StatusChip.qml
+index b457a24..268076e 100644
+--- a/qml/StatusChip.qml
++++ b/qml/StatusChip.qml
+@@ -120,13 +120,14 @@ Rectangle {
+     }
+ 
+     // Clip merge: a faint grey fill from the left in the READY pill (KB clip-merge-progress-plan.md), the same
+-    // cropped shape as the buffer bar. Gone when nothing waits: the card can come out.
++    // cropped shape as the buffer bar. It is full when the merge starts and empties as the clips are merged: what
++    // is left to merge. Gone when nothing waits: the card can come out.
+     Item {
+         anchors.left: parent.left
+         anchors.top: parent.top
+         anchors.bottom: parent.bottom
+         anchors.margins: root.border.width
+-        width: Math.max(0, (root.width - 2 * root.border.width) * Math.min(1, root.mergeProgress))
++        width: Math.max(0, (root.width - 2 * root.border.width) * (1 - Math.min(1, root.mergeProgress)))
+         clip: true
+         visible: root.mergeProgress >= 0 && root.chipLabel === "READY" && !root.drainOnly
+ 
+-- 
+2.50.1 (Apple Git-155)
+

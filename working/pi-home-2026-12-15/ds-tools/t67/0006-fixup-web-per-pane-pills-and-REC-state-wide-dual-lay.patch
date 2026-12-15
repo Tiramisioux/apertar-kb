@@ -1,0 +1,33 @@
+From c40f5179d60970b3bb2d3b7fdc2f9918def8bbbb Mon Sep 17 00:00:00 2001
+From: Patrik Eriksson <74836180+Tiramisioux@users.noreply.github.com>
+Date: Wed, 11 Nov 2026 21:49:50 +0100
+Subject: [PATCH 6/8] fixup! web: per-pane pills and REC state, wide dual
+ layout, two settings columns
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ src/web/WebControlPage.cpp | 8 ++++++++
+ 1 file changed, 8 insertions(+)
+
+diff --git a/src/web/WebControlPage.cpp b/src/web/WebControlPage.cpp
+index a4396ca..4146100 100644
+--- a/src/web/WebControlPage.cpp
++++ b/src/web/WebControlPage.cpp
+@@ -445,6 +445,14 @@ std::string_view webControlPageHtml()
+       --p0-l: 50%; --p1-l: 0%;
+     }
+ 
++    /* Both views: the panes carry their own pills, so no band above them. The stage is two 16:9 panes high plus the
++       band below for the timecode and REC (9/13 of the height is the panes). Below 700 px the stacked rule wins. */
++    .preview-stage.dual.view-both,
++    .preview-stage.dual.view-bothleft {
++      aspect-ratio: 32 / 13;
++      --p0-t: 0%; --p1-t: 0%; --p0-h: 69.23%; --p1-h: 69.23%;
++    }
++
+     .preview-stage.dual.view-cam0 {
+       --p0-l: 0%; --p0-t: 0%; --p0-w: 100%; --p0-h: 100%;
+     }
+-- 
+2.50.1 (Apple Git-155)
+

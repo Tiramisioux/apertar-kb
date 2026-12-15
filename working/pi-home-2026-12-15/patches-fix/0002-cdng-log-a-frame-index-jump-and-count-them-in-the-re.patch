@@ -1,0 +1,76 @@
+From 4b827e778c834466c7b965dee9833a2aeb379165 Mon Sep 17 00:00:00 2001
+From: Patrik Eriksson <74836180+Tiramisioux@users.noreply.github.com>
+Date: Tue, 10 Nov 2026 02:48:33 +0100
+Subject: [PATCH 2/2] cdng: log a frame-index jump, and count them in the
+ recording stats
+
+Why: on SSD night 2 a 30-min take was one frame number short with every counter at 0 and no capture-gap
+line: the time-based index (round((ts - ts0) x fps)) ran one ahead of the count without a lost frame (a late
+timestamp). Nothing in the log could tell it apart from a real loss; the runner counted it as a drop.
+What: nextFrameIndex() logs "frame index jump" (frame, count, skipped, dt_us since the previous frame,
+since_first_us; first 5, then every 30th) and the stats line gets index_jumps=. Numbering is unchanged.
+
+Tested: desk only
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ src/camera/CameraController.cpp | 22 +++++++++++++++++++++-
+ 1 file changed, 21 insertions(+), 1 deletion(-)
+
+diff --git a/src/camera/CameraController.cpp b/src/camera/CameraController.cpp
+index 097edc8..7f61eef 100644
+--- a/src/camera/CameraController.cpp
++++ b/src/camera/CameraController.cpp
+@@ -4246,6 +4246,8 @@ public:
+         recordingFormat_ = settings.recordingFormat;
+         frameIndex_ = 0;
+         firstFrameTimestampUs_ = 0;
++        lastFrameTimestampUs_ = 0;
++        indexJumps_.store(0, std::memory_order_relaxed);
+         droppedFrames_ = 0;
+         enqueuedFrames_ = 0;
+         writtenFrames_ = 0;
+@@ -4531,6 +4533,7 @@ public:
+                       << " discarded_on_failure=" << summary.discardedOnFailure
+                       << " skipped_after_failure=" << summary.skippedAfterFailure
+                       << " dropped_copy_slot=" << droppedNoRequestSlot_.load(std::memory_order_relaxed)
++                      << " index_jumps=" << indexJumps_.load(std::memory_order_relaxed)
+                       << " fault=" << mediaFaultName(fault_.load(std::memory_order_acquire))
+                       << " peak_queue=" << summary.peakQueueDepth << "/" << summary.maxQueueDepth;
+             if (summary.ramMode)
+@@ -4688,7 +4691,22 @@ public:
+         if (firstFrameTimestampUs_ == 0) firstFrameTimestampUs_ = timestampUs;
+         const uint64_t timeIndex = (!countOnly && timestampUs > firstFrameTimestampUs_)
+             ? uint64_t(std::llround((timestampUs - firstFrameTimestampUs_) * settings_.fps / 1000000)) : 0;
+-        const auto index = std::max(frameIndex_.load(std::memory_order_relaxed), timeIndex);
++        const auto count = frameIndex_.load(std::memory_order_relaxed);
++        const auto index = std::max(count, timeIndex);
++        // The time index ran ahead of the count: this frame's number skips (index - count) numbers. After a lost frame
++        // that is right (the capture-gap line says so too); without one it is a late timestamp, and the clip has a
++        // numbering gap but no lost picture (SSD night 2, 2026-11-09: one such gap with every counter at 0). Logged so
++        // the next one can be told apart: dt is this frame's distance from the previous one.
++        if (index > count && count > 0) {
++            const uint64_t jumps = indexJumps_.fetch_add(1, std::memory_order_relaxed) + 1;
++            if (jumps <= 5 || (jumps % 30) == 0)
++                std::cerr << "ApertarCore frame index jump: frame=" << index << " count=" << count
++                          << " skipped=" << (index - count)
++                          << " dt_us=" << (timestampUs - lastFrameTimestampUs_)
++                          << " since_first_us=" << (timestampUs - firstFrameTimestampUs_)
++                          << " total=" << jumps << "\n";
++        }
++        lastFrameTimestampUs_ = timestampUs;
+         frameIndex_.store(index + 1, std::memory_order_relaxed);
+         return index;
+     }
+@@ -5576,6 +5594,8 @@ private:
+     std::string clipName_;
+     std::atomic<uint64_t> frameIndex_{0};
+     int64_t firstFrameTimestampUs_ = 0;
++    int64_t lastFrameTimestampUs_ = 0;   // previous frame's sensor time (nextFrameIndex, the completion thread only)
++    std::atomic<uint64_t> indexJumps_{0}; // frames whose time index ran ahead of the count (nextFrameIndex)
+     uint64_t droppedFrames_ = 0;
+     RecordingDropWarning *dropWarning_ = nullptr;
+     uint64_t discardedOnStopFrames_ = 0;
+-- 
+2.50.1 (Apple Git-155)
+

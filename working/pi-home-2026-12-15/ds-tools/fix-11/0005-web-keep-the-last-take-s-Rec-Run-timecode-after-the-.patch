@@ -1,0 +1,36 @@
+From 2bae84ec73520b797ff0a9dfe05d3c49197141bd Mon Sep 17 00:00:00 2001
+From: Patrik Eriksson <74836180+Tiramisioux@users.noreply.github.com>
+Date: Wed, 11 Nov 2026 23:28:50 +0100
+Subject: [PATCH 5/5] web: keep the last take's Rec Run timecode after the stop
+
+Why: the User: the card and pane timecodes jumped back to 00:00:00:00 at
+the stop; they should show where the take ended.
+
+What: in Rec Run the page remembers the last elapsed time of a take and
+shows it while nothing records, until the next take starts. Free Run is
+unchanged. The pane timecodes copy the card's, so they hold it too.
+
+Tested: desk only
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ src/web/WebControlPage.cpp | 3 +++
+ 1 file changed, 3 insertions(+)
+
+diff --git a/src/web/WebControlPage.cpp b/src/web/WebControlPage.cpp
+index 8fd27be..028d5b7 100644
+--- a/src/web/WebControlPage.cpp
++++ b/src/web/WebControlPage.cpp
+@@ -16866,6 +16866,9 @@ std::string_view webControlPageHtml()
+       if (state.snapshot.recording) {
+         const elapsedMs = performance.now() - state.recordingBasePerfMs;
+         elapsedSeconds = state.recordingBaseElapsedSeconds + elapsedMs / 1000;
++        state.lastTakeElapsedSeconds = elapsedSeconds;
++      } else if (state.lastTakeElapsedSeconds > 0) {
++        elapsedSeconds = state.lastTakeElapsedSeconds;   // a stopped take keeps its last timecode until the next one starts
+       }
+       setText("timecodeValue", formatTimecode(elapsedSeconds * fpsInt, fpsInt));
+     }
+-- 
+2.50.1 (Apple Git-155)
+

@@ -1,0 +1,223 @@
+From ab2a90301046c3bbe71199ba0af329a48e3073bb Mon Sep 17 00:00:00 2001
+From: Patrik Eriksson <74836180+Tiramisioux@users.noreply.github.com>
+Date: Wed, 11 Nov 2026 21:59:23 +0100
+Subject: [PATCH 4/4] core: take start_us, stop_us, clip_name and tc_offset_us
+
+Why: record_start and record_stop carry the slot fields (design 6.2,
+8.1) and get_state reports the take's slots and folder name.
+What: record_start parses start_us, stop_us, clip_name and tc_offset_us
+(refusals "start_us must be a number.", "clip_name is not a valid clip
+name." and so on) and passes them as TakeOptions, with the {cam} rule
+and the two-frame-rates NOT SYNCED reason when cam1 is configured.
+record_stop takes stop_us; a buffer safety stop ignores it. Both state
+bodies gain recording_first_slot, recording_last_slot and
+recording_clip_name.
+
+Tested: desk only
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+---
+ src/ApertarCoreApp.cpp | 72 ++++++++++++++++++++++++++++++++++++++++--
+ src/util/TakeSlots.hpp | 56 ++++++++++++++++++++++++++++++++
+ 2 files changed, 126 insertions(+), 2 deletions(-)
+
+diff --git a/src/ApertarCoreApp.cpp b/src/ApertarCoreApp.cpp
+index a361a39..fe23375 100644
+--- a/src/ApertarCoreApp.cpp
++++ b/src/ApertarCoreApp.cpp
+@@ -10,6 +10,8 @@
+ #include "camera/ExposureMetering.hpp"
+ #include "ipc/Cam1State.hpp"
+ #include "ipc/CommandClasses.hpp"
++#include "ipc/JsonKeys.hpp"
++#include "util/TakeSlots.hpp"
+ #include "hardware/ActionCatalog.hpp"
+ #include "hardware/ControlsModel.hpp"
+ #include "hardware/GpioChipInfo.hpp"
+@@ -2268,6 +2270,29 @@ std::string cam1StateMembers(const ControlClient &client, const SharedUiSettings
+     return "," + cam1state::objectJson(view) + ",\"record_cameras\":\"" + cam1state::recordCamerasWord(cameras) + "\"";
+ }
+ 
++// The running (or last) take's folder name and, for a take with start_us, the slots of its first and last frame
++// (design 6.2, 8.1), with a leading comma, for both state bodies. Lock-free: the controller's TakeInfo.
++std::string takeSlotMembers(const CameraController::TakeSnapshot &take)
++{
++    return std::string(",\"recording_first_slot\":") + (take.firstSlot ? std::to_string(*take.firstSlot) : std::string("null"))
++           + ",\"recording_last_slot\":" + (take.lastSlot ? std::to_string(*take.lastSlot) : std::string("null"))
++           + ",\"recording_clip_name\":\"" + escapeJson(take.clipName) + "\"";
++}
++
++// A whole-number record_start / record_stop field (start_us, stop_us, tc_offset_us): absent is fine (*present false),
++// present and not a whole number within 2^53 is false.
++bool wholeNumberField(const ControlCommand &command, const char *key, int64_t *value, bool *present)
++{
++    *present = command.fields.count(key) != 0;
++    if (!*present)
++        return true;
++    const auto number = command.number(key);
++    if (!number || !std::isfinite(*number) || *number != std::floor(*number) || std::fabs(*number) > 9.0e15)
++        return false;
++    *value = static_cast<int64_t>(*number);
++    return true;
++}
++
+ std::map<std::string, std::string> readSharedUiGeneralSettingsMap()
+ {
+     std::map<std::string, std::string> values;
+@@ -9750,6 +9775,7 @@ std::string ApertarCoreApp::buildWebStateJson() const
+         << ",\"recording_error\":\"" << escapeJson(camera_.recordingError()) << "\""
+         << ",\"recording_has_dropped_frames\":" << (camera_.recordingHasDroppedFrames() ? "true" : "false")
+         << ",\"recording_dropped_frames\":" << camera_.recordingDroppedFrames()
++        << takeSlotMembers(camera_.takeSnapshot())
+         << ",\"controls_errors\":" << controlsErrors_.load()
+         << ",\"controls_warnings\":" << controlsWarnings_.load()
+         << ",\"fps_phase_lock_active\":" << (phaseLockStatus.active ? "true" : "false")
+@@ -13478,6 +13504,7 @@ std::string ApertarCoreApp::handleCommandLocal(const ControlCommand &command)
+              << ",\"media_state\":\"" << mediaSnapshot().stateName() << "\""
+              << ",\"recording_has_dropped_frames\":" << (camera_.recordingHasDroppedFrames() ? "true" : "false")
+              << ",\"recording_dropped_frames\":" << camera_.recordingDroppedFrames()
++             << takeSlotMembers(camera_.takeSnapshot())
+              << ",\"controls_errors\":" << controlsErrors_.load()
+              << ",\"controls_warnings\":" << controlsWarnings_.load()
+              << ",\"fps_phase_lock_active\":" << (phaseLockStatus.active ? "true" : "false")
+@@ -15382,12 +15409,44 @@ std::string ApertarCoreApp::handleCommandLocal(const ControlCommand &command)
+         if (soundRecordingActive())
+             return errorReply(command.id, "Stop Sound Recorder before starting camera recording.");
+ 
++        // The optional fields of a take on a slot (design 6.2): start_us, stop_us, clip_name, tc_offset_us. None given =
++        // a take exactly as before. Refused before anything starts (and before the audio sleep).
++        CameraController::TakeOptions takeOptions;
++        {
++            bool present = false;
++            if (!wholeNumberField(command, "start_us", &takeOptions.startUs, &present) || (present && takeOptions.startUs <= 0))
++                return errorReply(command.id, "start_us must be a number.");
++            if (!wholeNumberField(command, "stop_us", &takeOptions.stopUs, &present) || (present && takeOptions.stopUs <= 0))
++                return errorReply(command.id, "stop_us must be a number.");
++            if (!wholeNumberField(command, "tc_offset_us", &takeOptions.tcOffsetUs, &takeOptions.hasTcOffset))
++                return errorReply(command.id, "tc_offset_us must be a number.");
++            if (const auto clipName = command.string("clip_name")) {
++                if (!clipname::validVerbatimName(*clipName))
++                    return errorReply(command.id, clipname::kInvalidClipName);
++                takeOptions.clipName = *clipName;
++            } else if (command.fields.count("clip_name")) {
++                return errorReply(command.id, clipname::kInvalidClipName);
++            }
++        }
++        // Cam1 configured: the {cam} rule applies to a template-made name (ClipName.hpp ensureCamToken), and two
++        // different frame rates in a take that both cameras record make it NOT SYNCED from its first frame (design
++        // 6.2, "Two fps in Independent"). T64 narrows this to the cameras that really roll.
++        if (!secondaryRole() && cam1Client_.configured()) {
++            takeOptions.twoCameras = true;
++            if (uiSettings.recordCameras == "Both") {
++                const ControlClient::Snapshot cam1 = cam1Client_.snapshot();
++                const auto cam1Fps = jsonkeys::numberOf(cam1.settings, "fps");
++                if (cam1.linked && cam1Fps && takeslots::fpsDiffer(*cam1Fps, camera_.settings().fps))
++                    takeOptions.unsyncedReason = "two frame rates";
++            }
++        }
++
+         if (audioOptions.enabled) {
+             controlServer_.broadcast("{\"event\":\"prepare_recording\"}");
+             std::this_thread::sleep_for(std::chrono::milliseconds(220));
+         }
+ 
+-        if (!camera_.startRecording(audioOptions, gyroOptions))
++        if (!camera_.startRecording(audioOptions, gyroOptions, takeOptions))
+             return errorReply(command.id, camera_.lastError());
+         syncRecordingTracking(true);
+         return okReply(command.id, std::string("\"recording\":true,\"recording_has_dropped_frames\":")
+@@ -15472,7 +15531,16 @@ std::string ApertarCoreApp::handleCommandLocal(const ControlCommand &command)
+             return okReply(command.id, "\"recording\":false,\"sound_recording\":false");
+         }
+ 
+-        if (!camera_.stopRecording())
++        // stop_us (design 6.2): the take ends on that slot. The buffer safety stop arrives here as a plain record_stop,
++        // so safetyStopState().active tells it apart: it stops at once, with no wait, whatever a stop_us says. (Cam1's
++        // next-slot stop_us for it is the relay's, T64: takeslots::stopUsFor(now, 0, rate).)
++        int64_t stopUs = 0;
++        bool stopPresent = false;
++        if (!wholeNumberField(command, "stop_us", &stopUs, &stopPresent) || (stopPresent && stopUs <= 0))
++            return errorReply(command.id, "stop_us must be a number.");
++        if (bufferbudget::safetyStopState().active.load(std::memory_order_acquire))
++            stopUs = 0;
++        if (!camera_.stopRecording(stopUs))
+             return errorReply(command.id, camera_.lastError());
+         syncRecordingTracking(false);
+         return okReply(command.id, std::string("\"recording\":false,\"recording_has_dropped_frames\":")
+diff --git a/src/util/TakeSlots.hpp b/src/util/TakeSlots.hpp
+index cd0cb85..72a622e 100644
+--- a/src/util/TakeSlots.hpp
++++ b/src/util/TakeSlots.hpp
+@@ -9,6 +9,7 @@
+ // stop_us = (k1 - 1/2) * T, so the first frame is slot k0 and the last is k1 - 1. A boundary itself is read with the
+ // tie going up (tieUp), so a hand-made value on the exact half still means k0 and k1.
+ 
++#include <cmath>
+ #include <cstdint>
+ #include <optional>
+ #include <string>
+@@ -65,6 +66,61 @@ inline int64_t slotTimeUs(int64_t slot, const Rate &rate)
+ inline int64_t expectedFirstSlot(int64_t startUs, const Rate &rate) { return slotOfUs(startUs, rate, true); }
+ inline int64_t expectedLastSlot(int64_t stopUs, const Rate &rate) { return slotOfUs(stopUs, rate, true) - 1; }
+ 
++// The mid-slot boundary before slot k: (k - 1/2) * T, in microseconds, rounded to the nearest.
++inline int64_t boundaryUs(int64_t slot, const Rate &rate)
++{
++    if (!rate.valid())
++        return 0;
++    const __int128 numerator = (static_cast<__int128>(2) * slot - 1) * 1000000 * rate.den;
++    const __int128 denominator = static_cast<__int128>(2) * rate.num;
++    __int128 q = numerator / denominator;
++    __int128 r = numerator % denominator;
++    if (r < 0) {
++        r += denominator;
++        --q;
++    }
++    if (2 * r >= denominator)
++        ++q;
++    return static_cast<int64_t>(q);
++}
++
++// ceil(timeUs / T): the first slot at or after a time.
++inline int64_t ceilSlotUs(int64_t timeUs, const Rate &rate)
++{
++    if (!rate.valid())
++        return 0;
++    const __int128 scaled = static_cast<__int128>(timeUs) * rate.num;
++    const __int128 period = static_cast<__int128>(1000000) * rate.den;
++    __int128 q = scaled / period;
++    __int128 r = scaled % period;
++    if (r < 0) {   // C++ truncates toward zero: q is already the ceiling of a negative quotient
++        r = 0;
++    }
++    if (r > 0)
++        ++q;
++    return static_cast<int64_t>(q);
++}
++
++// Step 1 of a take (design 6.2): k0 = ceil((now + lead) / T), start_us = (k0 - 1/2) * T. The primary's pick; T64
++// sends it to cam1 as well.
++inline int64_t startUsFor(int64_t nowUs, int64_t leadUs, const Rate &rate)
++{
++    return boundaryUs(ceilSlotUs(nowUs + leadUs, rate), rate);
++}
++
++// A stop with a lead: k1 = ceil((now + lead) / T), stop_us = (k1 - 1/2) * T. A lead of 0 gives the first boundary
++// after now, the next slot's stop_us that a safety stop sends cam1 (design 6.2).
++inline int64_t stopUsFor(int64_t nowUs, int64_t leadUs, const Rate &rate)
++{
++    int64_t k = ceilSlotUs(nowUs + leadUs, rate);
++    while (boundaryUs(k, rate) <= nowUs)
++        ++k;
++    return boundaryUs(k, rate);
++}
++
++// Two frame rates at once make a two-camera take NOT SYNCED from its first frame (design 6.2, Q14).
++inline bool fpsDiffer(double a, double b) { return std::fabs(a - b) > 0.0005; }
++
+ // Whole frames a slot lies after the expected one (0 when on time or early).
+ inline int64_t framesLate(int64_t actualSlot, int64_t expectedSlot)
+ {
+-- 
+2.50.1 (Apple Git-155)
+

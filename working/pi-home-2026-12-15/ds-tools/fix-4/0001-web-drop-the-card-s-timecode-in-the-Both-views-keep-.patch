@@ -1,0 +1,37 @@
+From 04ac669a1c0d85c34c0ac592426f808e1e98be01 Mon Sep 17 00:00:00 2001
+From: Patrik Eriksson <74836180+Tiramisioux@users.noreply.github.com>
+Date: Wed, 11 Nov 2026 22:56:22 +0100
+Subject: [PATCH] web: drop the card's timecode in the Both views, keep the VU
+ meter
+
+Why: in the Both views each pane shows its own timecode, so the card's
+large one below them repeated it. The User asked to keep only the VU
+meter there. The single and PiP views keep the card's timecode, the only
+one they show.
+
+Tested: desk only
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ src/web/WebControlPage.cpp | 5 ++++-
+ 1 file changed, 4 insertions(+), 1 deletion(-)
+
+diff --git a/src/web/WebControlPage.cpp b/src/web/WebControlPage.cpp
+index 098a522..a31b256 100644
+--- a/src/web/WebControlPage.cpp
++++ b/src/web/WebControlPage.cpp
+@@ -861,7 +861,10 @@ std::string_view webControlPageHtml()
+     .preview-card:has(.preview-stage.dual.view-both) #recordButton,
+     .preview-card:has(.preview-stage.dual.view-bothleft) #recordButton,
+     .preview-card:has(.preview-stage.dual.view-both) #recordLabel,
+-    .preview-card:has(.preview-stage.dual.view-bothleft) #recordLabel {
++    .preview-card:has(.preview-stage.dual.view-bothleft) #recordLabel,
++    /* each pane carries its own timecode in the Both views; the VU meter stays */
++    .preview-card:has(.preview-stage.dual.view-both) #timecodeBlock,
++    .preview-card:has(.preview-stage.dual.view-bothleft) #timecodeBlock {
+       display: none;
+     }
+ 
+-- 
+2.50.1 (Apple Git-155)
+

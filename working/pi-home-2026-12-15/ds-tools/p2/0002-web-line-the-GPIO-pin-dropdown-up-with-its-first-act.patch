@@ -1,0 +1,38 @@
+From 7f4025d01e64428d65e7fec328fbc11dc121f910 Mon Sep 17 00:00:00 2001
+From: Patrik Eriksson <74836180+Tiramisioux@users.noreply.github.com>
+Date: Wed, 11 Nov 2026 20:50:22 +0100
+Subject: [PATCH 2/2] web: line the GPIO pin dropdown up with its first action
+ line
+
+Why: in Settings > Controls a GPIO row's pin dropdown sat 10 px below the
+Press line beside it (measured on the live page): the row head keeps a
+10 px top padding meant for a text title.
+What: no top padding when the head starts with a pin dropdown, as for new
+and output rows.
+
+Tested: desk only (live page measured before)
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ src/web/WebControlPage.cpp | 5 +++--
+ 1 file changed, 3 insertions(+), 2 deletions(-)
+
+diff --git a/src/web/WebControlPage.cpp b/src/web/WebControlPage.cpp
+index 7da1904..35a4297 100644
+--- a/src/web/WebControlPage.cpp
++++ b/src/web/WebControlPage.cpp
+@@ -3486,8 +3486,9 @@ std::string_view webControlPageHtml()
+     }
+ 
+     .controls-row.new .controls-row-head,
+-    .controls-row[data-output] .controls-row-head {
+-      padding-top: 0;
++    .controls-row[data-output] .controls-row-head,
++    .controls-row-head:has(> .controls-pin-select:first-child) {
++      padding-top: 0;   /* a head that starts with a pin dropdown lines up with the first line's dropdown */
+     }
+ 
+     .controls-row-title {
+-- 
+2.50.1 (Apple Git-155)
+

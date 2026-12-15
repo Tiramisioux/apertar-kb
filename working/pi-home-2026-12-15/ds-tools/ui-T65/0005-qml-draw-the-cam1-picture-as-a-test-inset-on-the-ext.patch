@@ -1,0 +1,75 @@
+From 3dab7d6ff6cc26436d8590329ffdca715c7ceeac Mon Sep 17 00:00:00 2001
+From: Patrik Eriksson <74836180+Tiramisioux@users.noreply.github.com>
+Date: Wed, 11 Nov 2026 21:27:36 +0100
+Subject: [PATCH 5/5] qml: draw the cam1 picture as a test inset on the
+ external monitor
+
+Why: T65 checks the second client and renderer before the T66 layouts.
+What: externalPreviewItem1 bound to apertarPreviewBridge1 behind typeof
+guards, visible only with APERTAR_UI_CAM1_INSET, 0.28 of the width,
+lower right, 2 px white border; the standby wiring reconnects cam1 with
+its own path.
+
+Tested: desk only
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+---
+ qml/ExternalMonitorWindow.qml | 35 +++++++++++++++++++++++++++++++++++
+ 1 file changed, 35 insertions(+)
+
+diff --git a/qml/ExternalMonitorWindow.qml b/qml/ExternalMonitorWindow.qml
+index 060b4b1..42a6604 100644
+--- a/qml/ExternalMonitorWindow.qml
++++ b/qml/ExternalMonitorWindow.qml
+@@ -326,6 +326,14 @@ Window {
+                 apertarPreviewBridge.disconnectFromCore()
+             else
+                 apertarPreviewBridge.connectToCore("/tmp/apertar-core.sock")
++            // The cam1 client exists only in the normal process.
++            if (typeof apertarPreviewBridge1 !== "undefined" && apertarPreviewBridge1) {
++                if (!apertarControlBridge.standby
++                        && (apertarControlBridge.cam1Present || (typeof cam1InsetTest !== "undefined" && cam1InsetTest)))
++                    apertarPreviewBridge1.connectToCore("/tmp/apertar-core-cam1.sock")
++                else
++                    apertarPreviewBridge1.disconnectFromCore()
++            }
+         }
+     }
+ 
+@@ -427,6 +435,33 @@ Window {
+             previewAspectRatio: root.previewImageAspectRatio
+         }
+ 
++        // T65 test inset; T66 replaces. The cam1 picture, lower right, only with APERTAR_UI_CAM1_INSET.
++        CameraPreviewItem {
++            id: preview1
++            objectName: "externalPreviewItem1"
++            readonly property bool cam1Available: typeof apertarPreviewBridge1 !== "undefined" && apertarPreviewBridge1 !== null
++            readonly property real frameAspect: root.previewImageAspectRatio > 0 ? root.previewImageAspectRatio : (16 / 9)
++            bridge: cam1Available ? apertarPreviewBridge1 : null
++            visible: cam1Available && typeof cam1InsetTest !== "undefined" && cam1InsetTest
++            width: parent.width * 0.28
++            height: width / frameAspect
++            x: parent.width - width - parent.width * 0.03
++            y: parent.height - height - parent.width * 0.03
++            z: 5
++            zoom: 1.0
++            panX: 0.0
++            panY: 0.0
++            displayRotation: root.externalMonitorRotation
++            previewAspectRatio: preview1.frameAspect
++
++            Rectangle {
++                anchors.fill: parent
++                color: "transparent"
++                border.color: "white"
++                border.width: 2
++            }
++        }
++
+         Rectangle {
+             id: externalPhotoFlashOverlay
+             anchors.fill: parent
+-- 
+2.50.1 (Apple Git-155)
+

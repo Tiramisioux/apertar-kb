@@ -1,0 +1,738 @@
+From 49d99f9e1a8fe8d9774e76cca4f0f0169ffd2b05 Mon Sep 17 00:00:00 2001
+From: Patrik Eriksson <74836180+Tiramisioux@users.noreply.github.com>
+Date: Wed, 11 Nov 2026 20:03:08 +0100
+Subject: [PATCH] role: the secondary's role gate, allowlist, POST gate, start
+ wait and unit (T60)
+
+Why: a Core started with --camera other than cam0 must not act as a second
+primary on the shared Pi: no inputs, no machine-wide standby steps, no UI.conf,
+no audio, no commands or POSTs of its own beyond cam1's allowlist, and it must
+not probe its sensor while the primary does (design-dual-sensor sections 3.3,
+3.4, 4.2).
+
+What:
+- ApertarCoreApp: secondaryRole() (cameraport::isSecondary, the one rule). On
+  the secondary: trigger, PCF8574, NeoRotary4, GPIO, Grove, power button, tally
+  and the controls worker are not started; the idle-standby timer is off (the
+  supervisor loop and its recording-failure check stay); photo mode, long
+  exposure and bracketing are forced off at start instead of the UI.conf
+  restore; apply_preset ignores the photo keys; no UI.conf write of any kind
+  (updateSharedUiGeneralSettings returns without writing); low-power and USB
+  restores at start, stop and wake and standby's machine-wide steps are off; no
+  INA219 or live IMU read in /api/state; no audio, gyro or sound-only in
+  record_start. One start line: "role secondary: standby restores off, ...".
+- src/ipc/CommandClasses.hpp (pure): the Both / Coordinated / Each-its-own
+  list, one list for cam1's allowlist and the later forward list. handleCommand
+  refuses anything else with "cam1 takes commands from the primary."
+- handleWebRequest: every POST on the secondary returns HTTP 403 with that text
+  before any route logic; GETs stay.
+- src/ipc/PrimaryWait.hpp (POSIX, host-tested) and main.cpp: before its first
+  camera start the secondary waits up to 30 s for the primary's socket to
+  answer get_state, then until the primary is idle (section 4.3); on the 30 s
+  timeout it logs one line and starts without the idle wait. A signal ends the
+  wait. The primary does not wait.
+- CameraController: the stop's syncfs becomes an fsync of the take's own files,
+  part folders and clip folder on the secondary; the primary keeps syncfs.
+- CameraPort.hpp: isSecondary(), which CameraController's cameraIsSecondary
+  now calls.
+- config/apertar-core-cam1.service: the unit of section 3.4.
+
+Tested: desk only
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+---
+ config/apertar-core-cam1.service |  21 +++++
+ src/ApertarCoreApp.cpp           | 113 +++++++++++++++++-------
+ src/ApertarCoreApp.hpp           |   2 +
+ src/camera/CameraController.cpp  |  48 +++++++++-
+ src/camera/CameraPort.hpp        |   6 ++
+ src/ipc/CommandClasses.hpp       |  68 ++++++++++++++
+ src/ipc/PrimaryWait.hpp          | 147 +++++++++++++++++++++++++++++++
+ src/main.cpp                     |  27 ++++++
+ 8 files changed, 399 insertions(+), 33 deletions(-)
+ create mode 100644 config/apertar-core-cam1.service
+ create mode 100644 src/ipc/CommandClasses.hpp
+ create mode 100644 src/ipc/PrimaryWait.hpp
+
+diff --git a/config/apertar-core-cam1.service b/config/apertar-core-cam1.service
+new file mode 100644
+index 0000000..c1e6711
+--- /dev/null
++++ b/config/apertar-core-cam1.service
+@@ -0,0 +1,21 @@
++# /etc/systemd/system/apertar-core-cam1.service: the live unit (T56 0.1) without the wait-ui ExecStartPre
++# No PartOf=: a primary restart leaves cam1 and its take alone (start order below)
++[Unit]
++After=apertar-core.service
++[Service]
++User=pi
++Group=pi
++WorkingDirectory=/home/pi/ApertarCore/
++ExecStart=/home/pi/start-apertar-core-ds.sh
++Restart=on-failure
++RestartSec=5
++LimitNICE=-5
++LimitRTPRIO=80
++Environment=LIBCAMERA_LOG_LEVELS=IPARPI:ERROR
++Environment=APERTAR_CAMERA=cam1 APERTAR_SOCKET_PATH=/tmp/apertar-core-cam1.sock APERTAR_WEB_PORT=8001
++Environment=XDG_CONFIG_HOME=/home/pi/.config-cam1 APERTAR_HARDWARE_CONFIG=/home/pi/apertar-hardware-cam1.conf
++Environment=APERTAR_STORAGE_PREROLL=0 APERTAR_MEDIA_TRIM=0 APERTAR_MEDIA_TUNE=0 APERTAR_CLIP_MERGE=0
++Environment=APERTAR_CORE_BIN=/home/pi/ApertarCore-ds-build/apertar-core
++SyslogIdentifier=apertar-core-cam1
++[Install]
++WantedBy=apertar-core.service
+diff --git a/src/ApertarCoreApp.cpp b/src/ApertarCoreApp.cpp
+index f7a0d0f..8167079 100644
+--- a/src/ApertarCoreApp.cpp
++++ b/src/ApertarCoreApp.cpp
+@@ -5,7 +5,9 @@
+ #include "util/ClipName.hpp"
+ #include <apertar/core/PreviewExposureReference.hpp>
+ #include <apertar/core/RecordingCapabilities.hpp>
++#include "camera/CameraPort.hpp"
+ #include "camera/ExposureMetering.hpp"
++#include "ipc/CommandClasses.hpp"
+ #include "hardware/ActionCatalog.hpp"
+ #include "hardware/ControlsModel.hpp"
+ #include "hardware/GpioChipInfo.hpp"
+@@ -2232,9 +2234,17 @@ std::map<std::string, std::string> readSharedUiGeneralSettingsMap()
+     return values;
+ }
+ 
++// The secondary writes no UI.conf of any kind (design 3.3): set once in start(), before any command can run. A blocked
++// write reports success, as a write that changed nothing does.
++std::atomic<bool> &uiConfWritesBlocked()
++{
++    static std::atomic<bool> blocked{false};
++    return blocked;
++}
++
+ bool updateSharedUiGeneralSettings(const std::vector<std::pair<std::string, std::string>> &updates)
+ {
+-    if (updates.empty())
++    if (updates.empty() || uiConfWritesBlocked().load(std::memory_order_relaxed))
+         return true;
+ 
+     const std::filesystem::path path = sharedUiSettingsPath();
+@@ -8051,13 +8061,25 @@ ApertarCoreApp::~ApertarCoreApp()
+     stop();
+ }
+ 
++bool ApertarCoreApp::secondaryRole() const
++{
++    return cameraport::isSecondary(options_.camera);
++}
++
+ bool ApertarCoreApp::start()
+ {
+     if (running_.exchange(true))
+         return true;
+ 
+     shutdownRequested_ = false;
+-    if (!options_.simulateCamera && std::filesystem::exists("/run/apertar-standby-low-power/settings")) {
++    // The secondary's role gate (design 3.3): the machine-wide standby steps, the inputs, the controls worker, UI.conf
++    // writes and the audio and gyro of a take are the primary's alone.
++    if (secondaryRole()) {
++        uiConfWritesBlocked().store(true, std::memory_order_relaxed);
++        std::cerr << "ApertarCore role secondary: standby restores off, inputs off, audio off, idle standby off, "
++                     "photo mode off, UI.conf writes off\n";
++    }
++    if (!options_.simulateCamera && !secondaryRole() && std::filesystem::exists("/run/apertar-standby-low-power/settings")) {
+         const auto result = standbyLowPower("restore");
+         if (result.exitCode != 0) {
+             std::cerr << "Apertar low-power startup recovery failed: " << result.output << '\n';
+@@ -8065,7 +8087,7 @@ bool ApertarCoreApp::start()
+             return false;
+         }
+     }
+-    if (!options_.simulateCamera && std::filesystem::exists("/run/apertar-standby-usb/ports")) {
++    if (!options_.simulateCamera && !secondaryRole() && std::filesystem::exists("/run/apertar-standby-usb/ports")) {
+         const auto result = standbyUsbPower("on");
+         if (result.exitCode != 0)
+             std::cerr << "Apertar standby USB recovery: " << result.output << '\n';
+@@ -8124,7 +8146,11 @@ bool ApertarCoreApp::start()
+     }
+ 
+     mediaTrimSetting_.store(camera_.settings().mediaTrimEnabled);
+-    const auto stillSettings = readSharedUiSettings();
++    // The secondary does not read UI.conf here: it forces photo mode, long exposure and bracketing off, so a stale
++    // camera_settings.conf in .config-cam1 cannot leave cam1 in photo mode (design 3.3).
++    SharedUiSettingsSnapshot stillSettings = secondaryRole() ? SharedUiSettingsSnapshot() : readSharedUiSettings();
++    if (secondaryRole())
++        stillSettings.photoBracketingEv = camera_.settings().bracketingEv;   // the EV step is not part of "off"
+     if (camera_.settings().photoModeEnabled != stillSettings.photoModeEnabled ||
+         camera_.settings().longExposureEnabled != stillSettings.photoLongExposureEnabled ||
+         (stillSettings.photoModeEnabled && photoTimelapseSecondsFromValue(stillSettings.photoTimelapse) > 0))
+@@ -8162,7 +8188,7 @@ bool ApertarCoreApp::start()
+         return false;
+     }
+ 
+-    if (!triggerOutput_.start() && !triggerOutput_.lastError().empty()) {
++    if (!secondaryRole() && !triggerOutput_.start() && !triggerOutput_.lastError().empty()) {
+         std::cerr << "ApertarCore trigger output disabled: "
+                   << triggerOutput_.lastError() << "\n";
+     }
+@@ -8171,14 +8197,16 @@ bool ApertarCoreApp::start()
+     gpioInput_.setSeenCallback([this](const std::string &key) { noteInputSeen(key); });          // T42 Listen
+     neoRotary4Input_.setSeenCallback([this](const std::string &key) { noteInputSeen(key); });
+     pcf8574Input_.setSeenCallback([this](const std::string &key) { noteInputSeen(key); });
+-    pcf8574Input_.start();
+-    neoRotary4Input_.start();
+-    gpioInput_.start();
+-    if (!options_.simulateCamera)
+-        standbyPowerButton_.start();
+-    groveAnalogInput_.start();
+-
+-    if (!recordingIndicatorOutput_.start() && !recordingIndicatorOutput_.lastError().empty()) {
++    if (!secondaryRole()) {   // the secondary has no inputs, no power button and no tally (design 3.3)
++        pcf8574Input_.start();
++        neoRotary4Input_.start();
++        gpioInput_.start();
++        if (!options_.simulateCamera)
++            standbyPowerButton_.start();
++        groveAnalogInput_.start();
++    }
++
++    if (!secondaryRole() && !recordingIndicatorOutput_.start() && !recordingIndicatorOutput_.lastError().empty()) {
+         std::cerr << "ApertarCore recording indicator LED disabled: "
+                   << recordingIndicatorOutput_.lastError() << "\n";
+     }
+@@ -8206,8 +8234,10 @@ bool ApertarCoreApp::start()
+             std::cerr << "ApertarCore controls: " << (issues[i].error ? "error: " : "warning: ") << issues[i].message << "\n";
+     }
+ 
+-    controlsWorkerRunning_ = true;
+-    controlsThread_ = std::thread(&ApertarCoreApp::runControlsWorker, this);
++    if (!secondaryRole()) {   // the controls worker restarts the drivers a controls change touches: none on the secondary
++        controlsWorkerRunning_ = true;
++        controlsThread_ = std::thread(&ApertarCoreApp::runControlsWorker, this);
++    }
+ 
+     publishEvent("{\"event\":\"camera_state\",\"state\":\"ready\"}");
+     return true;
+@@ -8245,12 +8275,12 @@ void ApertarCoreApp::stop()
+     syncRecordingTracking(false);
+     joinMediaSpeedTest();
+     waitCv_.notify_all();
+-    if (!options_.simulateCamera && std::filesystem::exists("/run/apertar-standby-low-power/settings")) {
++    if (!options_.simulateCamera && !secondaryRole() && std::filesystem::exists("/run/apertar-standby-low-power/settings")) {
+         const auto result = standbyLowPower("restore");
+         if (result.exitCode != 0)
+             std::cerr << "Apertar low-power shutdown recovery: " << result.output << '\n';
+     }
+-    if (!options_.simulateCamera && std::filesystem::exists("/run/apertar-standby-usb/ports")) {
++    if (!options_.simulateCamera && !secondaryRole() && std::filesystem::exists("/run/apertar-standby-usb/ports")) {
+         const auto result = standbyUsbPower("on");
+         if (result.exitCode != 0)
+             std::cerr << "Apertar standby USB shutdown recovery: " << result.output << '\n';
+@@ -8349,6 +8379,10 @@ void ApertarCoreApp::wait()
+             std::lock_guard commandLock(commandMutex_);
+             if (camera_.checkRecordingFailure()) syncRecordingTracking(false);
+         }
++        if (secondaryRole()) {   // no idle-standby timer on the secondary (design 3.3); the loop and the check above stay
++            lock.lock();
++            continue;
++        }
+         const auto now = std::chrono::duration_cast<std::chrono::milliseconds>(
+             std::chrono::steady_clock::now().time_since_epoch()).count();
+         const int timeout = readSharedUiSettings().standbyTimeoutSeconds;
+@@ -8409,6 +8443,15 @@ std::string ApertarCoreApp::handleWebCommand(const std::string &payload)
+ 
+ WebServer::Response ApertarCoreApp::handleWebRequest(const WebServer::Request &request)
+ {
++    // Every POST on the secondary's port is refused before any route logic (design 3.3, P12): GETs stay.
++    if (secondaryRole() && request.method == "POST") {
++        WebServer::Response response;
++        response.status = 403;
++        response.contentType = "text/plain; charset=utf-8";
++        response.body = commandclasses::kSecondaryRefusal;
++        return response;
++    }
++
+     if (request.method == "OPTIONS") {
+         WebServer::Response response;
+         response.status = 204;
+@@ -9386,7 +9429,7 @@ std::string ApertarCoreApp::buildWebStateJson() const
+         resolveAudioDeviceSelection(uiSettings.audioOutputDevice, audioDevices.outputOptions, true);
+     const NetworkSnapshot network = readNetworkSnapshot(options_.webPort);
+     const DeviceSnapshot device = readDeviceSnapshot();
+-    const PowerSupplySnapshot power = readPowerSupplySnapshot();
++    const PowerSupplySnapshot power = secondaryRole() ? PowerSupplySnapshot() : readPowerSupplySnapshot();   // no INA219 read on the secondary
+     const std::optional<double> cpuTempC = readCpuTemperatureC();
+     const std::string currentTimeZone = currentTimeZoneId();
+     const std::vector<std::string> &timeZones = availableTimeZones();
+@@ -9823,7 +9866,7 @@ std::string ApertarCoreApp::buildWebStateJson() const
+         << ",\"has_input_devices\":" << (!audioDevices.inputOptions.empty() ? "true" : "false")
+         << ",\"has_output_devices\":" << (!audioDevices.outputOptions.empty() ? "true" : "false")
+         << "}"
+-        << "," << imuStatusBody(true)
++        << "," << imuStatusBody(!secondaryRole())   // no live IMU sample on the secondary
+         << ",\"device\":{"
+         << "\"pi_model\":\"" << escapeJson(device.piModel) << "\""
+         << ",\"serial_number\":\"" << escapeJson(device.serialNumber) << "\""
+@@ -12835,6 +12878,9 @@ std::optional<std::string> ApertarCoreApp::handleReadOnlyHardwareCommand(const C
+ 
+ std::string ApertarCoreApp::handleCommand(const ControlCommand &command)
+ {
++    // The secondary takes the allowlist's commands only (design 4.2); the rest is the primary's.
++    if (secondaryRole() && !commandclasses::allowedOnSecondary(command.name))
++        return errorReply(command.id, commandclasses::kSecondaryRefusal);
+     // The read-only hardware commands answer before the command lock, so a slow one never holds up a button.
+     if (const auto reply = handleReadOnlyHardwareCommand(command))
+         return *reply;
+@@ -12935,7 +12981,7 @@ std::string ApertarCoreApp::handleCommand(const ControlCommand &command)
+         stopPreviewPublisher();
+         stopMjpegEncoder();
+         std::string warning;
+-        if (!options_.simulateCamera && std::filesystem::exists("/usr/local/libexec/apertar-standby-low-power")) {
++        if (!options_.simulateCamera && !secondaryRole() && std::filesystem::exists("/usr/local/libexec/apertar-standby-low-power")) {
+             const auto result = standbyLowPower("all");
+             if (result.exitCode != 0) {
+                 warning = "Extra power saving skipped: " + result.output;
+@@ -12943,7 +12989,7 @@ std::string ApertarCoreApp::handleCommand(const ControlCommand &command)
+                 standbyLowPower("restore");
+             }
+         }
+-        if (!options_.simulateCamera && readSharedUiSettings().standbyUsbPowerOff) {
++        if (!options_.simulateCamera && !secondaryRole() && readSharedUiSettings().standbyUsbPowerOff) {
+             const auto result = standbyUsbPower("off");
+             standbyUsbPoweredOff_.store(result.exitCode == 0);
+             if (result.exitCode != 0) {
+@@ -12959,12 +13005,12 @@ std::string ApertarCoreApp::handleCommand(const ControlCommand &command)
+     }
+     if (command.name == "wake") {
+         if (camera_.state() == CameraState::Standby) {
+-            if (!options_.simulateCamera && std::filesystem::exists("/run/apertar-standby-low-power/settings")) {
++            if (!options_.simulateCamera && !secondaryRole() && std::filesystem::exists("/run/apertar-standby-low-power/settings")) {
+                 const auto result = standbyLowPower("restore");
+                 if (result.exitCode != 0)
+                     return errorReply(command.id, "Could not restore normal performance: " + result.output);
+             }
+-            if (!options_.simulateCamera &&
++            if (!options_.simulateCamera && !secondaryRole() &&
+                 std::filesystem::exists("/run/apertar-standby-usb/ports")) {
+                 const auto result = standbyUsbPower("on");
+                 if (result.exitCode != 0)
+@@ -14511,16 +14557,19 @@ std::string ApertarCoreApp::handleCommand(const ControlCommand &command)
+                 return errorReply(command.id, "Invalid preset exposure compensation.");
+             presetSettings.exposureCompensation = std::round(*ev * 3.0) / 3.0;
+         }
+-        if (const auto value = command.string("photoModeEnabled"))
++        // The secondary ignores the preset's photo keys completely (design 3.3): no presetSettings change, no UI update.
++        const bool photoKeys = !secondaryRole();
++        if (const auto value = command.string("photoModeEnabled"); value && photoKeys)
+             presetSettings.photoModeEnabled = parseUiSettingsBool(*value, false);
+-        if (const auto value = command.string("photoLongExposureEnabled"))
++        if (const auto value = command.string("photoLongExposureEnabled"); value && photoKeys)
+             presetSettings.longExposureEnabled = parseUiSettingsBool(*value, false);
+-        addBoolUpdate("photoLongExposureEnabled");
+-        if (const auto value = command.string("photoBracketingEnabled"))
++        if (photoKeys)
++            addBoolUpdate("photoLongExposureEnabled");
++        if (const auto value = command.string("photoBracketingEnabled"); value && photoKeys)
+             presetSettings.bracketingEnabled = parseUiSettingsBool(*value, false);
+-        if (!addBoolUpdate("photoBracketingEnabled"))
++        if (photoKeys && !addBoolUpdate("photoBracketingEnabled"))
+             return errorReply(command.id, "Invalid preset bracketing toggle.");
+-        if (const auto value = command.string("photoBracketingEv")) {
++        if (const auto value = command.string("photoBracketingEv"); value && photoKeys) {
+             const auto ev = parseDoubleValue(*value);
+             if (!ev || !std::isfinite(*ev) || *ev < 1.0 / 3.0 - 0.0001 || *ev > 3.0)
+                 return errorReply(command.id, "Invalid preset bracket EV offset.");
+@@ -14964,7 +15013,7 @@ std::string ApertarCoreApp::handleCommand(const ControlCommand &command)
+                 return fallback;
+             return *value == "true" || *value == "1";
+         };
+-        const bool soundOnly = boolField(command.string("sound_only"), uiSettings.soundRecorderEnabled);
++        const bool soundOnly = !secondaryRole() && boolField(command.string("sound_only"), uiSettings.soundRecorderEnabled);
+         GyroRecordingOptions gyroOptions;
+         gyroOptions.enabled = soundOnly ? false : uiSettings.recordGyroEnabled;
+         if (const auto gyroEnabled = command.string("gyro_enabled")) {
+@@ -14973,6 +15022,10 @@ std::string ApertarCoreApp::handleCommand(const ControlCommand &command)
+         if (const auto audioEnabled = command.string("audio_enabled")) {
+             audioOptions.enabled = (*audioEnabled == "true" || *audioEnabled == "1");
+         }
++        if (secondaryRole()) {   // no audio, gyro or sound-only on the secondary (design 3.3)
++            audioOptions.enabled = false;
++            gyroOptions.enabled = false;
++        }
+         if (const auto monitoringEnabled = command.string("audio_monitoring_enabled")) {
+             audioOptions.liveMonitoringEnabled = (*monitoringEnabled == "true" || *monitoringEnabled == "1");
+         }
+diff --git a/src/ApertarCoreApp.hpp b/src/ApertarCoreApp.hpp
+index 7ffdf99..41d1f46 100644
+--- a/src/ApertarCoreApp.hpp
++++ b/src/ApertarCoreApp.hpp
+@@ -81,6 +81,8 @@ private:
+     std::string handleRequest(const std::string &line);
+     std::string handleWebCommand(const std::string &payload);
+     std::string handleCommand(const ControlCommand &command);
++    // --camera names a secondary (not "" or cam0): the role gate of design 3.3 applies.
++    bool secondaryRole() const;
+     std::optional<std::string> handleReadOnlyHardwareCommand(const ControlCommand &command);
+     std::string testInputReply(const ControlCommand &command);
+     std::string gpioPeripheralJson(const hwconf::Document &doc);
+diff --git a/src/camera/CameraController.cpp b/src/camera/CameraController.cpp
+index 6576dab..e6772d5 100644
+--- a/src/camera/CameraController.cpp
++++ b/src/camera/CameraController.cpp
+@@ -1147,7 +1147,7 @@ CameraSelectionState &cameraSelection()
+ 
+ bool cameraIsSecondary(const std::string &value)
+ {
+-    return !value.empty() && value != "cam0";
++    return cameraport::isSecondary(value);
+ }
+ 
+ void resolveCameraSelectionLocked(CameraSelectionState &state)
+@@ -4924,10 +4924,52 @@ public:
+         if (fd < 0)
+             return;
+         const auto started = std::chrono::steady_clock::now();
+-        const int result = ::syncfs(fd);
++        // The secondary shares the medium with the primary's take: syncfs would wait for the primary's pages too
++        // (design 3.3, C-new3). It fsyncs its own files instead: those the sync loop has not reached, the part
++        // folders and the clip folder. The primary's behaviour is unchanged.
++        bool secondary = false;
++        {
++            auto &selection = cameraSelection();
++            std::lock_guard<std::mutex> selectionLock(selection.mutex);
++            secondary = cameraIsSecondary(selection.value);
++        }
++        int result = 0;
++        if (secondary) {
++            std::vector<std::string> files;
++            {
++                std::lock_guard<std::mutex> filesLock(writtenFilesMutex_);
++                files.swap(writtenFiles_);
++            }
++            if (recordingFormat_ == RecordingFormat::Mlv)
++                files.push_back(mlvPathString_);
++            std::vector<std::string> dirs;
++            for (const std::string &path : files) {
++                const int fileFd = ::open(path.c_str(), O_RDONLY | O_CLOEXEC);
++                if (fileFd >= 0) {
++                    if (::fsync(fileFd) != 0)
++                        result = -1;
++                    ::close(fileFd);
++                }
++                const std::string parent = path.substr(0, path.rfind('/'));
++                if (framesPerFolder_ > 0 && parent != folderPathString_ &&
++                    std::find(dirs.begin(), dirs.end(), parent) == dirs.end())
++                    dirs.push_back(parent);
++            }
++            for (const std::string &dir : dirs) {
++                const int dirFd = ::open(dir.c_str(), O_RDONLY | O_DIRECTORY | O_CLOEXEC);
++                if (dirFd >= 0) {
++                    ::fsync(dirFd);
++                    ::close(dirFd);
++                }
++            }
++            if (::fsync(fd) != 0)
++                result = -1;
++        } else {
++            result = ::syncfs(fd);
++        }
+         const int savedErrno = errno;
+         ::close(fd);
+-        std::cerr << "ApertarCore recording stop: synced to the medium in "
++        std::cerr << "ApertarCore recording stop: " << (secondary ? "fsynced the take's files in " : "synced to the medium in ")
+                   << std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - started).count()
+                   << " ms" << (result != 0 ? std::string(" (failed: ") + std::strerror(savedErrno) + ")" : std::string()) << "\n";
+     }
+diff --git a/src/camera/CameraPort.hpp b/src/camera/CameraPort.hpp
+index 53909ee..b8a0ae6 100644
+--- a/src/camera/CameraPort.hpp
++++ b/src/camera/CameraPort.hpp
+@@ -60,6 +60,12 @@ inline bool startsWith(const std::string &text, const std::string &head)
+     return text.compare(0, head.size(), head) == 0;
+ }
+ 
++// --camera "" or cam0 is the primary; any other value names a secondary (the one rule, CameraController and the role gate).
++inline bool isSecondary(const std::string &value)
++{
++    return !value.empty() && value != "cam0";
++}
++
+ inline const char *portSymbol(const std::string &port)
+ {
+     if (port == "cam0") return "i2c_csi_dsi0";
+diff --git a/src/ipc/CommandClasses.hpp b/src/ipc/CommandClasses.hpp
+new file mode 100644
+index 0000000..452de86
+--- /dev/null
++++ b/src/ipc/CommandClasses.hpp
+@@ -0,0 +1,68 @@
++#pragma once
++// Command classes (dual-sensor design §4.2). Pure: std only, host-tested (command_classes_test.cpp).
++//
++// One list is both the secondary's allowlist and, from T61 on, the primary's forward list: a command that is not here
++// stays refused on cam1 until someone adds it. The classes are the table's rows: Both (forwarded after the primary's
++// ok), Coordinated (record_start / record_stop, §6), Each its own (reads). Everything else, the "Primary only" row
++// included, is Primary.
++#include <cstddef>
++#include <string>
++#include <string_view>
++
++namespace apertar::commandclasses {
++
++enum class Class { Primary, Both, Coordinated, EachItsOwn };
++
++// What the secondary answers to a command outside the list, and to every POST on its web port.
++inline constexpr const char *kSecondaryRefusal = "cam1 takes commands from the primary.";
++
++namespace detail {
++struct Entry {
++    const char *name;   // exact name, or a prefix when `prefix` is set
++    bool prefix;
++};
++
++inline constexpr Entry kBoth[] = {
++    {"set_iso", false},          {"set_iso_auto", false},     {"set_shutter_", true},      {"set_exposure_", true},
++    {"set_wb", false},           {"set_wb_auto", false},      {"set_fps", false},          {"set_resolution", false},
++    {"set_record_format", false}, {"set_cdng_", true},        {"set_lossy_dng_ratio", false}, {"set_prores_", true},
++    {"set_tuning_file", false},  {"set_raw_bit_depth", false}, {"set_clear_hdr", false},   {"set_hdr_", true},
++    {"set_h264_resolution", false}, {"set_timecode_mode", false}, {"set_conform_fps", false},
++    {"set_frames_per_folder", false}, {"set_fps_phase_lock", false}, {"set_fps_speed_ramp", false}, {"set_fps_speed_ramp_", true},
++    {"set_af_", true},           {"set_mode_ladder", false},  {"apply_preset", false},     {"enter_standby", false},
++    {"wake", false},
++};
++inline constexpr Entry kCoordinated[] = {{"record_start", false}, {"record_stop", false}};
++inline constexpr Entry kEachItsOwn[] = {
++    {"get_state", false}, {"ping", false}, {"help", false}, {"list_", true},
++    {"get_mode_ladder", false}, {"preview_subscribe", false}, {"preview_clip_name", false},
++};
++
++template <size_t N>
++inline bool listed(const Entry (&entries)[N], std::string_view name)
++{
++    for (const Entry &entry : entries) {
++        const std::string_view listedName(entry.name);
++        if (entry.prefix ? (name.size() > listedName.size() && name.substr(0, listedName.size()) == listedName)
++                         : name == listedName)
++            return true;
++    }
++    return false;
++}
++} // namespace detail
++
++inline Class classOf(std::string_view name)
++{
++    if (detail::listed(detail::kBoth, name)) return Class::Both;
++    if (detail::listed(detail::kCoordinated, name)) return Class::Coordinated;
++    if (detail::listed(detail::kEachItsOwn, name)) return Class::EachItsOwn;
++    return Class::Primary;
++}
++
++// The secondary accepts the Both, Coordinated and Each-its-own rows.
++inline bool allowedOnSecondary(std::string_view name)
++{
++    return classOf(name) != Class::Primary;
++}
++
++} // namespace apertar::commandclasses
+diff --git a/src/ipc/PrimaryWait.hpp b/src/ipc/PrimaryWait.hpp
+new file mode 100644
+index 0000000..793f3ae
+--- /dev/null
++++ b/src/ipc/PrimaryWait.hpp
+@@ -0,0 +1,147 @@
++#pragma once
++// The secondary's start wait (dual-sensor design §3.4, P10). POSIX and std only, no libcamera; host-tested
++// (primary_wait_test.cpp).
++//
++// Before its first camera start the secondary waits up to 30 s for the primary's control socket to answer, then until
++// the primary is idle (§4.3), then starts. A blocking request over the socket: connect, send one get_state line,
++// read lines until the reply (every client also receives the primary's events, which are skipped).
++#include <chrono>
++#include <cstring>
++#include <functional>
++#include <string>
++#include <string_view>
++
++#include <poll.h>
++#include <sys/socket.h>
++#include <sys/un.h>
++#include <unistd.h>
++
++namespace apertar::primarywait {
++
++inline constexpr const char *kPrimarySocket = "/tmp/apertar-core.sock";
++inline constexpr int kSocketTimeoutMs = 30000;
++inline constexpr int kPollMs = 500;
++
++namespace detail {
++// The value text after `"key":` in a get_state reply: "true", "false" or the string between quotes. Empty when absent.
++// The quote in front of the key keeps "recording" apart from "sound_recording".
++inline std::string valueOf(std::string_view reply, std::string_view key)
++{
++    const std::string needle = "\"" + std::string(key) + "\":";
++    size_t at = reply.find(needle);
++    if (at == std::string_view::npos)
++        return {};
++    at += needle.size();
++    while (at < reply.size() && reply[at] == ' ')
++        ++at;
++    if (at < reply.size() && reply[at] == '"') {
++        const size_t end = reply.find('"', at + 1);
++        return end == std::string_view::npos ? std::string() : std::string(reply.substr(at + 1, end - at - 1));
++    }
++    size_t end = at;
++    while (end < reply.size() && reply[end] != ',' && reply[end] != '}')
++        ++end;
++    return std::string(reply.substr(at, end - at));
++}
++} // namespace detail
++
++// §4.3: idle means Ready and none of recording, storage_preroll_active, timelapse_active, still_exposure_active,
++// media_writes_pending, photo mode. A reply that is not an ok reply, or has no state, is not idle.
++inline bool stateIsIdle(std::string_view reply)
++{
++    if (reply.rfind("{\"ok\":true", 0) != 0)
++        return false;
++    if (detail::valueOf(reply, "state") != "ready")
++        return false;
++    for (const char *busy : {"recording", "storage_preroll_active", "timelapse_active", "still_exposure_active",
++                             "media_writes_pending", "photo_mode_enabled"})
++        if (detail::valueOf(reply, busy) == "true")
++            return false;
++    return true;
++}
++
++// One request: connect, send `line`, read until a line that starts with {"ok" (the reply). False on any failure or when
++// timeoutMs passes.
++inline bool request(const std::string &socketPath, const std::string &line, int timeoutMs, std::string *reply)
++{
++    sockaddr_un address{};
++    if (socketPath.size() >= sizeof(address.sun_path))
++        return false;
++    const int fd = ::socket(AF_UNIX, SOCK_STREAM, 0);
++    if (fd < 0)
++        return false;
++    address.sun_family = AF_UNIX;
++    std::memcpy(address.sun_path, socketPath.c_str(), socketPath.size() + 1);
++    bool ok = false;
++    if (::connect(fd, reinterpret_cast<sockaddr *>(&address), sizeof(address)) == 0) {
++        const std::string payload = line + "\n";
++        size_t sent = 0;
++        while (sent < payload.size()) {
++            const ssize_t written = ::send(fd, payload.data() + sent, payload.size() - sent, 0);
++            if (written <= 0)
++                break;
++            sent += static_cast<size_t>(written);
++        }
++        const auto deadline = std::chrono::steady_clock::now() + std::chrono::milliseconds(timeoutMs);
++        std::string buffer;
++        while (sent == payload.size() && !ok && buffer.size() < (1u << 22)) {
++            const auto left = std::chrono::duration_cast<std::chrono::milliseconds>(deadline - std::chrono::steady_clock::now());
++            if (left.count() <= 0)
++                break;
++            pollfd pfd{fd, POLLIN, 0};
++            if (::poll(&pfd, 1, static_cast<int>(left.count())) <= 0)
++                break;
++            char chunk[4096];
++            const ssize_t got = ::recv(fd, chunk, sizeof(chunk), 0);
++            if (got <= 0)
++                break;
++            buffer.append(chunk, static_cast<size_t>(got));
++            size_t start = 0;
++            for (size_t nl; (nl = buffer.find('\n', start)) != std::string::npos; start = nl + 1) {
++                if (buffer.compare(start, 5, "{\"ok\"") == 0) {
++                    if (reply)
++                        *reply = buffer.substr(start, nl - start);
++                    ok = true;
++                    break;
++                }
++            }
++            buffer.erase(0, start);
++        }
++    }
++    ::close(fd);
++    return ok;
++}
++
++enum class Outcome { Idle, TimedOut, Cancelled };
++
++// Asks the primary for get_state every pollMs until it is idle. If it has not answered for socketTimeoutMs (never
++// answered, or stopped answering), TimedOut: the caller starts without the idle wait. `sleep(ms)` waits and returns
++// true when the caller was told to stop (a signal); `elapsedMs`, when set, gets the time spent.
++inline Outcome waitForPrimaryIdle(const std::string &socketPath, int socketTimeoutMs, int pollMs,
++                                  const std::function<bool(int)> &sleep, long *elapsedMs = nullptr)
++{
++    const auto begin = std::chrono::steady_clock::now();
++    auto lastAnswer = begin;
++    const auto since = [](auto from) {
++        return std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - from).count();
++    };
++    for (;;) {
++        std::string reply;
++        if (request(socketPath, "{\"cmd\":\"get_state\"}", 2000, &reply)) {
++            lastAnswer = std::chrono::steady_clock::now();
++            if (stateIsIdle(reply)) {
++                if (elapsedMs) *elapsedMs = static_cast<long>(since(begin));
++                return Outcome::Idle;
++            }
++        } else if (since(lastAnswer) >= socketTimeoutMs) {
++            if (elapsedMs) *elapsedMs = static_cast<long>(since(begin));
++            return Outcome::TimedOut;
++        }
++        if (sleep(pollMs)) {
++            if (elapsedMs) *elapsedMs = static_cast<long>(since(begin));
++            return Outcome::Cancelled;
++        }
++    }
++}
++
++} // namespace apertar::primarywait
+diff --git a/src/main.cpp b/src/main.cpp
+index 7b7bce4..2a6cf75 100644
+--- a/src/main.cpp
++++ b/src/main.cpp
+@@ -1,10 +1,12 @@
+ #include "ApertarCoreApp.hpp"
+ #include "camera/CameraPort.hpp"
++#include "ipc/PrimaryWait.hpp"
+ 
+ #include <csignal>
+ #include <cerrno>
+ #include <fcntl.h>
+ #include <iostream>
++#include <poll.h>
+ #include <string>
+ #include <thread>
+ #include <unistd.h>
+@@ -123,6 +125,31 @@ int main(int argc, char **argv)
+         }
+     }
+ 
++    // Start order (design 3.4, P10): a secondary waits for the primary's socket to answer (30 s), then for the primary
++    // to be idle, before its first camera start; a signal ends the wait. Without the primary's socket it starts after
++    // 30 s without the idle wait. The primary does not wait.
++    if (!options.simulateCamera && apertar::cameraport::isSecondary(options.camera)) {
++        std::cerr << "ApertarCore secondary wait: up to " << apertar::primarywait::kSocketTimeoutMs / 1000
++                  << " s for the primary's socket " << apertar::primarywait::kPrimarySocket
++                  << ", then until the primary is idle\n";
++        long waitedMs = 0;
++        const auto outcome = apertar::primarywait::waitForPrimaryIdle(
++            apertar::primarywait::kPrimarySocket, apertar::primarywait::kSocketTimeoutMs, apertar::primarywait::kPollMs,
++            [&](int ms) {
++                pollfd stop{signalPipe[0], POLLIN, 0};
++                return ::poll(&stop, 1, ms) > 0;
++            }, &waitedMs);
++        if (outcome == apertar::primarywait::Outcome::Cancelled) {
++            std::cerr << "ApertarCore secondary wait: stopped by a signal\n";
++            return 0;
++        }
++        if (outcome == apertar::primarywait::Outcome::TimedOut)
++            std::cerr << "ApertarCore secondary wait: the primary's socket did not answer within "
++                      << apertar::primarywait::kSocketTimeoutMs / 1000 << " s; starting without the idle wait\n";
++        else
++            std::cerr << "ApertarCore secondary wait: the primary is idle after " << waitedMs << " ms; starting\n";
++    }
++
+     apertar::ApertarCoreApp app(options);
+ 
+     if (!app.start()) {
+-- 
+2.50.1 (Apple Git-155)
+

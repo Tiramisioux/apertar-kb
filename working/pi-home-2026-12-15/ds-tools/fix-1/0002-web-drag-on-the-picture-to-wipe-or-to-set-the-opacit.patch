@@ -1,0 +1,109 @@
+From ad8c6f28306f7b631cb5ba28e6c91e059ed74d3a Mon Sep 17 00:00:00 2001
+From: Patrik Eriksson <74836180+Tiramisioux@users.noreply.github.com>
+Date: Wed, 11 Nov 2026 22:20:50 +0100
+Subject: [PATCH 2/2] web: drag on the picture to wipe, or to set the opacity
+ while stacked
+
+Why: the User wants to wipe by dragging the picture itself, not only the
+slider. In a Cam 0 / Cam 1 view a drag moves the edge to the pointer along
+the wipe direction; while stacked a sideways drag sets the opacity. A tap
+does nothing, and buttons over the picture keep their clicks. The sends
+are now throttled (one per 120 ms) instead of waiting for a pause, so the
+HDMI follows the drag and the slider while they move.
+
+Tested: desk only
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ src/web/WebControlPage.cpp | 59 +++++++++++++++++++++++++++++++++++++-
+ 1 file changed, 58 insertions(+), 1 deletion(-)
+
+diff --git a/src/web/WebControlPage.cpp b/src/web/WebControlPage.cpp
+index c67d0f7..fcfe7e3 100644
+--- a/src/web/WebControlPage.cpp
++++ b/src/web/WebControlPage.cpp
+@@ -520,6 +520,10 @@ std::string_view webControlPageHtml()
+     .preview-stage.dual.view-cam0.under.stacked .preview-processed-canvas,
+     .preview-stage.dual.view-cam1.under.stacked .preview-stream-cam1 { opacity: var(--opacity, 0.5); }
+ 
++    /* Drag on the picture to wipe (or, stacked, to set the opacity): the cursor and touch-action say which way. */
++    .preview-stage.dual.view-cam0, .preview-stage.dual.view-cam1 { cursor: ew-resize; touch-action: pan-y; user-select: none; }
++    .preview-stage.dual.view-cam0.wipe-v:not(.stacked),
++    .preview-stage.dual.view-cam1.wipe-v:not(.stacked) { cursor: ns-resize; touch-action: pan-x; }
+     .wipe-line, .wipe-under { display: none; }
+     .preview-stage.dual.under.wipe-edge .wipe-line {
+       display: block;
+@@ -15187,9 +15191,11 @@ std::string_view webControlPageHtml()
+         wipeUi.dir = ui.preview_wipe_direction;
+     }
+ 
++    // At most one send per 120 ms, the latest values merged, so the HDMI follows a drag while it moves.
+     function wipeSend(fields) {
+       Object.assign(wipeUi.pending, fields);
+-      clearTimeout(wipeUi.timer);
++      if (wipeUi.timer)
++        return;
+       wipeUi.timer = window.setTimeout(async () => {
+         const body = Object.assign({ cmd: "set_preview_source" }, wipeUi.pending);
+         wipeUi.pending = {};
+@@ -15264,6 +15270,57 @@ std::string_view webControlPageHtml()
+       });
+     })();
+ 
++    // Drag on the picture to wipe (the User, 2026-11-11): in a Cam 0 / Cam 1 view the edge follows the pointer along the
++    // wipe direction, across the stage as the clip-path is; while stacked, a sideways drag sets the opacity instead.
++    // A tap does nothing (the drag starts after 6 px), and buttons or inputs over the picture keep their own clicks.
++    (function wireWipeDrag() {
++      const stage = document.getElementById("previewStage");
++      if (!stage)
++        return;
++      let drag = null;
++      const percentAt = (event) => {
++        const rect = stage.getBoundingClientRect();
++        const across = wipeUi.stack || wipeUi.dir !== "vertical";
++        const f = across ? (event.clientX - rect.left) / rect.width : (event.clientY - rect.top) / rect.height;
++        return Math.round(Math.max(0, Math.min(1, f)) * 100);
++      };
++      stage.addEventListener("dragstart", (event) => {
++        if (wipeSingleView())
++          event.preventDefault();
++      });
++      stage.addEventListener("pointerdown", (event) => {
++        if (!wipeSingleView() || event.button > 0 || event.target.closest("button, input, select, a, label, [role='button']"))
++          return;
++        drag = { id: event.pointerId, x: event.clientX, y: event.clientY, on: false };
++      });
++      stage.addEventListener("pointermove", (event) => {
++        if (!drag || event.pointerId !== drag.id)
++          return;
++        if (!drag.on) {
++          if (Math.hypot(event.clientX - drag.x, event.clientY - drag.y) < 6)
++            return;
++          drag.on = true;
++          wipeUi.dragging = true;
++          try { stage.setPointerCapture(event.pointerId); } catch (_) {}
++        }
++        const value = percentAt(event);
++        if (wipeUi.stack) {
++          if (value !== wipeUi.opacity)
++            wipeSet({ opacity: value });
++        } else if (value !== wipeUi.wipe) {
++          wipeSet({ wipe: value });
++        }
++      });
++      const end = (event) => {
++        if (!drag || event.pointerId !== drag.id)
++          return;
++        if (drag.on)
++          wipeUi.dragging = false;
++        drag = null;
++      };
++      ["pointerup", "pointercancel", "lostpointercapture"].forEach((type) => stage.addEventListener(type, end));
++    })();
++
+     function updateDualPreview(snapshot) {
+       const stage = document.getElementById("previewStage");
+       const img = document.getElementById("previewStream1");
+-- 
+2.50.1 (Apple Git-155)
+

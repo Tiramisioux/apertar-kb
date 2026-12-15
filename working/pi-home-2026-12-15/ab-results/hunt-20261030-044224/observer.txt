@@ -1,0 +1,292 @@
+scheduler=[none] mq-deadline kyber bfq nr_requests=1023 dirty_bytes=0 dirty_ratio=20 dirty_background_ratio=10
+t_s MB_written inflight core_threads(R/S/D) dirty_MB writeback_MB io_psi_some_avg10
+    1       0   0 0/18/1    2    0 <FileNotFoundError>
+--- STALL DUMP #1 at t=1s: D-state tasks (pid tid comm wchan)
+  161054 161391 CameraManager wchan=i2c_dw_xfer
+      [<0>] i2c_dw_xfer+0x3c8/0x1458 [i2c_designware_core]
+      [<0>] __i2c_transfer+0x1cc/0x6a0
+      [<0>] i2c_transfer+0x78/0x100
+      [<0>] i2c_transfer_buffer_flags+0x6c/0xb8
+      [<0>] regmap_i2c_write+0x28/0x70 [regmap_i2c]
+      [<0>] _regmap_raw_write_impl+0x588/0x7e0
+      [<0>] _regmap_raw_write+0xbc/0x150
+      [<0>] regmap_raw_write+0x80/0xb0
+      [<0>] regmap_bulk_write+0xcc/0x2a8
+      [<0>] cci_write+0x114/0x1b0 [v4l2_cci]
+---
+    2       0   0 0/19/0    2    0 <FileNotFoundError>
+    3       0   0 0/19/0    2    0 <FileNotFoundError>
+    4       0   0 0/19/0    2    0 <FileNotFoundError>
+    5       0   0 0/19/0    0    1 <FileNotFoundError>
+    6       0   0 0/18/1    0    0 <FileNotFoundError>
+--- STALL DUMP #2 at t=6s: D-state tasks (pid tid comm wchan)
+  161054 161453 CameraManager wchan=imx585_power_on
+      [<0>] imx585_power_on+0xc8/0xe8 [imx585]
+      [<0>] __rpm_callback+0x50/0x1f0
+      [<0>] rpm_callback+0x70/0x88
+      [<0>] rpm_resume+0x45c/0x660
+      [<0>] __pm_runtime_resume+0x58/0xa8
+      [<0>] imx585_enable_streams+0x28/0x678 [imx585]
+      [<0>] v4l2_subdev_enable_streams+0x110/0x320 [videodev]
+      [<0>] v4l2_subdev_s_stream_helper+0xe0/0x138 [videodev]
+      [<0>] call_s_stream+0x48/0x118 [videodev]
+      [<0>] cfe_start_streaming+0x8d0/0x900 [rp1_cfe]
+---
+    7       0   0 0/19/0    0    0 <FileNotFoundError>
+    8       0   0 0/18/1    0    0 <FileNotFoundError>
+--- STALL DUMP #3 at t=8s: D-state tasks (pid tid comm wchan)
+---
+    9       0   0 0/19/0    0    0 <FileNotFoundError>
+   10       0   0 0/20/0    0    0 <FileNotFoundError>
+   11       0   0 0/19/0    0    0 <FileNotFoundError>
+   12     126   0 1/27/0    0    2 <FileNotFoundError>
+   13     422   0 1/26/0    3    0 <FileNotFoundError>
+   14     415   0 1/27/0    4    0 <FileNotFoundError>
+   15     316   0 1/25/1    0    0 <FileNotFoundError>
+   16     366   0 2/26/0    0    3 <FileNotFoundError>
+   17     427   0 1/26/0    0    1 <FileNotFoundError>
+   18     402   0 3/25/0    2    0 <FileNotFoundError>
+   19     398   0 0/26/1    0    0 <FileNotFoundError>
+   20     400   0 1/27/0    0    3 <FileNotFoundError>
+   21     401   0 0/27/0    0    3 <FileNotFoundError>
+   22     406   0 0/28/0    0    1 <FileNotFoundError>
+   23     407   0 0/27/0    0    3 <FileNotFoundError>
+   24     406   0 9/26/0    0    1 <FileNotFoundError>
+   25     405   0 2/25/0    2    0 <FileNotFoundError>
+   26     413   0 1/27/0    0    0 <FileNotFoundError>
+   27     401   0 3/24/0    1    0 <FileNotFoundError>
+   28     398   0 2/26/0    1    0 <FileNotFoundError>
+   29     383   0 14/24/0    0    3 <FileNotFoundError>
+   30     414   0 2/26/0    2    0 <FileNotFoundError>
+   31     382   0 2/25/0    3    0 <FileNotFoundError>
+   32     398   0 1/27/0    0    0 <FileNotFoundError>
+   33     399   0 1/11/0    0    0 <FileNotFoundError>
+   34     388   0 0/28/0    0    3 <FileNotFoundError>
+   35     409   0 1/26/0    0    0 <FileNotFoundError>
+   36     398   0 1/27/0    0    0 <FileNotFoundError>
+   37     395   0 1/26/0    0    1 <FileNotFoundError>
+   38     388   0 1/27/0    0    3 <FileNotFoundError>
+   39     396   0 2/25/0    1    0 <FileNotFoundError>
+   40     391   0 1/27/0    0    2 <FileNotFoundError>
+   41     390   0 1/26/0    0    0 <FileNotFoundError>
+   42     382   0 3/18/0    2    0 <FileNotFoundError>
+   43     382   0 1/26/0    3    0 <FileNotFoundError>
+   44     388   0 0/28/0    0    2 <FileNotFoundError>
+   45     402   0 1/26/0    0    2 <FileNotFoundError>
+   46     389   0 1/27/0    1    0 <FileNotFoundError>
+   47     389   0 1/26/0    0    2 <FileNotFoundError>
+   48     400   0 2/26/0    0    2 <FileNotFoundError>
+   49     405   0 1/26/0    1    0 <FileNotFoundError>
+   50     397   0 2/26/0    0    0 <FileNotFoundError>
+   51     385   0 2/25/0    2    0 <FileNotFoundError>
+   52     382   0 2/26/0    2    1 <FileNotFoundError>
+   53     398   0 2/25/0    2    0 <FileNotFoundError>
+   54     413   0 0/28/0    0    0 <FileNotFoundError>
+   55     385   0 1/26/0    2    1 <FileNotFoundError>
+   56     386   0 14/25/0    0    2 <FileNotFoundError>
+   57     394   0 1/26/0    3    0 <FileNotFoundError>
+   58     393   0 1/27/0    0    1 <FileNotFoundError>
+   59     400   0 2/25/0    0    0 <FileNotFoundError>
+   60     381   0 2/26/0    0    2 <FileNotFoundError>
+   61     387   0 4/23/0    2    0 <FileNotFoundError>
+   62     398   0 2/26/0    3    0 <FileNotFoundError>
+   63     382   0 3/24/0    2    1 <FileNotFoundError>
+   64     398   0 1/27/0    3    0 <FileNotFoundError>
+   65     382   0 2/25/0    3    0 <FileNotFoundError>
+   66     398   0 2/26/0    0    0 <FileNotFoundError>
+   67     398   0 2/25/0    0    0 <FileNotFoundError>
+   68     365   0 1/27/0    2    1 <FileNotFoundError>
+   69     376   0 2/25/0    0    0 <FileNotFoundError>
+   70     394   0 0/28/0    0    2 <FileNotFoundError>
+   71     390   0 1/26/0    0    1 <FileNotFoundError>
+   72     385   0 3/25/0    1    2 <FileNotFoundError>
+   73     382   0 2/25/0    0    0 <FileNotFoundError>
+   74     398   0 2/26/0    1    0 <FileNotFoundError>
+   75     398   0 1/26/0    0    0 <FileNotFoundError>
+   76     376   0 1/27/0    0    2 <FileNotFoundError>
+   77     388   0 2/25/0    3    0 <FileNotFoundError>
+   78     374   0 1/27/0    0    2 <FileNotFoundError>
+   79     390   0 1/26/0    3    0 <FileNotFoundError>
+   80     402   0 1/27/0    0    3 <FileNotFoundError>
+   81     395   0 1/26/0    0    0 <FileNotFoundError>
+   82     382   0 2/26/0    3    0 <FileNotFoundError>
+   83     382   0 2/25/0    2    0 <FileNotFoundError>
+   84     382   0 2/26/0    2    0 <FileNotFoundError>
+   85     382   0 3/24/0    3    0 <FileNotFoundError>
+   86     387   0 0/28/0    0    2 <FileNotFoundError>
+   87     396   0 0/27/0    0    3 <FileNotFoundError>
+   88     386   0 1/27/0    0    1 <FileNotFoundError>
+   89     407   0 2/25/0    1    0 <FileNotFoundError>
+   90     397   0 1/27/0    0    0 <FileNotFoundError>
+   91     384   0 3/24/0    2    0 <FileNotFoundError>
+   92     382   0 1/27/0    1    0 <FileNotFoundError>
+   93     382   0 1/26/0    3    0 <FileNotFoundError>
+   94     383   0 1/27/0    1    2 <FileNotFoundError>
+   95     381   0 1/26/0    3    0 <FileNotFoundError>
+   96     382   0 1/27/0    2    0 <FileNotFoundError>
+   97     385   0 0/27/0    0    3 <FileNotFoundError>
+   98     387   0 0/28/0    0    2 <FileNotFoundError>
+   99     373   0 1/26/0    1    2 <FileNotFoundError>
+  100     398   0 2/26/0    0    0 <FileNotFoundError>
+  101     382   0 3/24/0    0    0 <FileNotFoundError>
+  102     382   0 2/26/0    0    0 <FileNotFoundError>
+  103     386   0 3/24/0    0    3 <FileNotFoundError>
+  104     397   0 2/26/0    0    2 <FileNotFoundError>
+  105     379   0 2/25/0    3    0 <FileNotFoundError>
+  106     398   0 2/26/0    0    0 <FileNotFoundError>
+  107     376   0 1/26/0    0    1 <FileNotFoundError>
+  108     383   0 1/27/0    0    1 <FileNotFoundError>
+  109     398   0 0/27/0    0    2 <FileNotFoundError>
+  110     388   0 2/26/0    1    2 <FileNotFoundError>
+  111     398   0 1/26/0    3    0 <FileNotFoundError>
+  112     389   0 2/26/0    0    2 <FileNotFoundError>
+  113     378   0 1/26/0    0    3 <FileNotFoundError>
+  114     378   0 1/27/0    0    0 <FileNotFoundError>
+  115     382   0 2/25/0    3    0 <FileNotFoundError>
+  116     398   0 3/25/0    1    0 <FileNotFoundError>
+  117     382   0 1/26/0    1    0 <FileNotFoundError>
+  118     382   0 1/27/0    3    0 <FileNotFoundError>
+  119     382   0 2/25/0    3    0 <FileNotFoundError>
+  120     398   0 1/27/0    0    0 <FileNotFoundError>
+  121     379   0 1/26/0    0    1 <FileNotFoundError>
+  122     345   0 4/24/0    3   10 <FileNotFoundError>
+  123      43   0 1/21/5    3   64 <FileNotFoundError>
+  124      35   0 1/22/5    0   59 <FileNotFoundError>
+  125      38   0 2/20/5    0   49 <FileNotFoundError>
+  126      39   0 1/22/5    0   40 <FileNotFoundError>
+  127      37   0 1/21/5    8   46 <FileNotFoundError>
+  128      42   0 0/23/5    8   33 <FileNotFoundError>
+  129      42   0 0/22/5    8   23 <FileNotFoundError>
+  130      41   0 0/23/5    4   33 <FileNotFoundError>
+  131      44   0 0/22/5    5   18 <FileNotFoundError>
+  132      44   0 0/23/5    5    8 <FileNotFoundError>
+  133      45   0 0/22/5    9   21 <FileNotFoundError>
+  134      46   0 1/22/5    8   22 <FileNotFoundError>
+  135      45   0 0/22/5    8   20 <FileNotFoundError>
+  136      44   0 0/23/5    5   17 <FileNotFoundError>
+  137      62   0 0/22/5    5    2 <FileNotFoundError>
+  138     459   0 2/26/0    1    0 <FileNotFoundError>
+  139     403   0 1/26/0    0    3 <FileNotFoundError>
+  140     394   0 2/26/0    0    0 <FileNotFoundError>
+  141     383   0 2/24/1    3    0 <FileNotFoundError>
+  143     398   0 1/26/0    2    0 <FileNotFoundError>
+  144     387   0 2/25/0    0    3 <FileNotFoundError>
+  145     394   0 1/26/0    0    0 <FileNotFoundError>
+  146     382   0 1/26/0    0    0 <FileNotFoundError>
+  147     384   0 2/25/0    0    3 <FileNotFoundError>
+  148     396   0 3/24/0    2    1 <FileNotFoundError>
+  149     396   0 1/26/0    0    1 <FileNotFoundError>
+  150     384   0 1/26/0    3    0 <FileNotFoundError>
+  151     385   0 2/25/0    0    4 <FileNotFoundError>
+  152     392   0 1/26/0    0    2 <FileNotFoundError>
+  153     369   0 3/24/0    1    0 <FileNotFoundError>
+  154     398   0 2/25/0    0    0 <FileNotFoundError>
+  155     385   0 1/26/0    0    3 <FileNotFoundError>
+  156     383   0 1/26/0    0    2 <FileNotFoundError>
+  157     389   0 4/23/0    0    2 <FileNotFoundError>
+  158     341   0 1/26/0    0   11 <FileNotFoundError>
+  159      81   0 1/25/1    0   87 <FileNotFoundError>
+  160      80   0 0/22/5    0  123 <FileNotFoundError>
+  161      84   0 0/22/5    0  105 <FileNotFoundError>
+  162      88   0 0/22/5    0   84 <FileNotFoundError>
+  163      98   0 0/21/6    0   61 <FileNotFoundError>
+  164     105   0 0/22/5    0   36 <FileNotFoundError>
+  165     423   0 7/20/0    7    0 <FileNotFoundError>
+  166     450   0 4/23/0    1    0 <FileNotFoundError>
+  167     382   0 2/25/0    2    0 <FileNotFoundError>
+  168     382   0 2/25/0    2    2 <FileNotFoundError>
+  169     385   0 2/25/0    0    1 <FileNotFoundError>
+  170     386   0 1/26/0    0    2 <FileNotFoundError>
+  171     378   0 2/25/0    0    3 <FileNotFoundError>
+  172     379   0 1/26/0    3    1 <FileNotFoundError>
+  173     398   0 1/26/0    0    0 <FileNotFoundError>
+  174     382   0 1/26/0    2    0 <FileNotFoundError>
+  175     382   0 2/25/0    1    0 <FileNotFoundError>
+  176     384   0 2/25/0    1    2 <FileNotFoundError>
+  177     260   0 2/25/0    1   34 <FileNotFoundError>
+  178      83   0 1/21/5    6   37 <FileNotFoundError>
+  179      84   0 2/20/5    3   34 <FileNotFoundError>
+  180      91   0 1/21/5    3   10 <FileNotFoundError>
+  181      90   0 1/21/5    7   21 <FileNotFoundError>
+  182     101   0 1/21/5    6   24 <FileNotFoundError>
+  183     235   0 7/7/0    2    2 <FileNotFoundError>
+  184     500   0 1/26/0    2    0 <FileNotFoundError>
+  185     380   0 1/26/0    0    0 <FileNotFoundError>
+  186     384   0 2/25/0    3    0 <FileNotFoundError>
+  187     382   0 2/25/0    3    0 <FileNotFoundError>
+  188     382   0 2/25/0    1    0 <FileNotFoundError>
+  189     382   0 1/26/0    2    1 <FileNotFoundError>
+  190     382   0 1/26/0    1    2 <FileNotFoundError>
+  191     381   0 1/26/0    1    2 <FileNotFoundError>
+  192     382   0 1/26/0    3    0 <FileNotFoundError>
+  193     382   0 2/25/0    4    0 <FileNotFoundError>
+  194     384   0 1/26/0    0    3 <FileNotFoundError>
+  195     389   0 3/24/0    0    2 <FileNotFoundError>
+  196     376   0 3/24/0    0    3 <FileNotFoundError>
+  197     394   0 3/24/0    0    1 <FileNotFoundError>
+  198     381   0 1/25/1    0    1 <FileNotFoundError>
+  199     385   0 3/24/0    0    0 <FileNotFoundError>
+  200     378   0 2/25/0    0    1 <FileNotFoundError>
+  201     385   0 3/24/0    2    0 <FileNotFoundError>
+  202     295   0 0/26/1    0   25 <FileNotFoundError>
+  203      72   0 1/21/5    0   55 <FileNotFoundError>
+  204      75   0 0/22/5    0   37 <FileNotFoundError>
+  205      77   0 1/21/5    4   31 <FileNotFoundError>
+  206      82   0 0/22/5    0   31 <FileNotFoundError>
+  207      86   0 0/22/5    8   10 <FileNotFoundError>
+  208      88   0 0/22/5    4   21 <FileNotFoundError>
+  209     102   0 0/22/5    0   29 <FileNotFoundError>
+  210     563   0 4/23/0    0    2 <FileNotFoundError>
+  211     386   0 1/26/0    0    0 <FileNotFoundError>
+  212     367   0 2/25/0    1    0 <FileNotFoundError>
+  213     382   0 2/25/0    0    0 <FileNotFoundError>
+  214     382   0 3/24/0    1    0 <FileNotFoundError>
+  215     382   0 1/26/0    4    0 <FileNotFoundError>
+  216     382   0 1/26/0    3    0 <FileNotFoundError>
+  217     382   0 1/26/0    3    0 <FileNotFoundError>
+  218     388   0 0/2/0    0    2 <FileNotFoundError>
+  219     375   0 1/26/0    2    0 <FileNotFoundError>
+  220     398   0 1/26/0    1    0 <FileNotFoundError>
+  221     365   0 1/26/0    3    0 <FileNotFoundError>
+  222     397   0 2/25/0    0    0 <FileNotFoundError>
+  223     367   0 2/25/0    3    0 <FileNotFoundError>
+  224     382   0 3/24/0    2    1 <FileNotFoundError>
+  225     387   0 1/26/0    0    3 <FileNotFoundError>
+  226     384   0 1/27/0    0    2 <FileNotFoundError>
+  227     307   0 1/26/0    0   19 <FileNotFoundError>
+  228      75   0 0/23/5    0   54 <FileNotFoundError>
+  229      75   0 0/22/5    0   36 <FileNotFoundError>
+  230      77   0 0/22/5    1   36 <FileNotFoundError>
+  231      81   0 0/21/6    5   25 <FileNotFoundError>
+  232      87   0 0/22/5    5    5 <FileNotFoundError>
+  233      93   0 1/21/5    5   22 <FileNotFoundError>
+  234     101   0 5/21/2   11   11 <FileNotFoundError>
+  235     542   0 2/25/0    3    0 <FileNotFoundError>
+  236     382   0 2/26/0    2    0 <FileNotFoundError>
+  237     382   0 3/24/0    3    0 <FileNotFoundError>
+  238     398   0 1/26/0    0    0 <FileNotFoundError>
+  239     376   0 1/26/0    0    1 <FileNotFoundError>
+  240     388   0 1/26/0    3    0 <FileNotFoundError>
+  241     381   0 1/19/0    2    0 <FileNotFoundError>
+  242     383   0 3/24/0    1    0 <FileNotFoundError>
+  243     374   0 23/26/0    0    2 <FileNotFoundError>
+  244     384   0 1/26/0    0    1 <FileNotFoundError>
+  245     384   0 1/26/0    0    0 <FileNotFoundError>
+  246     385   0 2/25/0    1    0 <FileNotFoundError>
+  247     396   0 2/25/0    0    0 <FileNotFoundError>
+  248     368   0 2/25/0    1    0 <FileNotFoundError>
+  249     391   0 1/26/0    0    2 <FileNotFoundError>
+  250     373   0 2/25/0    3    0 <FileNotFoundError>
+  251     289   0 0/26/1    0   26 <FileNotFoundError>
+  252      74   0 0/22/1    0   92 <FileNotFoundError>
+  253      76   0 0/23/1    0   75 <FileNotFoundError>
+  254      77   0 0/23/1    0   56 <FileNotFoundError>
+  255      86   0 0/23/1    0   35 <FileNotFoundError>
+  256      93   0 0/23/1    0   12 <FileNotFoundError>
+  257      81   0 0/22/1    0   10 <FileNotFoundError>
+  258      40   0 0/20/0    0    0 <FileNotFoundError>
+  259       0   0 0/20/0    0    0 <FileNotFoundError>
+  260       0   0 0/20/0    0    0 <FileNotFoundError>
+  261       0   0 0/20/0    0    0 <FileNotFoundError>
+  262       0   0 0/20/0    0    0 <FileNotFoundError>
+  263       0   0 0/20/0    0    0 <FileNotFoundError>

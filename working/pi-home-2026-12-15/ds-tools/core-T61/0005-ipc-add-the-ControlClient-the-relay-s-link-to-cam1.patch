@@ -1,0 +1,708 @@
+From b3e18e097ac7ae2c50d66f4a9c2b3cb47a411df0 Mon Sep 17 00:00:00 2001
+From: Patrik Eriksson <74836180+Tiramisioux@users.noreply.github.com>
+Date: Wed, 11 Nov 2026 21:40:34 +0100
+Subject: [PATCH 5/7] ipc: add the ControlClient, the relay's link to cam1
+
+Why: the primary relays its "both" commands to cam1 over cam1's control socket
+(design 4.1, amendment A1). The client half of ControlServer did not exist.
+What: ControlClient runs on its own thread. It links when the Dual sensor
+switch is on and config.txt names both sensors (or cam1's socket accepts, which
+then sticks until the switch goes off), refuses its own socket by inode, keeps a
+FIFO of forwards with one in flight matched by id, polls get_state every second,
+reads with recvmsg and closes every received fd, keeps the recording, buffer,
+media_write_state and preview_frame events as timestamps, counts setters for the
+busy window, goes offline only on EOF or a failed connect, drops queued setters
+when the link drops, and logs one line at the drop and one at the (re)link.
+With the switch off the thread does one stat() of UI.conf a second and nothing
+else. It never takes the primary's locks: it reads through callbacks.
+
+Tested: host checks (76 pass, a fake cam1 on a unix socket; clean under
+ThreadSanitizer)
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+---
+ CMakeLists.txt            |   1 +
+ src/ipc/ControlClient.cpp | 510 ++++++++++++++++++++++++++++++++++++++
+ src/ipc/ControlClient.hpp | 141 +++++++++++
+ 3 files changed, 652 insertions(+)
+ create mode 100644 src/ipc/ControlClient.cpp
+ create mode 100644 src/ipc/ControlClient.hpp
+
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index bd0efe3..331efc6 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -95,6 +95,7 @@ add_executable(apertar-core
+     src/hardware/GpioChipInfo.cpp
+     src/hardware/I2cProbe.cpp
+     src/ipc/ControlProtocol.cpp
++    src/ipc/ControlClient.cpp
+     src/ipc/ControlServer.cpp
+     src/web/WebControlPage.cpp
+     src/web/WebServer.cpp
+diff --git a/src/ipc/ControlClient.cpp b/src/ipc/ControlClient.cpp
+new file mode 100644
+index 0000000..93f62a1
+--- /dev/null
++++ b/src/ipc/ControlClient.cpp
+@@ -0,0 +1,510 @@
++#include "ipc/ControlClient.hpp"
++
++#include "ipc/Cam1State.hpp"
++#include "ipc/ControlProtocol.hpp"
++#include "ipc/JsonKeys.hpp"
++
++#include <algorithm>
++#include <cerrno>
++#include <chrono>
++#include <cstring>
++#include <fcntl.h>
++#include <iostream>
++#include <poll.h>
++#include <sys/socket.h>
++#include <sys/stat.h>
++#include <sys/un.h>
++#include <unistd.h>
++
++namespace apertar {
++namespace {
++
++constexpr size_t kMaxLineBytes = 4u * 1024 * 1024;   // a get_state reply is some KiB; this only stops a runaway
++constexpr int kPollMs = 1000;                        // cam1's get_state, once a second (§4.1)
++constexpr int kUnknownGraceMs = 2000;                // §3.4: 2 s of failed connects clear the "cam1 unknown" flag
++constexpr int kIoStepMs = 100;
++constexpr int kForwardIdBase = 1 << 20;
++constexpr int kPollIdBase = 1 << 21;
++
++int64_t nowMs()
++{
++    return std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
++}
++
++bool hasPrefix(const std::string &line, const char *prefix)
++{
++    return line.compare(0, std::strlen(prefix), prefix) == 0;
++}
++
++std::string forwardLine(int id, const std::string &name, const std::map<std::string, std::string> &fields)
++{
++    std::string line = "{\"cmd\":\"" + escapeJson(name) + "\",\"id\":" + std::to_string(id);
++    for (const auto &[key, value] : fields)
++        line += ",\"" + escapeJson(key) + "\":\"" + escapeJson(value) + "\"";
++    line += "}";
++    return line;
++}
++
++} // namespace
++
++ControlClient::~ControlClient()
++{
++    stop();
++}
++
++void ControlClient::start(Options options)
++{
++    if (running_.exchange(true))
++        return;
++    options_ = std::move(options);
++    startMs_ = nowMs();
++    nextTickMs_ = 0;
++    // §3.4: hold the trim and the Start pre-roll until cam1 answers, whenever the rig may have a cam1 running a take.
++    bool unknown = false;
++    if (options_.switchOn && options_.switchOn()) {
++        struct stat st{};
++        unknown = (options_.configNames && options_.configNames("cam1")) || ::stat(options_.socketPath.c_str(), &st) == 0;
++    }
++    unknown_.store(unknown, std::memory_order_release);
++    if (::pipe(wakeFds_) == 0) {
++        for (int fd : wakeFds_) {
++            ::fcntl(fd, F_SETFL, ::fcntl(fd, F_GETFL) | O_NONBLOCK);
++            ::fcntl(fd, F_SETFD, FD_CLOEXEC);
++        }
++    }
++    thread_ = std::thread(&ControlClient::run, this);
++}
++
++void ControlClient::stop()
++{
++    if (!running_.exchange(false))
++        return;
++    wake();
++    if (thread_.joinable())
++        thread_.join();
++    if (fd_ >= 0) {
++        ::close(fd_);
++        fd_ = -1;
++    }
++    for (int &fd : wakeFds_) {
++        if (fd >= 0)
++            ::close(fd);
++        fd = -1;
++    }
++    linked_.store(false, std::memory_order_release);
++    configured_.store(false, std::memory_order_release);
++    unknown_.store(false, std::memory_order_release);
++    std::lock_guard<std::mutex> lock(mutex_);
++    queue_.clear();
++    inFlight_ = false;
++    pending_ = 0;
++    idleCv_.notify_all();
++}
++
++void ControlClient::wake()
++{
++    if (wakeFds_[1] >= 0) {
++        const char byte = 1;
++        const ssize_t ignored = ::write(wakeFds_[1], &byte, 1);
++        (void)ignored;
++    }
++}
++
++ControlClient::Snapshot ControlClient::snapshot() const
++{
++    std::lock_guard<std::mutex> lock(mutex_);
++    Snapshot copy = state_;
++    copy.configured = configured_.load(std::memory_order_acquire);
++    copy.linked = linked_.load(std::memory_order_acquire);
++    copy.pending = pending_;
++    copy.busyForMs = pending_ > 0 ? nowMs() - busySinceMs_ : 0;
++    return copy;
++}
++
++bool ControlClient::enqueue(const std::string &name, const std::map<std::string, std::string> &fields)
++{
++    std::lock_guard<std::mutex> lock(mutex_);
++    return enqueueLocked(name, fields);
++}
++
++bool ControlClient::enqueueLocked(const std::string &name, const std::map<std::string, std::string> &fields)
++{
++    if (!linked_.load(std::memory_order_acquire))
++        return false;   // dropped: the resync on relink catches up
++    static int nextForwardId = kForwardIdBase;
++    Forward forward;
++    forward.id = nextForwardId++;
++    forward.name = name;
++    forward.fields = fields;
++    queue_.push_back(std::move(forward));
++    if (pending_++ == 0)
++        busySinceMs_ = nowMs();
++    wake();
++    return true;
++}
++
++bool ControlClient::waitForIdle(int ms)
++{
++    std::unique_lock<std::mutex> lock(mutex_);
++    return idleCv_.wait_for(lock, std::chrono::milliseconds(ms), [this] { return pending_ == 0; });
++}
++
++void ControlClient::setMessage(const std::string &message)
++{
++    std::lock_guard<std::mutex> lock(mutex_);
++    state_.message = message;
++}
++
++void ControlClient::setRefused(bool refused, const std::string &message)
++{
++    std::lock_guard<std::mutex> lock(mutex_);
++    state_.refused = refused;
++    state_.message = message;
++}
++
++bool ControlClient::idleToUnlink() const
++{
++    std::lock_guard<std::mutex> lock(mutex_);
++    return pending_ == 0 && !state_.recording;
++}
++
++// ---- the relay thread -----------------------------------------------------------------------------------------------
++
++void ControlClient::run()
++{
++    while (running_.load(std::memory_order_acquire)) {
++        const int64_t now = nowMs();
++        if (now >= nextTickMs_) {
++            nextTickMs_ = now + kPollMs;
++            tick();
++        }
++        ioStep(kIoStepMs);
++    }
++}
++
++bool ControlClient::sameInodeAsOwn() const
++{
++    struct stat theirs{};
++    struct stat ours{};
++    if (options_.ownSocketPath.empty() || ::stat(options_.socketPath.c_str(), &theirs) != 0 ||
++        ::stat(options_.ownSocketPath.c_str(), &ours) != 0)
++        return false;
++    return theirs.st_dev == ours.st_dev && theirs.st_ino == ours.st_ino;
++}
++
++int ControlClient::connectSocket() const
++{
++    sockaddr_un address{};
++    if (options_.socketPath.size() >= sizeof(address.sun_path))
++        return -1;
++    const int fd = ::socket(AF_UNIX, SOCK_STREAM | SOCK_CLOEXEC, 0);
++    if (fd < 0)
++        return -1;
++    address.sun_family = AF_UNIX;
++    std::memcpy(address.sun_path, options_.socketPath.c_str(), options_.socketPath.size() + 1);
++    timeval timeout{1, 0};   // a send to a stuck cam1 gives up after 1 s and drops the link
++    ::setsockopt(fd, SOL_SOCKET, SO_SNDTIMEO, &timeout, sizeof(timeout));
++    if (::connect(fd, reinterpret_cast<sockaddr *>(&address), sizeof(address)) != 0) {
++        ::close(fd);
++        return -1;
++    }
++    return fd;
++}
++
++// Once a second: re-read the switch and config.txt, link or unlink, poll cam1's get_state.
++void ControlClient::tick()
++{
++    const bool switchOn = options_.switchOn && options_.switchOn();
++    if (!switchOn) {
++        // Off: no link, no cam1 object. A link that cannot be dropped yet (a take with cam1, a setter in flight) stays
++        // until the next idle moment, and cam1 stays configured meanwhile.
++        acceptedEver_ = false;
++        unknown_.store(false, std::memory_order_release);
++        if (fd_ >= 0 && idleToUnlink())
++            dropLink(nullptr);
++        configured_.store(fd_ >= 0, std::memory_order_release);
++        std::lock_guard<std::mutex> lock(mutex_);
++        state_.sensorMissing = false;
++        return;
++    }
++
++    const bool namesCam1 = options_.configNames && options_.configNames("cam1");
++    const bool namesBoth = namesCam1 && options_.configNames("cam0");
++    const bool ours = sameInodeAsOwn();
++
++    if (fd_ < 0 && !ours) {
++        const int fd = connectSocket();
++        if (fd >= 0) {
++            fd_ = fd;
++            acceptedEver_ = true;
++            rx_.clear();
++            pollId_ = 0;
++            settled_ = false;
++            {
++                std::lock_guard<std::mutex> lock(mutex_);
++                state_.lost = false;
++                if (state_.message == "link down")
++                    state_.message.clear();
++                state_.answered = false;
++                state_.sensorMissing = false;
++            }
++            linked_.store(true, std::memory_order_release);
++            std::cerr << "ApertarCore cam1 " << (everLinked_ ? "relinked" : "linked") << " (" << options_.socketPath << ")\n";
++            everLinked_ = true;
++        }
++    }
++    // §3.4: 2 s without a link, whatever kept it (refused, no socket file, our own socket), end the "unknown" hold.
++    if (fd_ < 0 && unknown_.load(std::memory_order_acquire) && nowMs() - startMs_ >= kUnknownGraceMs)
++        unknown_.store(false, std::memory_order_release);
++
++    cam1state::ConfiguredInputs inputs;
++    inputs.switchOn = true;
++    inputs.configNamesBoth = namesBoth;
++    inputs.socketAccepted = acceptedEver_;
++    inputs.socketIsOurs = ours;
++    configured_.store(cam1state::configured(inputs) || fd_ >= 0, std::memory_order_release);
++
++    if (fd_ < 0) {
++        const bool missing = namesCam1 && options_.sensorPresent && !options_.sensorPresent();
++        std::lock_guard<std::mutex> lock(mutex_);
++        state_.sensorMissing = missing;
++        return;
++    }
++    if (pollId_ == 0) {
++        pollId_ = kPollIdBase + (nextId_++ & 0xFFFFF);
++        if (!sendLine("{\"cmd\":\"get_state\",\"id\":" + std::to_string(pollId_) + "}"))
++            dropLink("send failed");
++    }
++}
++
++void ControlClient::ioStep(int timeoutMs)
++{
++    pollfd fds[2];
++    nfds_t count = 0;
++    fds[count++] = pollfd{wakeFds_[0], POLLIN, 0};
++    if (fd_ >= 0)
++        fds[count++] = pollfd{fd_, POLLIN, 0};
++    if (::poll(fds, count, timeoutMs) < 0 && errno != EINTR)
++        return;
++    if (fds[0].revents & POLLIN) {
++        char drain[64];
++        while (::read(wakeFds_[0], drain, sizeof(drain)) > 0) {}
++    }
++    if (fd_ >= 0 && count == 2 && (fds[1].revents & (POLLIN | POLLHUP | POLLERR)))
++        readSome();
++    if (fd_ >= 0)
++        sendNextForward();
++}
++
++bool ControlClient::sendLine(const std::string &line)
++{
++    if (fd_ < 0)
++        return false;
++    const std::string payload = line + "\n";
++    size_t sent = 0;
++    while (sent < payload.size()) {
++        const ssize_t written = ::send(fd_, payload.data() + sent, payload.size() - sent, MSG_NOSIGNAL);
++        if (written < 0 && errno == EINTR)
++            continue;
++        if (written <= 0)
++            return false;
++        sent += static_cast<size_t>(written);
++    }
++    return true;
++}
++
++// recvmsg, so that a descriptor sent with a line is received and closed at once (only the buffer registration carries
++// any; the relay has no use for them).
++void ControlClient::readSome()
++{
++    char data[65536];
++    alignas(cmsghdr) char control[CMSG_SPACE(sizeof(int) * 16)];
++    iovec vec{data, sizeof(data)};
++    msghdr message{};
++    message.msg_iov = &vec;
++    message.msg_iovlen = 1;
++    message.msg_control = control;
++    message.msg_controllen = sizeof(control);
++    const ssize_t got = ::recvmsg(fd_, &message, MSG_CMSG_CLOEXEC);
++    if (got < 0 && (errno == EINTR || errno == EAGAIN))
++        return;
++    for (cmsghdr *header = CMSG_FIRSTHDR(&message); header; header = CMSG_NXTHDR(&message, header)) {
++        if (header->cmsg_level != SOL_SOCKET || header->cmsg_type != SCM_RIGHTS)
++            continue;
++        const size_t bytes = header->cmsg_len - CMSG_LEN(0);
++        int received[16];
++        std::memcpy(received, CMSG_DATA(header), std::min(bytes, sizeof(received)));
++        for (size_t i = 0; i < std::min(bytes, sizeof(received)) / sizeof(int); ++i)
++            ::close(received[i]);
++    }
++    if (got <= 0) {
++        dropLink(got == 0 ? "closed by cam1" : std::strerror(errno));
++        return;
++    }
++    rx_.append(data, static_cast<size_t>(got));
++    size_t start = 0;
++    for (size_t newline; fd_ >= 0 && (newline = rx_.find('\n', start)) != std::string::npos; start = newline + 1) {
++        if (newline > start)
++            handleLine(rx_.substr(start, newline - start));
++    }
++    if (fd_ < 0)
++        return;
++    rx_.erase(0, start);
++    if (rx_.size() > kMaxLineBytes)
++        dropLink("line too long");
++}
++
++void ControlClient::handleLine(const std::string &line)
++{
++    if (hasPrefix(line, "{\"ok\""))
++        handleReply(line);
++    else if (hasPrefix(line, "{\"event\""))
++        handleEvent(line);
++}
++
++void ControlClient::handleReply(const std::string &line)
++{
++    const auto idValue = jsonkeys::numberOf(line, "id");
++    if (!idValue)
++        return;
++    const int id = static_cast<int>(*idValue);
++    if (pollId_ != 0 && id == pollId_) {
++        pollId_ = 0;
++        handleGetState(line);
++        return;
++    }
++    std::lock_guard<std::mutex> lock(mutex_);
++    if (!inFlight_ || id != flight_.id)
++        return;
++    if (jsonkeys::boolOf(line, "ok").value_or(false)) {
++        if (state_.message.rfind("CAM1: ", 0) == 0)
++            state_.message.clear();
++    } else {
++        state_.message = "CAM1: " + jsonkeys::stringOf(line, "error").value_or("refused");
++    }
++    inFlight_ = false;
++    if (--pending_ <= 0) {
++        pending_ = 0;
++        busySinceMs_ = 0;
++    }
++    idleCv_.notify_all();
++}
++
++// Keeps the recording, buffer, media_write_state and preview_frame events (timestamps, for the live skew of §7.6) and
++// skips the rest (P4).
++void ControlClient::handleEvent(const std::string &line)
++{
++    if (hasPrefix(line, "{\"event\":\"preview_frame\"")) {
++        std::lock_guard<std::mutex> lock(mutex_);
++        state_.lastPreviewFrameMs = nowMs();
++    } else if (hasPrefix(line, "{\"event\":\"recording\"")) {
++        const auto active = jsonkeys::boolOf(line, "active");
++        std::lock_guard<std::mutex> lock(mutex_);
++        state_.lastRecordingEventMs = nowMs();
++        if (active)
++            state_.recording = *active;
++    } else if (hasPrefix(line, "{\"event\":\"buffer\"")) {
++        std::lock_guard<std::mutex> lock(mutex_);
++        state_.lastBufferEventMs = nowMs();
++    } else if (hasPrefix(line, "{\"event\":\"media_write_state\"")) {
++        const auto pending = jsonkeys::boolOf(line, "media_writes_pending");
++        std::lock_guard<std::mutex> lock(mutex_);
++        state_.lastMediaWriteEventMs = nowMs();
++        if (pending)
++            state_.writing = *pending;
++    }
++}
++
++void ControlClient::handleGetState(const std::string &line)
++{
++    if (!jsonkeys::boolOf(line, "ok").value_or(false))
++        return;
++    const std::string camera = jsonkeys::stringOf(line, "state").value_or("");
++    const bool standby = jsonkeys::boolOf(line, "standby").value_or(false);
++    const bool recording = jsonkeys::boolOf(line, "recording").value_or(false);
++    const bool writes = jsonkeys::boolOf(line, "media_writes_pending").value_or(false);
++    const auto flag = [&line](const char *key) { return jsonkeys::boolOf(line, key).value_or(false); };
++    const bool idle = camera == "ready" && !recording && !flag("storage_preroll_active") && !flag("timelapse_active") &&
++                      !flag("still_exposure_active") && !writes && !flag("photo_mode_enabled");
++    // cam1's settingsBody sits in the top level of the reply, from "resolution" to "clip_merge_env_off".
++    const std::string run = jsonkeys::run(line, "resolution", "clip_merge_env_off");
++    bool doSettle = false;
++    {
++        std::lock_guard<std::mutex> lock(mutex_);
++        state_.standby = standby || camera == "standby";
++        state_.recording = recording;
++        state_.writing = writes;
++        state_.idle = idle;
++        state_.answered = true;
++        state_.droppedFrames = static_cast<long long>(jsonkeys::numberOf(line, "recording_dropped_frames").value_or(0));
++        state_.sensor = jsonkeys::stringOf(line, "sensor").value_or(state_.sensor);
++        state_.sensorMono = jsonkeys::boolOf(line, "sensor_mono").value_or(state_.sensorMono);
++        if (!run.empty())
++            state_.settings = "{" + run + "}";
++        doSettle = !settled_;
++    }
++    if (!doSettle)
++        return;
++    settled_ = true;
++    unknown_.store(false, std::memory_order_release);
++    // §4.6 Standby: on link or relink the primary's standby goes to cam1, and a cam1 left in standby while the primary is
++    // awake is woken. Both count as setters (the busy window).
++    const bool primaryStandby = options_.primaryInStandby && options_.primaryInStandby();
++    std::lock_guard<std::mutex> lock(mutex_);
++    if (!primaryStandby && state_.standby)
++        enqueueLocked("wake", {});
++    else if (primaryStandby && !state_.standby)
++        enqueueLocked("enter_standby", {});
++}
++
++void ControlClient::sendNextForward()
++{
++    std::string line;
++    {
++        std::lock_guard<std::mutex> lock(mutex_);
++        if (inFlight_ || queue_.empty())
++            return;
++        flight_ = std::move(queue_.front());
++        queue_.pop_front();
++        inFlight_ = true;
++        line = forwardLine(flight_.id, flight_.name, flight_.fields);
++    }
++    if (!sendLine(line))
++        dropLink("send failed");
++}
++
++// EOF or a failed send. Setters queued or unanswered are dropped, so the pending count returns to 0 (§4.1); a take the
++// relay knew about turns `lost` ("link down") until the relink (§4.5). `why` is null for the quiet unlink of a switch
++// turned off.
++void ControlClient::dropLink(const char *why)
++{
++    if (fd_ >= 0) {
++        ::close(fd_);
++        fd_ = -1;
++    }
++    rx_.clear();
++    pollId_ = 0;
++    linked_.store(false, std::memory_order_release);
++    {
++        std::lock_guard<std::mutex> lock(mutex_);
++        queue_.clear();
++        inFlight_ = false;
++        pending_ = 0;
++        busySinceMs_ = 0;
++        state_.answered = false;
++        state_.idle = false;
++        state_.standby = false;
++        state_.writing = false;
++        if (why && state_.recording) {
++            state_.lost = true;
++            state_.message = "link down";
++        }
++        if (!why)
++            state_.recording = false;
++        idleCv_.notify_all();
++    }
++    if (why)
++        std::cerr << "ApertarCore cam1 link down (" << why << ")\n";
++}
++
++} // namespace apertar
+diff --git a/src/ipc/ControlClient.hpp b/src/ipc/ControlClient.hpp
+new file mode 100644
+index 0000000..3d7ca84
+--- /dev/null
++++ b/src/ipc/ControlClient.hpp
+@@ -0,0 +1,141 @@
++#pragma once
++// The relay's link to cam1 (dual-sensor design §4.1): the client half of ControlServer, on its own thread.
++//
++// It connects to cam1's control socket, sends the primary's "both" commands through a FIFO (one in flight, replies
++// matched by id), polls cam1's get_state every second and reads the events it keeps. The thread never takes the
++// primary's commandMutex_ and never calls a CameraController accessor that takes the controller's mutex_: everything it
++// needs from the primary comes through the std::function options below, which read published flags and files.
++//
++// With the Dual sensor switch off (UI.conf dualSensorEnabled, amendment A1) the thread does one stat() of UI.conf per
++// second and nothing else: no socket, no log line, configured() stays false.
++#include <atomic>
++#include <condition_variable>
++#include <cstdint>
++#include <deque>
++#include <functional>
++#include <map>
++#include <mutex>
++#include <string>
++#include <thread>
++
++namespace apertar {
++
++class ControlClient {
++public:
++    struct Options {
++        std::string socketPath;                                // cam1's control socket
++        std::string ownSocketPath;                             // this Core's own, for the same-inode check
++        std::function<bool()> switchOn;                        // UI.conf dualSensorEnabled
++        std::function<bool(const std::string &)> configNames;  // config.txt names a sensor on this port ("cam0", "cam1")
++        std::function<bool()> sensorPresent;                   // sysfs shows a sensor on cam1's port
++        std::function<bool()> primaryInStandby;                // published by the command thread
++    };
++
++    // What the command thread and the state builders read. A copy, taken under the client's own mutex.
++    struct Snapshot {
++        bool configured = false;
++        bool linked = false;
++        bool lost = false;
++        bool sensorMissing = false;
++        bool recording = false;
++        bool writing = false;
++        bool refused = false;
++        bool standby = false;
++        bool idle = false;                  // cam1's last get_state met the §4.3 idle test
++        bool answered = false;              // cam1 has answered a get_state since the link
++        int pending = 0;
++        int64_t busyForMs = 0;
++        std::string message;
++        long long droppedFrames = 0;
++        std::string settings = "{}";
++        std::string sensor;
++        bool sensorMono = false;
++        int64_t lastRecordingEventMs = 0;   // steady clock, ms; 0 = never
++        int64_t lastBufferEventMs = 0;
++        int64_t lastMediaWriteEventMs = 0;
++        int64_t lastPreviewFrameMs = 0;
++    };
++
++    ControlClient() = default;
++    ~ControlClient();
++    ControlClient(const ControlClient &) = delete;
++    ControlClient &operator=(const ControlClient &) = delete;
++
++    void start(Options options);
++    void stop();
++
++    // Lock-free reads for the command thread's fast path.
++    bool configured() const { return configured_.load(std::memory_order_acquire); }
++    // The "cam1 unknown" flag of §3.4: set at start when config.txt names a cam1 sensor or its socket exists (with the
++    // switch on); cleared by cam1's first get_state answer, or after 2 s of failed connects of any kind.
++    bool unknown() const { return unknown_.load(std::memory_order_acquire); }
++    bool linked() const { return linked_.load(std::memory_order_acquire); }
++
++    Snapshot snapshot() const;
++
++    // Queues a forward and counts it (the pending count of §4.3). False when there is no link: the forward is dropped,
++    // and the resync on relink catches up (§4.1).
++    bool enqueue(const std::string &name, const std::map<std::string, std::string> &fields);
++
++    // The busy wait: blocks up to `ms` until the pending count is 0. True when it is.
++    bool waitForIdle(int ms);
++
++    // The next two are for part 2's resync: cam1.message and the `refused` input of the state word.
++    void setMessage(const std::string &message);
++    void setRefused(bool refused, const std::string &message);
++
++private:
++    struct Forward {
++        int id = 0;
++        std::string name;
++        std::map<std::string, std::string> fields;
++    };
++
++    void run();
++    void tick();
++    void ioStep(int timeoutMs);
++    int connectSocket() const;
++    bool sameInodeAsOwn() const;
++    bool sendLine(const std::string &line);
++    void readSome();
++    void handleLine(const std::string &line);
++    void handleReply(const std::string &line);
++    void handleEvent(const std::string &line);
++    void handleGetState(const std::string &line);
++    void sendNextForward();
++    void dropLink(const char *why);
++    void wake();
++    bool idleToUnlink() const;
++    bool enqueueLocked(const std::string &name, const std::map<std::string, std::string> &fields);
++
++    Options options_;
++    std::thread thread_;
++    std::atomic<bool> running_{false};
++    int wakeFds_[2] = {-1, -1};
++
++    // Owned by the relay thread.
++    int fd_ = -1;
++    std::string rx_;
++    bool everLinked_ = false;
++    bool acceptedEver_ = false;     // cam1's socket accepted a connection since the switch went on (A1)
++    int pollId_ = 0;                // the get_state in flight, 0 = none
++    int nextId_ = 1 << 20;          // ids for what the relay sends; cam1 echoes them
++    int64_t startMs_ = 0;
++    int64_t nextTickMs_ = 0;
++    bool settled_ = false;          // the relink actions (standby, wake) have run for this link
++
++    std::atomic<bool> configured_{false};
++    std::atomic<bool> unknown_{false};
++    std::atomic<bool> linked_{false};
++
++    mutable std::mutex mutex_;
++    std::condition_variable idleCv_;
++    std::deque<Forward> queue_;
++    bool inFlight_ = false;
++    Forward flight_;
++    int pending_ = 0;
++    int64_t busySinceMs_ = 0;
++    Snapshot state_;                // everything but configured, linked, pending, busyForMs, which are derived
++};
++
++} // namespace apertar
+-- 
+2.50.1 (Apple Git-155)
+

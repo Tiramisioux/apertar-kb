@@ -1,0 +1,107 @@
+From 3739b2861df8ed621b3a08d774ddc0c610dd1b26 Mon Sep 17 00:00:00 2001
+From: Patrik Eriksson <74836180+Tiramisioux@users.noreply.github.com>
+Date: Wed, 11 Nov 2026 21:59:53 +0100
+Subject: [PATCH 2/3] ui: read previewWipe, previewStack and previewOpacity
+
+Why: Core owns the wipe, stack, opacity and direction of the HDMI single view
+(set_preview_source) and writes them to UI.conf; the monitor window has to
+follow the file.
+What: SettingsBridge gets read-only previewWipe (0..100, default 0),
+previewWipeVertical (UI.conf previewWipeDirection, "Vertical" in any case,
+otherwise horizontal), previewStack (default false) and previewOpacity
+(0..100, default 50), reloaded in reloadDualSensorSettings(). Values are
+clamped; the UI never writes them.
+
+Tested: desk only
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+---
+ src/SettingsBridge.cpp | 23 +++++++++++++++++++++++
+ src/SettingsBridge.hpp | 16 ++++++++++++++++
+ 2 files changed, 39 insertions(+)
+
+diff --git a/src/SettingsBridge.cpp b/src/SettingsBridge.cpp
+index cdbd678..cbe3ace 100644
+--- a/src/SettingsBridge.cpp
++++ b/src/SettingsBridge.cpp
+@@ -645,6 +645,29 @@ void SettingsBridge::reloadDualSensorSettings()
+         m_recordCamerasSetting = normalizedMode;
+         emit recordCamerasSettingChanged();
+     }
++
++    // Wipe and stack (A5), written by Core through set_preview_source wipe/stack/opacity/direction.
++    const int wipe = std::clamp(m_settings.value(QStringLiteral("previewWipe"), 0).toInt(), 0, 100);
++    if (m_previewWipe != wipe) {
++        m_previewWipe = wipe;
++        emit previewWipeChanged();
++    }
++    const bool vertical = m_settings.value(QStringLiteral("previewWipeDirection"), QStringLiteral("Horizontal"))
++                              .toString().trimmed().compare(QStringLiteral("Vertical"), Qt::CaseInsensitive) == 0;
++    if (m_previewWipeVertical != vertical) {
++        m_previewWipeVertical = vertical;
++        emit previewWipeVerticalChanged();
++    }
++    const bool stack = m_settings.value(QStringLiteral("previewStack"), false).toBool();
++    if (m_previewStack != stack) {
++        m_previewStack = stack;
++        emit previewStackChanged();
++    }
++    const int opacity = std::clamp(m_settings.value(QStringLiteral("previewOpacity"), 50).toInt(), 0, 100);
++    if (m_previewOpacity != opacity) {
++        m_previewOpacity = opacity;
++        emit previewOpacityChanged();
++    }
+ }
+ 
+ bool SettingsBridge::zebraEnabled() const
+diff --git a/src/SettingsBridge.hpp b/src/SettingsBridge.hpp
+index 94349e2..18fc914 100644
+--- a/src/SettingsBridge.hpp
++++ b/src/SettingsBridge.hpp
+@@ -51,6 +51,10 @@ class SettingsBridge : public QObject
+     Q_PROPERTY(QString cam1Settings READ cam1Settings NOTIFY cam1SettingsChanged)
+     // The shooting mode (UI.conf recordCameras): Both, Cam 0, Cam 1 or Follow preview.
+     Q_PROPERTY(QString recordCamerasSetting READ recordCamerasSetting NOTIFY recordCamerasSettingChanged)
++    Q_PROPERTY(int previewWipe READ previewWipe NOTIFY previewWipeChanged)
++    Q_PROPERTY(bool previewWipeVertical READ previewWipeVertical NOTIFY previewWipeVerticalChanged)
++    Q_PROPERTY(bool previewStack READ previewStack NOTIFY previewStackChanged)
++    Q_PROPERTY(int previewOpacity READ previewOpacity NOTIFY previewOpacityChanged)
+     Q_PROPERTY(QString externalMonitorInfoOverlay READ externalMonitorInfoOverlay WRITE setExternalMonitorInfoOverlay NOTIFY externalMonitorInfoOverlayChanged)
+     Q_PROPERTY(QString externalMonitorOrientation READ externalMonitorOrientation WRITE setExternalMonitorOrientation NOTIFY externalMonitorOrientationChanged)
+     Q_PROPERTY(bool dateTimeOverlayEnabled READ dateTimeOverlayEnabled WRITE setDateTimeOverlayEnabled NOTIFY dateTimeOverlayEnabledChanged)
+@@ -195,6 +199,10 @@ public:
+     QString previewSource() const { return m_previewSource; }
+     QString cam1Settings() const { return m_cam1Settings; }
+     QString recordCamerasSetting() const { return m_recordCamerasSetting; }
++    int previewWipe() const { return m_previewWipe; }
++    bool previewWipeVertical() const { return m_previewWipeVertical; }
++    bool previewStack() const { return m_previewStack; }
++    int previewOpacity() const { return m_previewOpacity; }
+     void setExternalMonitorMode(const QString &value);
+ 
+     QString externalMonitorInfoOverlay() const;
+@@ -374,6 +382,10 @@ signals:
+     void previewSourceChanged();
+     void cam1SettingsChanged();
+     void recordCamerasSettingChanged();
++    void previewWipeChanged();
++    void previewWipeVerticalChanged();
++    void previewStackChanged();
++    void previewOpacityChanged();
+     void externalMonitorInfoOverlayChanged();
+     void externalMonitorOrientationChanged();
+     void dateTimeOverlayEnabledChanged();
+@@ -491,6 +503,10 @@ private:
+     QString m_previewSource = QStringLiteral("Both");
+     QString m_cam1Settings = QStringLiteral("unison");
+     QString m_recordCamerasSetting = QStringLiteral("Both");
++    int m_previewWipe = 0;
++    bool m_previewWipeVertical = false;
++    bool m_previewStack = false;
++    int m_previewOpacity = 50;
+     QString m_externalMonitorInfoOverlay = "On";
+     QString m_externalMonitorOrientation = "Landscape";
+     bool m_dateTimeOverlayEnabled = false;
+-- 
+2.50.1 (Apple Git-155)
+

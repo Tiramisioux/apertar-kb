@@ -1,0 +1,161 @@
+From ee84152e8d97fa445158b46e13d3f6dde0e7ee6f Mon Sep 17 00:00:00 2001
+From: Patrik Eriksson <74836180+Tiramisioux@users.noreply.github.com>
+Date: Wed, 11 Nov 2026 21:40:29 +0100
+Subject: [PATCH 6/7] qml: dim REMAINING under the PiP inset; time left from
+ summed rates
+
+Why: the User wants the whole REMAINING label dimmed while a PiP inset
+shows, and is fine with the inset covering part of it (so it does not move,
+unlike section 5.2). Section 6.4 makes time left one value from the summed
+data rates.
+What: in PiP the REMAINING column gets opacity 0.5 (heading and minutes
+together); other layouts are unchanged. MediaStatusBridge gets
+setCameraRates: free space over cam0's rate (if in the take) plus cam1's
+frame size (cam0's scaled by pixels and bit depth) times cam1's fps.
+main.cpp feeds it from the control bridge's record_cameras and cam1 settings.
+
+Tested: desk only
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ qml/ExternalMonitorWindow.qml |  3 +++
+ src/MediaStatusBridge.cpp     | 23 +++++++++++++++++++--
+ src/MediaStatusBridge.hpp     |  9 ++++++++
+ src/main.cpp                  | 39 +++++++++++++++++++++++++++++++++++
+ 4 files changed, 72 insertions(+), 2 deletions(-)
+
+diff --git a/qml/ExternalMonitorWindow.qml b/qml/ExternalMonitorWindow.qml
+index 8c16a06..245e1de 100644
+--- a/qml/ExternalMonitorWindow.qml
++++ b/qml/ExternalMonitorWindow.qml
+@@ -1892,6 +1892,9 @@ Window {
+             id: remainingColumn
+             anchors.right: parent.right
+             anchors.bottom: parent.bottom
++            // With a PiP inset shown the whole label (heading and minutes together) is dimmed and stays in place;
++            // the inset may cover part of it (the User's choice). Every other layout is as before.
++            opacity: root.layoutKind === "pip" ? 0.5 : 1.0
+             width: Math.max(remainingLabelItem.width, remainingValueItem.width)
+             spacing: 2
+             layer.enabled: visible
+diff --git a/src/MediaStatusBridge.cpp b/src/MediaStatusBridge.cpp
+index f5a4b19..62ad48e 100644
+--- a/src/MediaStatusBridge.cpp
++++ b/src/MediaStatusBridge.cpp
+@@ -373,14 +373,33 @@ void MediaStatusBridge::setFps(double value)
+     recalculateRemaining();
+ }
+ 
++void MediaStatusBridge::setCameraRates(bool cam0InTake, bool cam1InTake, double cam1SizeScale, double cam1Fps)
++{
++    const double scale = cam1SizeScale > 0.0 ? cam1SizeScale : 1.0;
++    if (m_cam0InTake == cam0InTake && m_cam1InTake == cam1InTake
++            && qFuzzyCompare(m_cam1SizeScale, scale) && qFuzzyCompare(m_cam1Fps + 1.0, cam1Fps + 1.0)) {
++        return;
++    }
++    m_cam0InTake = cam0InTake;
++    m_cam1InTake = cam1InTake;
++    m_cam1SizeScale = scale;
++    m_cam1Fps = cam1Fps;
++    recalculateRemaining();
++}
++
+ void MediaStatusBridge::recalculateRemaining()
+ {
+     qint64 newRemainingSeconds = 0;
+     qulonglong newRemainingStills = 0;
+ 
+-    if (m_mediaMounted && m_frameSizeMB > 0.0 && m_fps > 0.0) {
++    if (m_mediaMounted && m_frameSizeMB > 0.0) {
+         const double freeMB = static_cast<double>(m_freeBytes) / (1024.0 * 1024.0);
+-        const double mbPerSecond = m_frameSizeMB * m_fps;
++        // Both Cores fill one drive, so the rates add (cam1's frame size scaled from cam0's).
++        double mbPerSecond = 0.0;
++        if (m_cam0InTake && m_fps > 0.0)
++            mbPerSecond += m_frameSizeMB * m_fps;
++        if (m_cam1InTake && m_cam1Fps > 0.0)
++            mbPerSecond += m_frameSizeMB * m_cam1SizeScale * m_cam1Fps;
+ 
+         if (mbPerSecond > 0.0)
+             newRemainingSeconds = static_cast<qint64>(freeMB / mbPerSecond);
+diff --git a/src/MediaStatusBridge.hpp b/src/MediaStatusBridge.hpp
+index 329b4fd..fbed436 100644
+--- a/src/MediaStatusBridge.hpp
++++ b/src/MediaStatusBridge.hpp
+@@ -53,6 +53,11 @@ public:
+     double fps() const { return m_fps; }
+     void setFps(double value);
+ 
++    // Time left is one value for the rig: free space over the summed data rates of the cameras in the
++    // take. cam1's frame is cam0's scaled by cam1SizeScale (pixels x bits), at cam1's own fps.
++    // The defaults (cam0 alone) are today's single-camera estimate.
++    void setCameraRates(bool cam0InTake, bool cam1InTake, double cam1SizeScale, double cam1Fps);
++
+     qulonglong freeBytes() const { return m_freeBytes; }
+     qulonglong totalBytes() const { return m_totalBytes; }
+     qint64 remainingSeconds() const { return m_remainingSeconds; }
+@@ -145,6 +150,10 @@ private:
+ 
+     double m_frameSizeMB = 5.3;   // editable later
+     double m_fps = 24.0;          // updated from QML
++    bool m_cam0InTake = true;
++    bool m_cam1InTake = false;
++    double m_cam1SizeScale = 1.0;
++    double m_cam1Fps = 0.0;
+     qulonglong m_freeBytes = 0;
+     qulonglong m_totalBytes = 0;
+     qint64 m_remainingSeconds = 0;
+diff --git a/src/main.cpp b/src/main.cpp
+index 71b0862..2eaad30 100644
+--- a/src/main.cpp
++++ b/src/main.cpp
+@@ -319,6 +319,45 @@ int main(int argc, char *argv[])
+ 
+     settings.setControlBridge(&apertarControlBridge);
+     monitorRuntimeBridge.setMediaBridge(&mediaBridge);
++    // T66: REMAINING counts the cameras in the take. cam1's frame is cam0's scaled by pixels and bit depth.
++    auto syncMediaRates = [&]() {
++        const QString recordCameras = apertarControlBridge.recordCameras();
++        const bool cam1InTake = apertarControlBridge.cam1Present()
++            && (recordCameras == QLatin1String("cam1") || recordCameras == QLatin1String("both"));
++        const bool cam0InTake = recordCameras != QLatin1String("cam1") && recordCameras != QLatin1String("none");
++        double scale = 1.0;
++        double fps1 = 0.0;
++        if (cam1InTake) {
++            const QVariantMap cam1 = apertarControlBridge.cam1Settings();
++            double w1 = cam1.value(QStringLiteral("width")).toDouble();
++            double h1 = cam1.value(QStringLiteral("height")).toDouble();
++            if (!(w1 > 0.0 && h1 > 0.0)) {
++                const QStringList parts = cam1.value(QStringLiteral("resolution")).toString().split(QLatin1Char('x'));
++                if (parts.size() == 2) {
++                    w1 = parts.at(0).toDouble();
++                    h1 = parts.at(1).toDouble();
++                }
++            }
++            const QStringList parts0 = apertarControlBridge.resolution().split(QLatin1Char('x'));
++            const double w0 = parts0.size() == 2 ? parts0.at(0).toDouble() : 0.0;
++            const double h0 = parts0.size() == 2 ? parts0.at(1).toDouble() : 0.0;
++            const double bits1 = cam1.value(QStringLiteral("raw_bit_depth")).toDouble();
++            const double bits0 = apertarControlBridge.rawBitDepth().section(QLatin1Char('-'), 0, 0).toDouble();
++            if (w1 > 0.0 && h1 > 0.0 && w0 > 0.0 && h0 > 0.0) {
++                scale = (w1 * h1) / (w0 * h0);
++                if (bits1 > 0.0 && bits0 > 0.0)
++                    scale *= bits1 / bits0;
++            }
++            fps1 = cam1.value(QStringLiteral("fps")).toDouble();
++        }
++        mediaBridge.setCameraRates(cam0InTake, cam1InTake, scale, fps1);
++    };
++    QObject::connect(&apertarControlBridge, &ApertarControlBridge::recordCamerasChanged, &mediaBridge, syncMediaRates);
++    QObject::connect(&apertarControlBridge, &ApertarControlBridge::cam1PresentChanged, &mediaBridge, syncMediaRates);
++    QObject::connect(&apertarControlBridge, &ApertarControlBridge::cam1SettingsChanged, &mediaBridge, syncMediaRates);
++    QObject::connect(&apertarControlBridge, &ApertarControlBridge::resolutionChanged, &mediaBridge, syncMediaRates);
++    QObject::connect(&apertarControlBridge, &ApertarControlBridge::rawBitDepthChanged, &mediaBridge, syncMediaRates);
++    syncMediaRates();
+     QObject::connect(&apertarControlBridge, &ApertarControlBridge::coreMediaStateChanged,
+                      &mediaBridge, &MediaStatusBridge::setCoreMediaState);
+     settings.setDefaultCameraControlsOpacity(displayConfig.controlsOpacity());
+-- 
+2.50.1 (Apple Git-155)
+

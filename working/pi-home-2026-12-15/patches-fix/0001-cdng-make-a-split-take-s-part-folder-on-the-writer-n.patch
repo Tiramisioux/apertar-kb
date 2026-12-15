@@ -1,0 +1,62 @@
+From 09243e522c93d231d0a5a81d7b9ef754fbd0a96b Mon Sep 17 00:00:00 2001
+From: Patrik Eriksson <74836180+Tiramisioux@users.noreply.github.com>
+Date: Tue, 10 Nov 2026 02:48:33 +0100
+Subject: [PATCH 1/2] cdng: make a split take's part folder on the writer, not
+ the copy worker
+
+Why: on SSD night 2 (2026-11-09, Samsung T7, exFAT over USB, 2K SDR 12-bit 32 fps) three frames were dropped
+in one second at frame 40,000, the start of part_008: the copy worker ran mkdir for the new part, the mkdir
+waited behind queued writes for >= 6 frame periods, the six held camera requests filled, and the next frames
+were refused (dropped_copy_slot=3). The copy path must not touch the file system.
+What: ensurePartFolder() moves from enqueue() (copy worker) to the DNG writer loop, just before the write. The
+set and the mutex still make each folder once; a writer that finds it made waits for that mkdir, and the queue
+absorbs a writer's wait. MLV is unchanged (its writer never splits).
+
+Tested: desk only
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ src/camera/CameraController.cpp | 13 ++++++++-----
+ 1 file changed, 8 insertions(+), 5 deletions(-)
+
+diff --git a/src/camera/CameraController.cpp b/src/camera/CameraController.cpp
+index feae182..097edc8 100644
+--- a/src/camera/CameraController.cpp
++++ b/src/camera/CameraController.cpp
+@@ -4960,9 +4960,12 @@ public:
+         expectedRawBufferSize_ = 0;
+     }
+ 
+-    // A split take: make part_<part> once, on the copy side, before its first frame is queued (several copy threads
+-    // may arrive here; the set and the mutex make each folder exactly once). A failed mkdir is logged; the writer's
+-    // open then fails and the take ends as on any write failure.
++    // A split take: make part_<part> once, on a writer thread, before the first frame of that part is written (several
++    // writers may arrive here; the set and the mutex make each folder exactly once, and a writer that finds the part
++    // already made waits for its mkdir to finish). Not on the copy side: a mkdir that waits behind queued writes on
++    // exFAT over USB held the copy worker for >= 6 frame periods and cost 3 copy-slot drops at frame 40,000 (SSD night 2,
++    // 2026-11-09). A writer that waits is absorbed by the queue. A failed mkdir is logged; the open then fails and the
++    // take ends as on any write failure.
+     void ensurePartFolder(uint64_t part)
+     {
+         std::lock_guard<std::mutex> partLock(partMutex_);
+@@ -4977,8 +4980,6 @@ public:
+                  RawFrameView frame,
+                  CdngEncoder::Metadata metadata)
+     {
+-        if (framesPerFolder_ > 0 && recordingFormat_ != RecordingFormat::Mlv)
+-            ensurePartFolder(framepath::partIndex(metadata.frameIndex, framesPerFolder_));
+         std::lock_guard<std::mutex> lock(mutex_);
+         if (stopping_ || workers_.empty())
+             return false;
+@@ -5283,6 +5284,8 @@ private:
+             const uint64_t cpuStartedUs = timeLossless ? currentThreadCpuTimeUs() : 0;
+             bool completed = false;
+             try {
++                if (framesPerFolder_ > 0)
++                    ensurePartFolder(framepath::partIndex(job.metadata.frameIndex, framesPerFolder_));
+                 if (lossyEncoder) {
+                     lossyEncoder->writeDngFile(job.path, job.frame, job.metadata);
+                     // The lossy writer stores asynchronously and only logged its
+-- 
+2.50.1 (Apple Git-155)
+

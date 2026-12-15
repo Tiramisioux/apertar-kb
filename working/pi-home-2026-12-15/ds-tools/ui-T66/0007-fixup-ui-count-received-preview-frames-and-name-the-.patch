@@ -1,0 +1,30 @@
+From cf829ee15076542e4a9d2ef4ab9444b57bd4b9c4 Mon Sep 17 00:00:00 2001
+From: Patrik Eriksson <74836180+Tiramisioux@users.noreply.github.com>
+Date: Wed, 11 Nov 2026 21:41:31 +0100
+Subject: [PATCH 7/7] fixup! ui: count received preview frames and name the
+ cam0 socket at every connect
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ src/ApertarPreviewSocketClient.cpp | 5 +++++
+ 1 file changed, 5 insertions(+)
+
+diff --git a/src/ApertarPreviewSocketClient.cpp b/src/ApertarPreviewSocketClient.cpp
+index 66d8f9b..bd6053d 100644
+--- a/src/ApertarPreviewSocketClient.cpp
++++ b/src/ApertarPreviewSocketClient.cpp
+@@ -52,6 +52,11 @@ bool ApertarPreviewSocketClient::connectToCore(const QString &socketPath)
+     closeSocket();
+     m_reconnectTimer.stop();
+     m_socketPath = socketPath;
++    // "No frame since it connected" (design 5.2) reads this counter, so a new connection starts it at 0.
++    if (m_framesReceived != 0) {
++        m_framesReceived = 0;
++        emit framesReceivedChanged();
++    }
+ 
+     const QByteArray pathBytes = socketPath.toUtf8();
+ 
+-- 
+2.50.1 (Apple Git-155)
+

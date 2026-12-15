@@ -1,0 +1,35 @@
+From 386a2315cbb74ea164d495b5ce2919559bad3cd3 Mon Sep 17 00:00:00 2001
+From: Patrik Eriksson <74836180+Tiramisioux@users.noreply.github.com>
+Date: Wed, 11 Nov 2026 22:46:35 +0100
+Subject: [PATCH 2/2] web: keep CAM1's picture shown while the preview is
+ processed
+
+Why: with preview processing on (a LUT, false colour and the like), the
+page hides every .preview-stream and draws cam0's processed picture on a
+canvas. CAM1's stream carries that class too, so its pane stayed black.
+Only cam0's stream is hidden now; CAM1's is shown unprocessed.
+
+Tested: desk only
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ src/web/WebControlPage.cpp | 3 ++-
+ 1 file changed, 2 insertions(+), 1 deletion(-)
+
+diff --git a/src/web/WebControlPage.cpp b/src/web/WebControlPage.cpp
+index 846e3bd..098a522 100644
+--- a/src/web/WebControlPage.cpp
++++ b/src/web/WebControlPage.cpp
+@@ -973,7 +973,8 @@ std::string_view webControlPageHtml()
+       display: block;
+     }
+ 
+-    .preview-stage.processed-active .preview-stream {
++    /* The canvas draws cam0's processed picture over cam0's stream; CAM1's stream is not processed and stays shown. */
++    .preview-stage.processed-active .preview-stream:not(.preview-stream-cam1) {
+       opacity: 0;
+     }
+ 
+-- 
+2.50.1 (Apple Git-155)
+

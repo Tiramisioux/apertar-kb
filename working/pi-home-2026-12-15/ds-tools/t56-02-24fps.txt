@@ -1,0 +1,12 @@
+wrote t56-02-24fps.csv
+frames: 7201
+intervals: 7200
+mean interval: 41663.965 us
+sigma (population): 131.648 us
+min: 36669 us   max: 41716 us
+outliers (|interval - mean| > 1000 us): 5
+  index 6684  timestamp_us 1662111199  interval 36672 us  (-4992.0 us from mean)
+  index 6757  timestamp_us 1665147940  interval 36676 us  (-4988.0 us from mean)
+  index 6830  timestamp_us 1668184680  interval 36672 us  (-4992.0 us from mean)
+  index 6903  timestamp_us 1671221422  interval 36678 us  (-4986.0 us from mean)
+  index 6976  timestamp_us 1674258159  interval 36669 us  (-4995.0 us from mean)

@@ -1,0 +1,60 @@
+[  2%] Building CXX object CMakeFiles/apertar-h264-libav.dir/src/video/LibavH264EncoderPlugin.cpp.o
+[  5%] Building CXX object CMakeFiles/apertar-core.dir/src/main.cpp.o
+[  7%] Building CXX object CMakeFiles/apertar-core.dir/src/ApertarCoreApp.cpp.o
+[ 10%] Linking CXX shared module apertar-h264-libav.so
+[ 10%] Built target apertar-h264-libav
+[ 12%] Building CXX object CMakeFiles/apertar-prores-libav.dir/src/prores/ProresPlugin.cpp.o
+[ 15%] Building CXX object CMakeFiles/apertar-prores-libav.dir/src/prores/ProresEncoder.cpp.o
+[ 17%] Building CXX object CMakeFiles/apertar-prores-libav.dir/src/prores/ProresColor.cpp.o
+[ 20%] Building CXX object CMakeFiles/apertar-prores-libav.dir/src/prores/ProresRepair.cpp.o
+/home/pi/ApertarCore-ds/src/ApertarCoreApp.cpp:4742:6: warning: ‘bool apertar::{anonymous}::convertPlanarYuv420ToRgb(const uint8_t*, uint32_t, const uint8_t*, uint32_t, const uint8_t*, uint32_t, uint32_t, uint32_t, std::vector<unsigned char>*)’ defined but not used [-Wunused-function]
+ 4742 | bool convertPlanarYuv420ToRgb(const uint8_t *yPlane,
+      |      ^~~~~~~~~~~~~~~~~~~~~~~~
+[ 23%] Linking CXX shared module apertar-prores-libav.so
+[ 23%] Built target apertar-prores-libav
+[ 25%] Building CXX object CMakeFiles/apertar-core.dir/src/audio/AudioRecordingSession.cpp.o
+[ 28%] Building CXX object CMakeFiles/apertar-core.dir/src/audio/TimestampedAudioCapture.cpp.o
+[ 30%] Building CXX object CMakeFiles/apertar-core.dir/src/camera/CameraController.cpp.o
+[ 33%] Building CXX object CMakeFiles/apertar-core.dir/src/cdng/CdngEncoder.cpp.o
+In file included from /home/pi/ApertarCore-ds/src/cdng/CdngEncoder.cpp:35:
+In function ‘uint16x8_t vld1q_u16(const uint16_t*)’,
+    inlined from ‘void apertar::{anonymous}::pack16ToDng12Row(const uint16_t*, uint8_t*, uint32_t)’ at /home/pi/ApertarCore-ds/src/cdng/CdngEncoder.cpp:593:40,
+    inlined from ‘void apertar::{anonymous}::unpackPispCompressedRowToPacked12(const uint8_t*, uint8_t*, uint32_t)’ at /home/pi/ApertarCore-ds/src/cdng/CdngEncoder.cpp:1017:25,
+    inlined from ‘void apertar::{anonymous}::writeDngRowBytes(const apertar::RawFrameView&, const apertar::CdngEncoder::EncodedRawLayout&, const uint8_t*, uint8_t*)’ at /home/pi/ApertarCore-ds/src/cdng/CdngEncoder.cpp:1160:46,
+    inlined from ‘bool apertar::CdngEncoder::writeRawPayload(int, const apertar::RawFrameView&, const EncodedRawLayout&) const’ at /home/pi/ApertarCore-ds/src/cdng/CdngEncoder.cpp:2021:29:
+/usr/lib/gcc/aarch64-linux-gnu/14/include/arm_neon.h:12816:39: warning: array subscript 1 is outside array bounds of ‘uint16_t [8]’ {aka ‘short unsigned int [8]’} [-Warray-bounds=]
+12816 |   return __builtin_aarch64_ld1v8hi_us (
+      |          ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+12817 |                                 (const __builtin_aarch64_simd_hi *) __a);
+      |                                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/pi/ApertarCore-ds/src/cdng/CdngEncoder.cpp: In member function ‘bool apertar::CdngEncoder::writeRawPayload(int, const apertar::RawFrameView&, const EncodedRawLayout&) const’:
+/home/pi/ApertarCore-ds/src/cdng/CdngEncoder.cpp:1007:18: note: at offset 16 into object ‘working’ of size 16
+ 1007 |         uint16_t working[8]{};
+      |                  ^~~~~~~
+[ 35%] Building CXX object CMakeFiles/apertar-core.dir/src/cdng/LosslessJpegEncoder.cpp.o
+[ 38%] Building CXX object CMakeFiles/apertar-core.dir/src/playback/PlaybackFrames.cpp.o
+[ 41%] Building C object CMakeFiles/apertar-core.dir/third_party/liblj92/lj92.c.o
+[ 43%] Building CXX object CMakeFiles/apertar-core.dir/src/color/ColorProfileConfig.cpp.o
+[ 46%] Building CXX object CMakeFiles/apertar-core.dir/src/color/ProresIspProfile.cpp.o
+[ 48%] Building CXX object CMakeFiles/apertar-core.dir/src/lossydng/LossyDngEncoder.cpp.o
+[ 51%] Building CXX object CMakeFiles/apertar-core.dir/src/prores/ProresRecorder.cpp.o
+[ 53%] Building CXX object CMakeFiles/apertar-core.dir/src/mlv/MlvEncoder.cpp.o
+[ 56%] Building CXX object CMakeFiles/apertar-core.dir/src/video/LibavH264EncoderClient.cpp.o
+[ 58%] Building CXX object CMakeFiles/apertar-core.dir/src/hardware/GpioInput.cpp.o
+[ 61%] Building CXX object CMakeFiles/apertar-core.dir/src/hardware/StandbyPowerButtonInput.cpp.o
+[ 64%] Building CXX object CMakeFiles/apertar-core.dir/src/hardware/HardwareScriptRunner.cpp.o
+[ 66%] Building CXX object CMakeFiles/apertar-core.dir/src/hardware/GroveAnalogInput.cpp.o
+[ 69%] Building CXX object CMakeFiles/apertar-core.dir/src/hardware/Mpu6050RecordingSession.cpp.o
+[ 71%] Building CXX object CMakeFiles/apertar-core.dir/src/hardware/NeoRotary4Input.cpp.o
+[ 74%] Building CXX object CMakeFiles/apertar-core.dir/src/hardware/Pcf8574Input.cpp.o
+[ 76%] Building CXX object CMakeFiles/apertar-core.dir/src/hardware/RecordingIndicatorOutput.cpp.o
+[ 79%] Building CXX object CMakeFiles/apertar-core.dir/src/hardware/TriggerOutput.cpp.o
+[ 82%] Building CXX object CMakeFiles/apertar-core.dir/src/hardware/HardwareConfigStore.cpp.o
+[ 84%] Building CXX object CMakeFiles/apertar-core.dir/src/hardware/GpioChipInfo.cpp.o
+[ 87%] Building CXX object CMakeFiles/apertar-core.dir/src/hardware/I2cProbe.cpp.o
+[ 89%] Building CXX object CMakeFiles/apertar-core.dir/src/ipc/ControlProtocol.cpp.o
+[ 92%] Building CXX object CMakeFiles/apertar-core.dir/src/ipc/ControlServer.cpp.o
+[ 94%] Building CXX object CMakeFiles/apertar-core.dir/src/web/WebControlPage.cpp.o
+[ 97%] Building CXX object CMakeFiles/apertar-core.dir/src/web/WebServer.cpp.o
+[100%] Linking CXX executable apertar-core
+[100%] Built target apertar-core

@@ -1,0 +1,263 @@
+From cdd038e2aeb34d845ae5d8124148d30d97e443df Mon Sep 17 00:00:00 2001
+From: Patrik Eriksson <74836180+Tiramisioux@users.noreply.github.com>
+Date: Wed, 11 Nov 2026 19:48:50 +0100
+Subject: [PATCH 3/3] web: the media card's write rate and temperature in the
+ System card
+
+Why: User wants the CFexpress card's throughput and temperature beside
+CPU, power and space in the WebUI's System card, when a card is used.
+What: with NVMe media, /api/state's system object gains
+media_card_label (CFE with the [cfexpress_hat] section, else NVMe),
+media_write_mb_s (the block layer's sectors-written counter over the
+time between reads, at least 0.5 s), media_write_percent and
+media_write_label (against the last speed test, when there is one), and
+media_temp_c, media_temp_percent and media_temp_label (the controller's
+hwmon Composite temperature against its max and crit). The temperature
+read is an NVMe admin command (the SMART log), so it runs at most every
+10 s; the rate is a plain sysfs read. Two System cards show them, hidden
+with other media.
+
+Tested: desk only (node --check on the page script)
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ src/ApertarCoreApp.cpp     | 118 +++++++++++++++++++++++++++++++++++++
+ src/ApertarCoreApp.hpp     |  11 ++++
+ src/web/WebControlPage.cpp |  49 +++++++++++++++
+ 3 files changed, 178 insertions(+)
+
+diff --git a/src/ApertarCoreApp.cpp b/src/ApertarCoreApp.cpp
+index 49842c5..f62160c 100644
+--- a/src/ApertarCoreApp.cpp
++++ b/src/ApertarCoreApp.cpp
+@@ -5562,6 +5562,56 @@ std::optional<double> readCpuTemperatureC()
+     return static_cast<double>(*milliDegrees) / 1000.0;
+ }
+ 
++// The NVMe controller of a media partition: /dev/nvme0n1p2 -> nvme0; "" when the device is not NVMe.
++std::string nvmeControllerOfDevice(const std::string &devicePath)
++{
++    const std::string prefix = "/dev/nvme";
++    if (devicePath.rfind(prefix, 0) != 0)
++        return {};
++    size_t end = prefix.size();
++    while (end < devicePath.size() && std::isdigit(static_cast<unsigned char>(devicePath[end])))
++        ++end;
++    if (end == prefix.size() || end >= devicePath.size() || devicePath[end] != 'n')
++        return {};
++    return devicePath.substr(5, end - 5);
++}
++
++// Sectors (512 bytes) written to a block device since boot: field 7 of /sys/class/block/<name>/stat.
++std::optional<uint64_t> readBlockSectorsWritten(const std::string &devicePath)
++{
++    const std::string name = std::filesystem::path(devicePath).filename().string();
++    if (name.empty())
++        return std::nullopt;
++    std::ifstream input("/sys/class/block/" + name + "/stat");
++    uint64_t field = 0;
++    for (int index = 0; index < 7; ++index) {
++        if (!(input >> field))
++            return std::nullopt;
++    }
++    return field;
++}
++
++// The controller's hwmon directory (/sys/class/nvme/nvme0/hwmon1), "" when the kernel has none.
++std::filesystem::path nvmeHwmonDirectory(const std::string &controller)
++{
++    std::error_code ec;
++    for (const auto &entry : std::filesystem::directory_iterator("/sys/class/nvme/" + controller, ec)) {
++        if (ec)
++            break;
++        if (entry.path().filename().string().rfind("hwmon", 0) == 0)
++            return entry.path();
++    }
++    return {};
++}
++
++std::optional<double> readMilliDegreesC(const std::filesystem::path &path)
++{
++    const auto milliDegrees = readLongLongFile(path);
++    if (!milliDegrees)
++        return std::nullopt;
++    return static_cast<double>(*milliDegrees) / 1000.0;
++}
++
+ std::optional<std::pair<uint64_t, uint64_t>> readCpuTicks()
+ {
+     std::ifstream input("/proc/stat");
+@@ -9392,6 +9442,67 @@ std::string ApertarCoreApp::buildWebStateJson() const
+         cpuSampleValid_ = true;
+     }
+ 
++    // The card's write rate and temperature, when the media is NVMe (a CFexpress card in the hat, or an M.2 SSD). The
++    // rate comes from the block layer's counter (a sysfs read). The temperature read is an NVMe admin command (the
++    // drive's SMART log), so it runs at most every 10 s.
++    std::optional<double> mediaWriteMBps;
++    std::optional<double> mediaTempC;
++    std::optional<double> mediaTempMaxC;
++    std::optional<double> mediaTempCritC;
++    std::string mediaCardLabel;
++    if (const std::string controller = mediaMounted ? nvmeControllerOfDevice(mediaSnap.device) : std::string();
++        !controller.empty()) {
++        const auto now = std::chrono::steady_clock::now();
++        const auto sectors = readBlockSectorsWritten(mediaSnap.device);
++        std::lock_guard<std::mutex> lock(telemetryMutex_);
++        if (mediaStatDevice_ != mediaSnap.device) {
++            mediaStatDevice_ = mediaSnap.device;
++            mediaStatValid_ = false;
++            mediaWriteMBps_.reset();
++            mediaTempAt_ = {};
++        }
++        if (sectors) {
++            const double seconds = std::chrono::duration<double>(now - lastMediaStatAt_).count();
++            if (!mediaStatValid_ || *sectors < lastMediaSectorsWritten_) {
++                lastMediaSectorsWritten_ = *sectors;
++                lastMediaStatAt_ = now;
++                mediaStatValid_ = true;
++            } else if (seconds >= 0.5) {
++                mediaWriteMBps_ = static_cast<double>(*sectors - lastMediaSectorsWritten_) * 512.0 / 1e6 / seconds;
++                lastMediaSectorsWritten_ = *sectors;
++                lastMediaStatAt_ = now;
++            }
++        }
++        if (mediaTempAt_ == std::chrono::steady_clock::time_point{} || now - mediaTempAt_ >= std::chrono::seconds(10)) {
++            mediaTempAt_ = now;
++            const std::filesystem::path hwmon = nvmeHwmonDirectory(controller);
++            mediaTempC_ = hwmon.empty() ? std::nullopt : readMilliDegreesC(hwmon / "temp1_input");
++            mediaTempMaxC_ = hwmon.empty() ? std::nullopt : readMilliDegreesC(hwmon / "temp1_max");
++            mediaTempCritC_ = hwmon.empty() ? std::nullopt : readMilliDegreesC(hwmon / "temp1_crit");
++            mediaCardLabel_ = loadCfeHatConfig().enabled ? "CFE" : "NVMe";
++        }
++        mediaWriteMBps = mediaWriteMBps_;
++        mediaTempC = mediaTempC_;
++        mediaTempMaxC = mediaTempMaxC_;
++        mediaTempCritC = mediaTempCritC_;
++        mediaCardLabel = mediaCardLabel_;
++    }
++    // The write bar is the rate against the last speed test on this media, when there is one.
++    std::optional<double> mediaWritePercent;
++    if (mediaWriteMBps && mediaSpeedLastWriteSpeedMBps > 0.0)
++        mediaWritePercent = std::clamp(*mediaWriteMBps / mediaSpeedLastWriteSpeedMBps * 100.0, 0.0, 100.0);
++    std::ostringstream mediaWriteLabel;
++    if (mediaSpeedLastWriteSpeedMBps > 0.0)
++        mediaWriteLabel << "Speed test " << std::llround(mediaSpeedLastWriteSpeedMBps) << " MB/s";
++    else
++        mediaWriteLabel << "To " << options_.mediaRoot;
++    std::optional<double> mediaTempPercent;
++    if (mediaTempC && mediaTempCritC && *mediaTempCritC > 0.0)
++        mediaTempPercent = std::clamp(*mediaTempC / *mediaTempCritC * 100.0, 0.0, 100.0);
++    const char *mediaTempLabel = !mediaTempC ? "Unavailable"
++        : (!mediaTempMaxC || *mediaTempC < *mediaTempMaxC) ? "Normal"
++        : (!mediaTempCritC || *mediaTempC < *mediaTempCritC) ? "Warm" : "Hot";
++
+     std::error_code spaceEc;
+     const std::filesystem::path existingMediaPath = mediaMounted
+         ? nearestExistingPath(options_.mediaRoot)
+@@ -9586,6 +9697,13 @@ std::string ApertarCoreApp::buildWebStateJson() const
+         << ",\"power_sensor_available\":"
+         << ((power.voltageV.has_value() || power.powerW.has_value() || power.capacityPercent.has_value() || power.currentA.has_value()) ? "true" : "false")
+         << ",\"media_free_bytes\":" << mediaFreeBytes
++        << ",\"media_card_label\":\"" << escapeJson(mediaCardLabel) << "\""
++        << ",\"media_write_mb_s\":" << jsonNumberOrNull(mediaWriteMBps, 1)
++        << ",\"media_write_percent\":" << jsonNumberOrNull(mediaWritePercent, 1)
++        << ",\"media_write_label\":\"" << escapeJson(mediaWriteLabel.str()) << "\"
++        << ",\"media_temp_c\":" << jsonNumberOrNull(mediaTempC, 1)
++        << ",\"media_temp_percent\":" << jsonNumberOrNull(mediaTempPercent, 1)
++        << ",\"media_temp_label\":\"" << mediaTempLabel << "\""
+         << mediaTrimStateJson()
+         << ",\"media_trim_enabled\":" << (mediaTrimSetting_.load() ? "true" : "false")
+         << ",\"media_trim_env_off\":" << (mediaTrimEnvOff() ? "true" : "false")
+diff --git a/src/ApertarCoreApp.hpp b/src/ApertarCoreApp.hpp
+index b97e2cf..7ffdf99 100644
+--- a/src/ApertarCoreApp.hpp
++++ b/src/ApertarCoreApp.hpp
+@@ -241,6 +241,17 @@ private:
+     mutable bool cpuSampleValid_ = false;
+     mutable uint64_t lastCpuIdleTicks_ = 0;
+     mutable uint64_t lastCpuTotalTicks_ = 0;
++    // The media card's write rate and temperature (NVMe only), under telemetryMutex_.
++    mutable std::string mediaStatDevice_;
++    mutable bool mediaStatValid_ = false;
++    mutable uint64_t lastMediaSectorsWritten_ = 0;
++    mutable std::chrono::steady_clock::time_point lastMediaStatAt_{};
++    mutable std::optional<double> mediaWriteMBps_;
++    mutable std::chrono::steady_clock::time_point mediaTempAt_{};
++    mutable std::optional<double> mediaTempC_;
++    mutable std::optional<double> mediaTempMaxC_;
++    mutable std::optional<double> mediaTempCritC_;
++    mutable std::string mediaCardLabel_;
+     bool recordingStartKnown_ = false;
+     std::chrono::steady_clock::time_point recordingStartedAt_{};
+ 
+diff --git a/src/web/WebControlPage.cpp b/src/web/WebControlPage.cpp
+index 72545ae..bb76385 100644
+--- a/src/web/WebControlPage.cpp
++++ b/src/web/WebControlPage.cpp
+@@ -4734,6 +4734,37 @@ std::string_view webControlPageHtml()
+                   <div class="progress-track"><div class="progress-fill" id="timeLeftProgress"></div></div>
+                 </div>
+               </div>
++
++              <!-- The media card's write rate and temperature: only when the media is NVMe (a CFexpress card, an M.2 SSD). -->
++              <div class="telemetry-card" id="cardWriteCard" hidden>
++                <div class="telemetry-inner">
++                  <div class="telemetry-top">
++                    <div class="section-icon">
++                      <img class="icon-image" src="/icons/media.png" alt="">
++                    </div>
++                    <span class="telemetry-progress-text" id="cardWriteProgressText">--%</span>
++                  </div>
++                  <div class="telemetry-value" id="cardWriteValue">--</div>
++                  <div class="telemetry-label" id="cardWriteLabel">CFE write</div>
++                  <div class="telemetry-sublabel" id="cardWriteSub">--</div>
++                  <div class="progress-track"><div class="progress-fill" id="cardWriteProgress"></div></div>
++                </div>
++              </div>
++
++              <div class="telemetry-card" id="cardTempCard" hidden>
++                <div class="telemetry-inner">
++                  <div class="telemetry-top">
++                    <div class="section-icon">
++                      <img class="icon-image" src="/icons/thermal.png" alt="">
++                    </div>
++                    <span class="telemetry-progress-text" id="cardTempProgressText">--%</span>
++                  </div>
++                  <div class="telemetry-value" id="cardTempValue">--</div>
++                  <div class="telemetry-label" id="cardTempLabel">CFE temp</div>
++                  <div class="telemetry-sublabel" id="cardTempSub">--</div>
++                  <div class="progress-track"><div class="progress-fill" id="cardTempProgress"></div></div>
++                </div>
++              </div>
+             </div>
+           </div>
+         </div>
+@@ -16703,6 +16734,24 @@ std::string_view webControlPageHtml()
+       );
+       setText("timeLeftLabel", mediaRemainingLabel);
+ 
++      // The media card (NVMe only): write rate and temperature, labelled CFE with the CFexpress hat, else NVMe.
++      const cardKind = hasMedia ? String(snapshot.system.media_card_label || "") : "";
++      const cardWriteCard = document.getElementById("cardWriteCard");
++      const cardTempCard = document.getElementById("cardTempCard");
++      if (cardWriteCard)
++        cardWriteCard.hidden = cardKind === "";
++      if (cardTempCard)
++        cardTempCard.hidden = cardKind === "";
++      if (cardKind !== "") {
++        const writeMBps = snapshot.system.media_write_mb_s;
++        setText("cardWriteLabel", cardKind + " write");
++        setText("cardTempLabel", cardKind + " temp");
++        setMetric("cardWrite", typeof writeMBps === "number" ? Math.round(writeMBps) + " MB/s" : "--",
++          snapshot.system.media_write_label || "", snapshot.system.media_write_percent);
++        setMetric("cardTemp", formatDegrees(snapshot.system.media_temp_c), snapshot.system.media_temp_label || "",
++          snapshot.system.media_temp_percent);
++      }
++
+       renderFavoritesPanel(snapshot);
+ 
+       setText("captureCodec", codecDisplayLabel(snapshot));
+-- 
+2.50.1 (Apple Git-155)
+

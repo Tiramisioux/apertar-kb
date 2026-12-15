@@ -1,0 +1,99 @@
+From cefa52ef6594457cc84b3d52d385c4e6bb65eaef Mon Sep 17 00:00:00 2001
+From: Patrik Eriksson <74836180+Tiramisioux@users.noreply.github.com>
+Date: Wed, 11 Nov 2026 21:44:16 +0100
+Subject: [PATCH 7/7] core: put the cam1 object and record_cameras in both
+ state bodies
+
+Why: the WebUI and the HDMI UI read cam1's state and what a REC press records
+from the primary's state (design 4.5, 8.1).
+What: get_state and /api/state gain cam1 {state, message,
+recording_dropped_frames, locked, skew_us, settings, sensor, sensor_mono} and the
+top-level record_cameras, built from the relay's snapshot with no lock of the
+primary's. Both are absent while cam1 is not configured. locked is false and
+skew_us 0 until the live skew exists.
+
+Tested: desk only
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+---
+ src/ApertarCoreApp.cpp | 43 +++++++++++++++++++++++++++++++++++++++++-
+ 1 file changed, 42 insertions(+), 1 deletion(-)
+
+diff --git a/src/ApertarCoreApp.cpp b/src/ApertarCoreApp.cpp
+index 2988cc5..a361a39 100644
+--- a/src/ApertarCoreApp.cpp
++++ b/src/ApertarCoreApp.cpp
+@@ -2230,6 +2230,44 @@ std::string dualSensorUiStateJson(const SharedUiSettingsSnapshot &ui)
+            + ",\"cam1_mode\":\"" + escapeJson(ui.cam1Mode) + "\"";
+ }
+ 
++// The `cam1` object and `record_cameras` for both state bodies (design 4.5), with a leading comma; "" when cam1 is not
++// configured, so a one-sensor rig, or the switch off, keeps today's state byte for byte. Reads the relay's snapshot
++// only: no commandMutex_, no controller accessor.
++std::string cam1StateMembers(const ControlClient &client, const SharedUiSettingsSnapshot &ui, bool cam0Recording)
++{
++    if (!client.configured())
++        return {};
++    const ControlClient::Snapshot cam1 = client.snapshot();
++    cam1state::RankInputs rank;
++    rank.linked = cam1.linked;
++    rank.lost = cam1.lost;
++    rank.sensorMissing = cam1.sensorMissing;
++    rank.recording = cam1.recording;
++    rank.writing = cam1.writing;
++    rank.refused = cam1.refused;
++    rank.standby = cam1.standby;
++    rank.pending = cam1.pending;
++    const std::string word = cam1state::word(rank);
++
++    cam1state::Cam1View view;
++    view.state = word;
++    view.message = cam1.message;
++    view.droppedFrames = cam1.droppedFrames;
++    view.settings = cam1.settings;
++    view.sensor = cam1.sensor;
++    view.sensorMono = cam1.sensorMono;   // locked false and skew_us 0 until the live skew exists (part 2)
++
++    cam1state::RecordCamerasInputs cameras;
++    cameras.recordCameras = ui.recordCameras;
++    cameras.previewSource = ui.previewSource;
++    cameras.hdmi1Source = ui.hdmi1Source;
++    cameras.soundRecorder = ui.soundRecorderEnabled;
++    cameras.cam0Recording = cam0Recording;
++    cameras.cam1State = word;
++    cameras.busyDropped = cam1.pending > 0 && cam1.busyForMs >= cam1state::kBusyDropMs;
++    return "," + cam1state::objectJson(view) + ",\"record_cameras\":\"" + cam1state::recordCamerasWord(cameras) + "\"";
++}
++
+ std::map<std::string, std::string> readSharedUiGeneralSettingsMap()
+ {
+     std::map<std::string, std::string> values;
+@@ -9923,6 +9961,7 @@ std::string ApertarCoreApp::buildWebStateJson() const
+         << ",\"external_monitor_enabled\":" << (uiSettings.externalMonitorEnabled ? "true" : "false")
+         << ",\"external_monitor_mode\":\"" << escapeJson(uiSettings.externalMonitorMode) << "\""
+         << "," << dualSensorUiStateJson(uiSettings)
++        << cam1StateMembers(cam1Client_, uiSettings, camera_.isRecording())
+         << ",\"external_monitor_info_overlay\":\"" << escapeJson(uiSettings.externalMonitorInfoOverlay) << "\""
+         << ",\"external_monitor_orientation\":\"" << escapeJson(uiSettings.externalMonitorOrientation) << "\""
+         << ",\"ui_orientation\":\"" << escapeJson(uiSettings.uiOrientation) << "\""
+@@ -13425,6 +13464,7 @@ std::string ApertarCoreApp::handleCommandLocal(const ControlCommand &command)
+         const auto mediaWrite = camera_.mediaWriteStatus();
+         // The watcher's latest probe; never touches the device.
+         const MediaSnapshot mediaState = mediaSnapshot();
++        const SharedUiSettingsSnapshot uiState = readSharedUiSettings();
+         const bool soundRecording = soundRecordingActive();
+         const bool recording = camera_.isRecording() || soundRecording;
+         // The lock's state as /api/state carries it (design §8.1): err_us is the last frame's grid error.
+@@ -13463,7 +13503,8 @@ std::string ApertarCoreApp::handleCommandLocal(const ControlCommand &command)
+              << clipMergeStateJson()
+              << "," << settingsBody(camera_.settings())
+              << clipMergeStateJson()
+-             << ",\"ui\":{" << dualSensorUiStateJson(readSharedUiSettings()) << "}";
++             << ",\"ui\":{" << dualSensorUiStateJson(uiState) << "}"
++             << cam1StateMembers(cam1Client_, uiState, camera_.isRecording());
+         return okReply(command.id, body.str());
+     }
+ 
+-- 
+2.50.1 (Apple Git-155)
+

@@ -1,0 +1,49 @@
+From 0d0848b96a1dc8351693c3bdaab0851f195c674e Mon Sep 17 00:00:00 2001
+From: Patrik Eriksson <74836180+Tiramisioux@users.noreply.github.com>
+Date: Wed, 11 Nov 2026 22:46:35 +0100
+Subject: [PATCH 1/2] web: send the wipe quietly, so REC does not blink during
+ a drag
+
+Why: each wipe send went through sendCommand, which re-renders the page
+twice and holds REC disabled while a command is in flight; at one send
+per 120 ms REC blinked while the User dragged the slider or the picture.
+The wipe now posts set_preview_source directly, as user_activity does;
+wipeUi holds its own state and follows the snapshot after the sends.
+
+Tested: desk only
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ src/web/WebControlPage.cpp | 9 +++++++--
+ 1 file changed, 7 insertions(+), 2 deletions(-)
+
+diff --git a/src/web/WebControlPage.cpp b/src/web/WebControlPage.cpp
+index fcfe7e3..846e3bd 100644
+--- a/src/web/WebControlPage.cpp
++++ b/src/web/WebControlPage.cpp
+@@ -15191,7 +15191,9 @@ std::string_view webControlPageHtml()
+         wipeUi.dir = ui.preview_wipe_direction;
+     }
+ 
+-    // At most one send per 120 ms, the latest values merged, so the HDMI follows a drag while it moves.
++    // At most one send per 120 ms, the latest values merged, so the HDMI follows a drag while it moves. A quiet POST, as
++    // user_activity's: sendCommand would re-render the page twice per send and hold REC disabled while each is in flight,
++    // so REC blinked during a drag. The wipe keeps its own state (wipeUi) and follows the snapshot once the sends settle.
+     function wipeSend(fields) {
+       Object.assign(wipeUi.pending, fields);
+       if (wipeUi.timer)
+@@ -15202,7 +15204,10 @@ std::string_view webControlPageHtml()
+         wipeUi.timer = 0;
+         wipeUi.holdUntil = performance.now() + 1500;
+         try {
+-          await sendCommand(body);
++          const response = await fetch("/api/command", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
++          const result = await response.json();
++          if (!result.ok)
++            showToast(result.error || "Command failed.", true);
+         } catch (error) {
+           showToast(error.message, true);
+         }
+-- 
+2.50.1 (Apple Git-155)
+

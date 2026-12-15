@@ -1,0 +1,207 @@
+From e91b6d27c7c032818abd71b3584c1bd472613c90 Mon Sep 17 00:00:00 2001
+From: Patrik Eriksson <74836180+Tiramisioux@users.noreply.github.com>
+Date: Wed, 11 Nov 2026 21:52:20 +0100
+Subject: [PATCH 2/4] rec: carry the slot timecode into the ProRes and H.264
+ encoders
+
+Why: the first-frame timecode of ProRes and H.264 must be the slot time
+plus tc_offset_us (design 6.3), so two Cores stamp the same slot alike.
+What: both plugin configs gain tcOffsetUs and the grid period (ABI 3);
+each encoder builds its RecordingClock from them; ProresRecorder and
+H264PreviewRecorder get setTimecodeSlot, called before startAtFolder.
+A zero period keeps today's timecode.
+
+Tested: desk only
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+---
+ src/camera/CameraController.cpp      | 6 ++++++
+ src/prores/ProresEncoder.cpp         | 1 +
+ src/prores/ProresEncoder.hpp         | 5 +++++
+ src/prores/ProresPlugin.cpp          | 3 +++
+ src/prores/ProresPluginApi.hpp       | 6 +++++-
+ src/prores/ProresRecorder.cpp        | 3 ++-
+ src/prores/ProresRecorder.hpp        | 4 ++++
+ src/video/LibavH264EncoderPlugin.cpp | 1 +
+ src/video/LibavH264PluginApi.hpp     | 7 ++++++-
+ 9 files changed, 33 insertions(+), 3 deletions(-)
+
+diff --git a/src/camera/CameraController.cpp b/src/camera/CameraController.cpp
+index 97ad9a0..35b9f98 100644
+--- a/src/camera/CameraController.cpp
++++ b/src/camera/CameraController.cpp
+@@ -5839,6 +5839,8 @@ public:
+         stop();
+     }
+ 
++    void setTimecodeSlot(const TimecodeSlot &slot) { timecodeSlot_ = slot; }
++
+     bool startAtFolder(const std::filesystem::path &folderPath,
+                        const CaptureSettings &settings,
+                        uint32_t width,
+@@ -6433,6 +6435,9 @@ private:
+         config.height = height_;
+         config.fps = fps_;
+         config.freeRunTimecode = freeRunTimecode_;
++        config.tcOffsetUs = timecodeSlot_.offsetUs;
++        config.tcPeriodNum = timecodeSlot_.periodNum;
++        config.tcPeriodDen = timecodeSlot_.periodDen;
+         return libavEncoder_.open(config, error);
+     }
+ 
+@@ -6867,6 +6872,7 @@ private:
+     RecordingFailure failure_;
+     std::function<void(int64_t)> frameWritten_;
+     bool freeRunTimecode_ = false;
++    TimecodeSlot timecodeSlot_;   // the take's slot timecode (design 6.3); set before startAtFolder
+     bool copyingDone_ = false;
+     std::atomic<bool> finalizing_{false};
+     std::atomic<bool> active_{false};
+diff --git a/src/prores/ProresEncoder.cpp b/src/prores/ProresEncoder.cpp
+index afdd81a..e8643d0 100644
+--- a/src/prores/ProresEncoder.cpp
++++ b/src/prores/ProresEncoder.cpp
+@@ -840,6 +840,7 @@ unsigned ProresEncoder::inFlightFrames()
+ ProresEncoder::ProresEncoder(const Config &config) : impl_(new Impl)
+ {
+     impl_->cfg = config;
++    impl_->recordingClock = RecordingClock(TimecodeSlot{config.tcOffsetUs, config.tcPeriodNum, config.tcPeriodDen});
+     switch (config.transfer) {
+     case ProresTransfer::Display:
+         impl_->useLut = false;
+diff --git a/src/prores/ProresEncoder.hpp b/src/prores/ProresEncoder.hpp
+index b600e55..40b90ae 100644
+--- a/src/prores/ProresEncoder.hpp
++++ b/src/prores/ProresEncoder.hpp
+@@ -110,6 +110,11 @@ public:
+         uint32_t height = 2160;
+         double fps = 30.0;
+         std::string timecode;
++        /* A take that starts on a slot (design 6.3): "@capture" stamps the slot time plus tcOffsetUs. The period is
++         * tcPeriodDen / tcPeriodNum seconds; tcPeriodNum 0 = no slots. */
++        int64_t tcOffsetUs = 0;
++        int64_t tcPeriodNum = 0;
++        int64_t tcPeriodDen = 0;
+         /* Frame threads. prores_aw implements ONLY frame threading -- slice
+          * threading is accepted and silently does nothing (measured: 89.5
+          * ms/frame at 1..4 slice threads, unchanged). Frame threading costs
+diff --git a/src/prores/ProresPlugin.cpp b/src/prores/ProresPlugin.cpp
+index 9a46e5c..0696fe4 100644
+--- a/src/prores/ProresPlugin.cpp
++++ b/src/prores/ProresPlugin.cpp
+@@ -24,6 +24,9 @@ extern "C" void *apertar_prores_create(const ApertarProresConfig *cfg, char *err
+         config.transfer = apertar::ProresTransfer::Display;
+         config.colorProfile = static_cast<apertar::ProresColorProfile>(cfg->colorProfile);
+         config.timecode = cfg->timecode ? cfg->timecode : "";
++        config.tcOffsetUs = cfg->tcOffsetUs;
++        config.tcPeriodNum = cfg->tcPeriodNum;
++        config.tcPeriodDen = cfg->tcPeriodDen;
+         auto encoder = std::make_unique<apertar::ProresEncoder>(config);
+         std::string why;
+         if (!encoder->openClip(cfg->path, &why)) throw std::runtime_error(why);
+diff --git a/src/prores/ProresPluginApi.hpp b/src/prores/ProresPluginApi.hpp
+index a3adfd2..f217132 100644
+--- a/src/prores/ProresPluginApi.hpp
++++ b/src/prores/ProresPluginApi.hpp
+@@ -2,7 +2,7 @@
+ #include <cstddef>
+ #include <cstdint>
+ 
+-inline constexpr unsigned kApertarProresAbi = 2;
++inline constexpr unsigned kApertarProresAbi = 3;
+ struct ApertarProresConfig {
+     const char *path;
+     const char *timecode;
+@@ -10,6 +10,10 @@ struct ApertarProresConfig {
+     double fps;
+     unsigned profile, threads;
+     unsigned colorProfile;
++    /* ABI 3: a take that starts on a slot (design 6.3) stamps its first-frame timecode with the slot time plus
++     * tcOffsetUs. tcPeriodNum / tcPeriodDen = recordingFrameRate(fps); 0 = no slots, the timecode as before. */
++    int64_t tcOffsetUs;
++    int64_t tcPeriodNum, tcPeriodDen;
+ };
+ struct ApertarProresFrame {
+     const uint8_t *data;
+diff --git a/src/prores/ProresRecorder.cpp b/src/prores/ProresRecorder.cpp
+index 425651a..206a2eb 100644
+--- a/src/prores/ProresRecorder.cpp
++++ b/src/prores/ProresRecorder.cpp
+@@ -76,7 +76,8 @@ bool ProresRecorder::startAtFolder(const std::filesystem::path &folder, const Ca
+         std::snprintf(tc, sizeof(tc), "@capture");
+     }
+     ApertarProresConfig cfg{path.c_str(), tc, width, height, settings.fps, profile, threads,
+-                           static_cast<unsigned>(settings.proresColorProfile)};
++                           static_cast<unsigned>(settings.proresColorProfile),
++                           timecodeSlot_.offsetUs, timecodeSlot_.periodNum, timecodeSlot_.periodDen};
+     std::array<char, 512> why{};
+     encoder_ = create_(&cfg, why.data(), why.size());
+     if (!encoder_) { setError(error, why.data()); return false; }
+diff --git a/src/prores/ProresRecorder.hpp b/src/prores/ProresRecorder.hpp
+index 818c160..9e38d4e 100644
+--- a/src/prores/ProresRecorder.hpp
++++ b/src/prores/ProresRecorder.hpp
+@@ -2,6 +2,7 @@
+ #include "ProresPluginApi.hpp"
+ #include "util/RecordingFailure.hpp"
+ #include "util/RecordingDropWarning.hpp"
++#include "audio/RecordingClock.hpp"
+ #include <apertar/core/Types.hpp>
+ #include <atomic>
+ #include <condition_variable>
+@@ -20,6 +21,8 @@ public:
+     bool startAtFolder(const std::filesystem::path &, const CaptureSettings &, uint32_t, uint32_t, std::string *, size_t cameraBuffers = 12);
+     bool enqueueFrame(const uint8_t *, size_t, uint32_t, uint32_t, uint32_t, int64_t, std::function<void()>);
+     void stop();
++    // The next take's slot timecode (design 6.3), set before startAtFolder; a default value = no slots.
++    void setTimecodeSlot(const TimecodeSlot &slot) { timecodeSlot_ = slot; }
+     bool active() const { return accepting_.load(std::memory_order_acquire); }
+     std::string error() const { return failure_.message(); }
+ private:
+@@ -46,5 +49,6 @@ private:
+     uint64_t submitted_ = 0, written_ = 0, dropped_ = 0, failures_ = 0;
+     size_t peak_ = 0;
+     size_t queueCapacity_ = 2;
++    TimecodeSlot timecodeSlot_;
+ };
+ }
+diff --git a/src/video/LibavH264EncoderPlugin.cpp b/src/video/LibavH264EncoderPlugin.cpp
+index cd86adf..97f97bf 100644
+--- a/src/video/LibavH264EncoderPlugin.cpp
++++ b/src/video/LibavH264EncoderPlugin.cpp
+@@ -95,6 +95,7 @@ public:
+     bool open(const ApertarLibavH264Config &config, std::string *error)
+     {
+         freeRunTimecode_ = config.freeRunTimecode;
++        clock_ = apertar::RecordingClock(apertar::TimecodeSlot{config.tcOffsetUs, config.tcPeriodNum, config.tcPeriodDen});
+         fps_ = apertar::recordingFps(config.fps);
+         if (config.abiVersion != kApertarLibavH264PluginAbi
+             || !config.outputPath || !config.encoder
+diff --git a/src/video/LibavH264PluginApi.hpp b/src/video/LibavH264PluginApi.hpp
+index ad7b208..6fcc57f 100644
+--- a/src/video/LibavH264PluginApi.hpp
++++ b/src/video/LibavH264PluginApi.hpp
+@@ -3,7 +3,7 @@
+ #include <cstddef>
+ #include <cstdint>
+ 
+-constexpr uint32_t kApertarLibavH264PluginAbi = 2;
++constexpr uint32_t kApertarLibavH264PluginAbi = 3;
+ 
+ struct ApertarLibavH264Config {
+     uint32_t abiVersion = kApertarLibavH264PluginAbi;
+@@ -22,6 +22,11 @@ struct ApertarLibavH264Config {
+     uint32_t height = 0;
+     double fps = 0.0;
+     bool freeRunTimecode = false;
++    // ABI 3: a take that starts on a slot (design 6.3) stamps its first-frame timecode with the slot time plus
++    // tcOffsetUs; the period is tcPeriodDen / tcPeriodNum seconds. tcPeriodNum 0 = no slots, the timecode as before.
++    int64_t tcOffsetUs = 0;
++    int64_t tcPeriodNum = 0;
++    int64_t tcPeriodDen = 0;
+ };
+ 
+ using ApertarLibavH264Handle = void *;
+-- 
+2.50.1 (Apple Git-155)
+

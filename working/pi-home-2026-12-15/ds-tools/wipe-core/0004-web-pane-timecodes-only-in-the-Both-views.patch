@@ -1,0 +1,30 @@
+From c5d886d78176b4e61c4f1319f88b882dc3de4320 Mon Sep 17 00:00:00 2001
+From: Patrik Eriksson <74836180+Tiramisioux@users.noreply.github.com>
+Date: Wed, 11 Nov 2026 22:02:30 +0100
+Subject: [PATCH 4/4] web: pane timecodes only in the Both views
+
+Why: in Cam 0, Cam 1 and PiP the pane timecode sat under the card's own one.
+
+Tested: desk (CDP render)
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ src/web/WebControlPage.cpp | 2 ++
+ 1 file changed, 2 insertions(+)
+
+diff --git a/src/web/WebControlPage.cpp b/src/web/WebControlPage.cpp
+index 22741af..c67d0f7 100644
+--- a/src/web/WebControlPage.cpp
++++ b/src/web/WebControlPage.cpp
+@@ -787,6 +787,8 @@ std::string_view webControlPageHtml()
+     .preview-stage.dual.view-pip0 .pane-tc.p1,
+     .preview-stage.dual.view-pip1 .pane-tc.p0 { font-size: 11px; padding: 1px 6px; }
+     .preview-stage.dual.photo .pane-tc { display: none; }
++    /* One picture on the stage (Cam 0, Cam 1, PiP): the card's own timecode is the one; pane timecodes are for Both. */
++    .preview-stage.dual:not(.view-both):not(.view-bothleft) .pane-tc { display: none; }
+ 
+     /* Both views: a REC button on each pane. While the take (or the next one) is both cameras, the two are linked: one
+        press starts or stops both, and a LINKED tag joins them; otherwise each records its own camera. The card's
+-- 
+2.50.1 (Apple Git-155)
+

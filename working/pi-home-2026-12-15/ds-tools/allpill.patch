@@ -1,0 +1,35 @@
+From df682950fdb7d9146956d7e401abd4aab251ec90 Mon Sep 17 00:00:00 2001
+From: Patrik Eriksson <74836180+Tiramisioux@users.noreply.github.com>
+Date: Wed, 11 Nov 2026 20:24:50 +0100
+Subject: [PATCH] fixup! web: save the activated sensor modes aspect filter on
+ the camera
+
+The All pill was never lit: the per-pill toggle after buildOptionButtons
+cleared it, so with no ratio chosen no pill was white.
+
+Tested: pi (apertar.local) headless WebUI, All lit after a click
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ src/web/WebControlPage.cpp | 4 +++-
+ 1 file changed, 3 insertions(+), 1 deletion(-)
+
+diff --git a/src/web/WebControlPage.cpp b/src/web/WebControlPage.cpp
+index 8180989..397eec6 100644
+--- a/src/web/WebControlPage.cpp
++++ b/src/web/WebControlPage.cpp
+@@ -8421,8 +8421,10 @@ std::string_view webControlPageHtml()
+           else
+             setLadderAspects(state.ladderAspects.concat([value]));
+         });
++      // All is lit when no offered ratio is chosen; a ratio pill when it is one of the chosen.
+       Array.from(filters.children).forEach((button, index) =>
+-        button.classList.toggle("active", index > 0 && shownAspects.includes(aspectOptions[index].value)));
++        button.classList.toggle("active", index === 0 ? shownAspects.length === 0
++          : shownAspects.includes(aspectOptions[index].value)));
+ 
+       const groups = document.getElementById("settingsSensorModeGroups");
+       groups.innerHTML = "";
+-- 
+2.50.1 (Apple Git-155)
+

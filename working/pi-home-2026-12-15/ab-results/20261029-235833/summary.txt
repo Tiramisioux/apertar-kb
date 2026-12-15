@@ -1,0 +1,5 @@
+commit on the Pi: a40112a web: the clip browser says Loading while the list and thumbnails load
+binary: 2026-10-30_01:05:57
+/dev/nvme0n1p2  932G   14G  918G   2% /media/RAW
+=== A0: APERTAR_MEDIA_SYNC_MS=1000 APERTAR_DNG_WRITEBACK=1 APERTAR_CDNG_QUEUE_FRAMES=12 APERTAR_RAW_CAMERA_BUFFERS=8
+PREFLIGHT FAIL: task(s) in D state:
