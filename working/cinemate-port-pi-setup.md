@@ -2,7 +2,7 @@
 
 The one-time steps that make a Pi run the `cinemate-port` branches of Core and UI, gathered from the Core README
 (`README.md` on `cinemate-port`, the section named in each row) and the fork log. Claude runs nothing with `sudo`:
-Patrik types those lines. A card restored from an SD backup image already has steps 1–6; on such a card do 7 and 8.
+Patrik types those lines. Full walk-through with the steps this table leaves out (libcamera check, automounter copy, `/run/apertar-media` tmpfiles, `rubberband-cli`, capture-priority drop-in, cam1 unit, eth0 profile, journal group): tutorial **T74** (`20261215194310 CINEMATE APERTAR T74 cinemate-port-system-setup`). A card restored from an SD backup image already has steps 1–6; on such a card do 7 and 8.
 
 | # | What | How (on the Pi) | README section | Check |
 | --- | --- | --- | --- | --- |
@@ -25,3 +25,4 @@ History: 2026-12-03, the clone booted from `Apertar_SD_20261203_225448.img` show
 installed, the config.txt line had no `,cef168` (the source card had the same line). That led to step 7's automatic edit.
 2026-12-12, the IMX283 Pi with a 15-pin CEF168: the adapter does not fit the IMX283's 22-pin ribbon, so it sits on CAM1
 for I²C only. That led to the overlay parameter `cef168-other-port` (imx283 driver `a0e8a47`) and step 7c.
+2026-12-15 (read-only check on `apertar.local`): `/home/pi/start-apertar-core.sh` is a 2026-11-06 copy without `APERTAR_CAMERA` (so the enabled cam1 unit would start without `--camera`) and with a hand-added `export LIBCAMERA_RPI_CONFIG_FILE=…/pisp-depth4.yaml`. T74 step 4.12 moves that into an `APERTAR_PIPELINE_CONFIG` drop-in and installs the repo script. **probable** problem with two sensors, not tested.
