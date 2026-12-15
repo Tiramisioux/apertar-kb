@@ -21,4 +21,4 @@ Left out (in git or rebuilt): `dynres-check/src` and `build` (a Core tree), `ds-
 | `patches-fix` | 2 | two fix patches, 2026-11-10 |
 | `ssd-campaign` | 9 | exFAT write probes S2/S3 (flat vs subdir) |
 | `verify-clip-split` | 4 | clip-split verify scripts and counts |
-| top-level scripts | 9 | `README.md ab_matrix.sh build-core.sh dl-test.sh hold-test.sh stall_hunt.sh stall_observer.py start-apertar-core-ds.sh start-apertar-core.sh ` |
+| top-level scripts | 8 | `ab_matrix.sh build-core.sh dl-test.sh hold-test.sh stall_hunt.sh stall_observer.py start-apertar-core-ds.sh start-apertar-core.sh` |
